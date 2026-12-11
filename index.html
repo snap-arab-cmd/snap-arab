@@ -242,6 +242,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rchips button{border:1px solid #ccd6dd;background:#fff;color:var(--navy);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
 .rchips button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .rplay.on{background:#b42318;color:#fff}
+.mband{display:flex;align-items:center;gap:6px;padding:2px 8px;border-radius:8px;margin-bottom:2px;max-width:100%}
+.mband .nm{color:inherit}
 .mrow{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 9px;margin-bottom:6px;cursor:pointer;box-shadow:0 1px 2px rgba(1,40,50,.10)}
 .mrow .av{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .mrow.mplain{background:transparent!important;box-shadow:none;border-bottom:1px solid #eef2f4;border-radius:0;margin-bottom:0}
@@ -802,9 +804,9 @@ function shadeHex(h,amt){try{const c=h.replace("#","");let r=parseInt(c.slice(0,
   return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return h}}
 function rankIconFor(u){const n=rankInfo(pointsOf(u)).n;const t=tierOf(n);
   if(t==="ملكي")return "👑"; if(t==="ماسي"||t==="بلاتيني")return "⭐"; if(t==="ذهبي")return "🏅"; return ""}
-function isSubAccount(p){return !!rankOf(p)}
+function isSubAccount(p){return !!(p&&SUBS[p.uid||p])||!!rankOf(p)}
 function memberRow(u,p,subText){
-  const sub_=isSubAccount(p);
+  const sub_=!!(SUBS[u]||rankOf(p));
   const ac=pzOf(u).ac||readable(p.color)||"#046b87";
   const row=el("div","mrow"+(sub_?"":" mplain"));
   if(sub_){row.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)"}
@@ -863,7 +865,13 @@ function addMsg(key,m){
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
   d.append(ab,body,fl,del);box.appendChild(d);
-  getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));const r=rankOf(p);
+  getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
+    if(SUBS[m.uid]){const ac=pzOf(m.uid).ac||readable(p.color)||"#046b87";
+      const band=el("div","mband");band.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
+      const light=hexLum(ac)>0.55;
+      nm.style.color=pzOf(m.uid).nc?nm.style.color:(light?"#0b1b2b":"#fff");
+      band.append(nm,bd);const host=nm.parentElement;if(host){host.insertBefore(band,host.firstChild)}}
+    const r=rankOf(p);
     if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
     else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+" · "+pointsOf(m.uid)+" نقطة"}});
   while(box.children.length>300)box.removeChild(box.firstChild);
@@ -1300,7 +1308,7 @@ async function bonusOnce(kind,amount){
 
 /* ---------- النقاط ولوحة الكبار ---------- */
 let pointsMap={},giftMap={};
-let REQ={},FR={},NF={},RP={},lastMyRank=0;
+let REQ={},FR={},NF={},RP={},SUBS={},lastMyRank=0;
 function tsAgo(ts){if(!ts)return "";const d=Math.floor((Date.now()-ts)/1000);if(d<60)return "دلوقتي";if(d<3600)return Math.floor(d/60)+" دقيقة";if(d<86400)return Math.floor(d/3600)+" ساعة";return Math.floor(d/86400)+" يوم"}
 function giftsIn(u){const g=giftMap[u]||{};return Object.values(g).reduce((a,x)=>a+(typeof x?.amount==="number"?x.amount:0),0)}
 function watchPoints(){
@@ -1308,6 +1316,7 @@ function watchPoints(){
   onValue(ref(db,"inbox"),s=>{giftMap=s.val()||{};renderLead()},e=>console.warn("inbox",e));
   onValue(ref(db,"requests/"+uid),s=>{REQ=s.val()||{};renderReq();updateBadges();if($("rq").classList.contains("on"))renderReq()},e=>console.warn("req",e));
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
+  onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"notifs/"+uid),s=>{NF=s.val()||{};renderNotifs();updateBadges()},e=>console.warn("nf",e));
   if(rankOf(me)){const rb=$("repBtn");if(rb)rb.hidden=false;
     onValue(ref(db,"reports"),s=>{RP=s.val()||{};renderReports();updateBadges()},e=>console.warn("reports",e));}
