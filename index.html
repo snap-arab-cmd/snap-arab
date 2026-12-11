@@ -1345,8 +1345,6 @@ let lastMsgUid=null,lastMsgTs=0,jumpCount=0;
 function addMsg(key,m){
   if(!m||typeof m.text!=="string")return;
   const box=$("msgs");const near=box.scrollHeight-box.scrollTop-box.clientHeight<160;
-  const last=box.querySelector("[data-day]");const dk=m.ts?dayKey(m.ts):"";
-  if(dk&&(!last||last.dataset.day!==dk)){const sep=el("div","sys");sep.dataset.day=dk;sep.textContent=dayLabel(m.ts);box.appendChild(sep);lastMsgUid=null}
   const cont=!!(m.uid===lastMsgUid&&m.ts&&lastMsgTs&&(m.ts-lastMsgTs)<5*60000);
   const d=el("div","m"+(m.uid===uid?" mine":"")+(cont?" cont":""));d.dataset.k=key;
   const a=avatar({name:m.name,color:m.color},"sm");const ab=el("button");ab.type="button";ab.appendChild(a);ab.onclick=()=>openView(m.uid);
