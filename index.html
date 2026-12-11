@@ -1729,8 +1729,7 @@ async function libPlay(id,media,title){
   const pick=re=>files.find(f=>re.test(f.format||"")||re.test(f.name||""));
   let f=null,isVideo=false;
   if(media==="movies"){
-    f=pick(/MPEG4|h\.264|512Kb MPEG4|Ogg Video|WebM/i);
-    if(f&&!/\.(mp4|m4v|webm|ogv)$/i.test(f.name))f=null;
+    f=files.find(x=>/512kb\.mp4$/i.test(x.name))||files.find(x=>/\.mp4$/i.test(x.name))||files.find(x=>/\.(webm|ogv|m4v)$/i.test(x.name));
     isVideo=!!f;
     if(!f)f=pick(/MP3/i);
   }else{
@@ -1753,7 +1752,7 @@ async function libLoad(){
   const list=document.getElementById("libList");if(!list)return;
   list.textContent="";list.appendChild(el("div","lbm","بيحمّل…"));
   const cat=LIB_CATS.find(c=>c.id===libCat)||LIB_CATS[0];
-  const q=libQ?("("+libQ+") AND mediatype:"+cat.media):cat.q;
+  const q=cat.q+" AND mediatype:"+cat.media+(libQ?(" AND ("+libQ+")"):"");
   const url="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl%5B%5D=identifier&fl%5B%5D=title&rows=15&page=1&output=json&sort%5B%5D=downloads+desc";
   try{
     const r=await fetch(url);const j=await r.json();
