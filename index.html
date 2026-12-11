@@ -696,6 +696,14 @@ async function openView(u){
     add("كتم 10 دقائق",()=>sanc("mute",10));add("كتم ساعة",()=>sanc("mute",60));
     add("طرد (5 دقايق)",async()=>{if(where)await remove(ref(db,`presence/${where.id}/${u}`));await set(ref(db,"bans/"+u),{type:"kick",until:Date.now()+5*60000,by:uid,name:p.name});await set(ref(db,"kicks/"+u),serverTimestamp());$("vm").classList.remove("on")});
     add("حظر دائم",()=>sanc("ban",0),"d");add("رفع العقوبة",()=>remove(ref(db,"bans/"+u)).then(()=>$("vm").classList.remove("on")));
+    add("منح نقاط",async()=>{
+      const v=prompt("كام نقطة تمنحها لـ "+p.name+"؟ (رقم، أو سالب للخصم)","50");
+      if(v===null)return;const n=parseInt(v,10);
+      if(!Number.isFinite(n)||n===0){alert("رقم غير صالح.");return}
+      const next=Math.max(0,pointsOf(p.uid)+n);
+      try{await set(ref(db,"points/"+p.uid),next);$("vm").classList.remove("on")}
+      catch(e){console.error(e);alert("تعذّر منح النقاط. راجع الصلاحيات.")}
+    });
   }
   if(acts.children.length)vb.appendChild(acts);
   $("vm").classList.add("on");
