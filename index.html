@@ -359,6 +359,10 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .av.f6{box-shadow:0 0 0 2px #fff,0 0 0 4px #0b6e4f,0 0 0 6px #d9f2e6}
 .av.f7{box-shadow:0 0 0 2px #0b1b2b,0 0 0 4px #f5c451}
 .av.f8{box-shadow:0 0 0 2px #fff,0 0 0 4px #ff7a59,0 0 0 6px #ffd166,0 0 0 8px #06d6a0}
+.av.fxi{overflow:visible;position:relative;isolation:isolate}
+.av.fxi img{border-radius:50%}
+.av.fxi::after{content:"";position:absolute;left:50%;top:50%;width:186%;height:186%;transform:translate(-50%,-50%);
+  background-image:var(--fri);background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none;z-index:2}
 .av.fx{box-shadow:var(--fr)}
 .av.fx.glow{animation:frGlow 2.6s ease-in-out infinite}
 @keyframes frGlow{0%,100%{filter:drop-shadow(0 0 1px var(--fg,#fff))}50%{filter:drop-shadow(0 0 7px var(--fg,#fff))}}
@@ -1534,13 +1538,16 @@ const FRAMES=[
  {t:"متوهج سماوي",s:"0 0 0 2px #fff,0 0 0 4px #22d3ee",g:"#22d3ee"},
  {t:"متوهج ذهبي",s:"0 0 0 2px #fff,0 0 0 4px #f0b429,0 0 0 6px #fff",g:"#f0b429"},
  {t:"متوهج وردي",s:"0 0 0 2px #fff,0 0 0 4px #ff5fa2",g:"#ff5fa2"},
- {t:"متوهج بنفسجي",s:"0 0 0 2px #fff,0 0 0 4px #8b5cf6",g:"#8b5cf6"}
+ {t:"متوهج بنفسجي",s:"0 0 0 2px #fff,0 0 0 4px #8b5cf6",g:"#8b5cf6"},
+ {t:"أجنحة ذهبية",img:"frames/gold-wings.png"}
 ];
 function applyFrame(el2,u){
   for(let i=1;i<=8;i++)el2.classList.remove("f"+i);
-  el2.classList.remove("fx","glow");el2.style.removeProperty("--fr");el2.style.removeProperty("--fg");
+  el2.classList.remove("fx","glow","fxi");el2.style.removeProperty("--fr");el2.style.removeProperty("--fg");el2.style.removeProperty("--fri");
   const f=pzOf(u).frame|0;
-  if(f>=1&&f<=FRAMES.length){const F=FRAMES[f-1];el2.classList.add("fx");el2.style.setProperty("--fr",F.s);if(F.g){el2.classList.add("glow");el2.style.setProperty("--fg",F.g)}}
+  if(f>=1&&f<=FRAMES.length){const F=FRAMES[f-1];
+    if(F.img){el2.classList.add("fxi");el2.style.setProperty("--fri","url("+F.img+")")}
+    else{el2.classList.add("fx");el2.style.setProperty("--fr",F.s);if(F.g){el2.classList.add("glow");el2.style.setProperty("--fg",F.g)}}}
 }
 async function openPz(){
   const snap=await get(ref(db,"pz/"+uid)).catch(()=>null);const v=(snap&&snap.val())||{};
@@ -1563,7 +1570,9 @@ function drawPz(){
   const fr=$("pzFrames");fr.textContent="";
   fr.className="frg";
   const mk=(i,name)=>{const b=el("button","frc"+(pzDraft.frame===i?" on":""));b.type="button";const a=el("span","av");a.textContent=(me.name||"?")[0];
-    if(i>=1&&i<=FRAMES.length){const F=FRAMES[i-1];a.classList.add("fx");a.style.setProperty("--fr",F.s);if(F.g){a.classList.add("glow");a.style.setProperty("--fg",F.g)}}
+    if(i>=1&&i<=FRAMES.length){const F=FRAMES[i-1];
+      if(F.img){a.classList.add("fxi");a.style.setProperty("--fri","url("+F.img+")")}
+      else{a.classList.add("fx");a.style.setProperty("--fr",F.s);if(F.g){a.classList.add("glow");a.style.setProperty("--fg",F.g)}}}
     const lb=el("span","frl",name);b.append(a,lb);b.onclick=()=>{pzDraft.frame=i;drawPz()};return b};
   fr.appendChild(mk(0,"بدون إطار"));
   FRAMES.forEach((F,ix)=>fr.appendChild(mk(ix+1,F.t)));
