@@ -681,7 +681,7 @@ function startApp(){
 }
 const rname=id=>(ROOMS.find(r=>r.id===id)||{}).name||id;
 const count=id=>Object.keys(presenceAll[id]||{}).length;
-const LEAVE_ROOM_ENABLED=false;
+const LEAVE_ROOM_ENABLED=true;
 const PEOPLE_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 19c0-3.3 2.9-5.4 6.5-5.4s6.5 2.1 6.5 5.4z"/><circle cx="17" cy="9" r="2.4"/><path d="M15.4 13.9c3 .3 5.1 2.1 5.1 5.1h-4.3c0-2-.6-3.7-1.8-5z"/></svg>';
 const ENTER_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>';
 function roomFlag(id){const r=ROOMS.find(x=>x.id===id)||{};return r.flag||"🌍"}
@@ -692,7 +692,6 @@ async function leaveRoom(){
   unsubs.forEach(f=>f());unsubs=[];room=null;
   $("msgs").textContent="";$("rt").textContent="الغرف";$("text").value="";
   renderRooms();renderUsers();$("rc").classList.add("open");
-  try{await set(ref(db,"prefs/"+uid+"/lastRoom"),null)}catch(e){}
 }
 function renderRooms(){[$("rl"),$("rb")].forEach(box=>{box.textContent="";box.classList.add("rgrid");
   ROOMS.forEach(r=>{
@@ -794,6 +793,8 @@ async function openView(u){
   const where=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
   const row=(k,v)=>{const d=el("div","vl",k+": ");d.appendChild(el("b",null,v));vb.appendChild(d)};
   if(p.status)row("الحالة",p.status);row("البلد",cname(p.country));
+  const roomNow=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
+  row("الغرفة الحالية",roomNow?roomNow.name:"N/A");
   const rk=rankInfo(pointsOf(u));
   row("النقاط",String(pointsOf(u)));
   row("الرتبة",rk.title+" · رتبة "+rk.n+(rk.next!==null?" (الباقي "+rk.need+" نقطة للرتبة "+(rk.n+1)+")":" — أعلى رتبة"));
@@ -804,7 +805,7 @@ async function openView(u){
     bar.appendChild(fill);vb.appendChild(bar);
   }
   if(p.joined)row("تاريخ الانضمام",new Date(p.joined).toLocaleDateString("ar-EG"));
-  row("الغرفة الحالية",where?where.name:"غير متصل");
+
   const acts=el("div","acts");
   if(rankOf(me)&&u!==uid){
     const sel=document.createElement("select");sel.style.cssText="margin-top:10px;padding:8px;border-radius:10px;border:1px solid #ccd6dd;width:100%";
