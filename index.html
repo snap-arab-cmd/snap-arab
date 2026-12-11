@@ -588,6 +588,7 @@ async function doOut(){
   location.replace("./");
 }
 $("outBtn").onclick=doOut;$("pmOut").onclick=doOut;
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#meBtn,#meBtn2");if(b&&uid){e.preventDefault();openView(uid)}},true);
 
 function drawMe(){
   [$("meBtn"),$("meBtn2")].filter(Boolean).forEach((b,i)=>{
