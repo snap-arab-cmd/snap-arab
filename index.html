@@ -1150,11 +1150,32 @@ async function openView(u){
       mkBtn(has?"إلغاء بريميوم":"تفعيل بريميوم",async()=>{if(!confirm((has?"تلغي":"تفعّل")+" بريميوم لـ"+p.name+"؟"))return;
         try{if(has){await remove(ref(db,"subs/"+u))}else{await set(ref(db,"subs/"+u),true)}notice("تم")}catch(e){notice("تعذّر.")}});
     }
-    if(canMe("distribute")&&!SUBS[u]){
+    if(canMe("distribute")){
       const left=Number(QUOTA[uid]||0);
-      if(left>0)mkBtn("منح بريميوم من رصيدك ("+left+")",async()=>{if(!confirm("تمنح بريميوم لـ"+p.name+" وتخصم من رصيدك؟"))return;
-        try{await set(ref(db,"subs/"+u),true);await set(ref(db,"quotas/"+uid),Math.max(0,left-1));notice("تم — باقي "+Math.max(0,left-1))}catch(e){notice("تعذّر — راجع رصيدك.")}});
-      else mg.appendChild(el("div","pvmg","رصيدك خلص — اطلب من الماستر أونر."));
+      const myGrant=!!(GRANTS[u]&&GRANTS[u].by===uid);
+      const grantTo=async(role)=>{
+        if(left<=0){notice("رصيدك خلص — اطلب من الماستر أونر.");return}
+        if(!confirm("تمنح "+p.name+" — "+TIER_LABEL[role]+" — من رصيدك؟"))return;
+        try{
+          if(role==="premium"){await set(ref(db,"subs/"+u),true)}
+          else{await set(ref(db,"admins/"+u),{role:role})}
+          await set(ref(db,"grants/"+u),{by:uid,ts:Date.now(),role:role});
+          await set(ref(db,"quotas/"+uid),Math.max(0,left-1));
+          notice("تم — باقي "+Math.max(0,left-1));
+        }catch(e){notice("تعذّر — راجع رصيدك أو صلاحيتك.")}
+      };
+      if(!isStaffTier(p)&&!SUBS[u]){
+        if(left>0){
+          mg.appendChild(el("div","pvmg","رصيدك: "+left));
+          mkBtn("منح أونر",()=>grantTo("owner"));
+          mkBtn("منح سوبر أدمن",()=>grantTo("super"));
+          mkBtn("منح أدمن",()=>grantTo("admin"));
+          mkBtn("منح بريميوم",()=>grantTo("premium"));
+        }else mg.appendChild(el("div","pvmg","رصيدك خلص — اطلب من الماستر أونر."));
+      }else if(myGrant){
+        mkBtn("سحب الاشتراك اللي منحته",async()=>{if(!confirm("تسحب اشتراك "+p.name+"؟"))return;
+          try{await remove(ref(db,"admins/"+u));await remove(ref(db,"subs/"+u));await remove(ref(db,"grants/"+u));notice("تم")}catch(e){notice("تعذّر — مش منحك.")}});
+      }
     }
     if(canMe("quota")&&tNow==="owner"){
       const cur=Number(QUOTA[u]||0);
@@ -1481,7 +1502,7 @@ async function bonusOnce(kind,amount){
 
 /* ---------- النقاط ولوحة الكبار ---------- */
 let pointsMap={},giftMap={};
-let REQ={},FR={},NF={},RP={},SUBS={},QUOTA={},lastMyRank=0;
+let REQ={},FR={},NF={},RP={},SUBS={},QUOTA={},GRANTS={},lastMyRank=0;
 function tsAgo(ts){if(!ts)return "";const d=Math.floor((Date.now()-ts)/1000);if(d<60)return "دلوقتي";if(d<3600)return Math.floor(d/60)+" دقيقة";if(d<86400)return Math.floor(d/3600)+" ساعة";return Math.floor(d/86400)+" يوم"}
 function giftsIn(u){const g=giftMap[u]||{};return Object.values(g).reduce((a,x)=>a+(typeof x?.amount==="number"?x.amount:0),0)}
 function watchPoints(){
@@ -1491,6 +1512,7 @@ function watchPoints(){
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"quotas"),s=>{QUOTA=s.val()||{};const q=$("qt");if(q&&q.classList.contains("open"))renderQuota()},e=>console.warn("quotas",e));
+  onValue(ref(db,"grants"),s=>{GRANTS=s.val()||{}},e=>console.warn("grants",e));
   onValue(ref(db,"notifs/"+uid),s=>{NF=s.val()||{};renderNotifs();updateBadges()},e=>console.warn("nf",e));
   if(canMe("reports")){const rb=$("repBtn");if(rb)rb.hidden=false;
     onValue(ref(db,"reports"),s=>{RP=s.val()||{};renderReports();updateBadges()},e=>console.warn("reports",e));}
