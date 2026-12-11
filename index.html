@@ -230,7 +230,10 @@ body.ismaster .del{display:inline-flex;align-items:center}
 .dmhead{display:flex;align-items:center;gap:10px;padding:11px 15px;border-bottom:1px solid var(--line);background:var(--surface)}
 .dmhead h2{font-size:15px;font-weight:700;color:var(--navy);flex:1}
 .dmbody{flex:1;display:grid;grid-template-columns:270px 1fr;min-height:0}
-.dmlist{background:var(--soft);border-inline-end:1px solid var(--line);overflow-y:auto;min-height:0}
+.dmlistwrap{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--soft);border-inline-end:1px solid var(--line)}
+.dmlisthead{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;font-size:12px;font-weight:700;color:var(--muted);border-bottom:1px solid var(--line)}
+.dmlisthead button{border:0;background:var(--field);color:var(--navy);border-radius:50%;width:26px;height:26px;font-size:12px;cursor:pointer;line-height:1}
+.dmlist{overflow-y:auto;min-height:0;flex:1}
 .dmi{display:flex;gap:9px;width:100%;padding:10px 12px;text-align:start;border-bottom:1px solid #eef1f3;align-items:center}
 .dmi:hover{background:#eef4f7}
 .dmi[aria-current=true]{background:#e6f6fb;box-shadow:inset -3px 0 0 var(--accent)}
@@ -457,7 +460,7 @@ body.ismaster .del{display:inline-flex;align-items:center}
   .dmbody{grid-template-columns:1fr}
   .dmlist{border:0}
   .dmthread{display:none}
-  .dmbody.thread .dmlist{display:none}
+  .dmbody.thread .dmlistwrap{display:none}
   .dmbody.thread .dmthread{display:flex}
   .dmback{display:inline-block}
   .dmbox{height:100%;border-radius:0;border:0}
@@ -660,7 +663,8 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="dmbox">
     <div class="dmhead"><h2>الرسائل الخاصة</h2><button class="chip" id="dmClose">إغلاق</button></div>
     <div class="dmbody" id="dmBody">
-      <div class="dmlist" id="dmList"></div>
+      <div class="dmlistwrap"><div class="dmlisthead"><span>المحادثات</span><button type="button" id="dmListClose" aria-label="إغلاق قايمة الرسايل">✕</button></div>
+      <div class="dmlist" id="dmList"></div></div>
       <div class="dmthread" id="dmThread">
         <div class="dmthead"><button class="dmback" id="dmBack">‹ رجوع</button><span class="n" id="dmWho">المحادثة</span><button type="button" class="dmgear" id="dmGearBtn" aria-label="إعدادات المحادثة">⚙</button></div>
         <div id="dmGear" hidden>
@@ -3149,6 +3153,7 @@ $("dmImgFile").onchange=async e=>{
 };
 $("dmBtn").onclick=()=>openDM(null);
 $("dmClose").onclick=()=>{$("dm").classList.remove("on");dmCur=null};
+const dmListCloseEl=$("dmListClose");if(dmListCloseEl)dmListCloseEl.onclick=()=>{$("dm").classList.remove("on");dmCur=null};
 $("dmBack").onclick=()=>{$("dmBody").classList.remove("thread");dmCur=null};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){["pm","vm","dm"].forEach(i=>$(i).classList.remove("on"))}});
 </script>
