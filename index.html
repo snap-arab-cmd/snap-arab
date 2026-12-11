@@ -322,6 +322,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .av.fx{box-shadow:var(--fr)}
 .av.fx.glow{animation:frGlow 2.6s ease-in-out infinite}
 @keyframes frGlow{0%,100%{filter:drop-shadow(0 0 1px var(--fg,#fff))}50%{filter:drop-shadow(0 0 7px var(--fg,#fff))}}
+.mpill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:999px;box-shadow:0 2px 8px rgba(1,40,50,.18);max-width:100%}
+.mcr{font-size:11px;line-height:1;flex:0 0 auto}
+.mpill .nm{background:none!important;border:0;padding:0;color:inherit;font-weight:800}
 #pz{z-index:45}
 .frg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:8px 0}
 .frc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:0;background:transparent;border-radius:12px;cursor:pointer;font:inherit;color:inherit}
@@ -884,11 +887,12 @@ function addMsg(key,m){
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
   d.append(ab,body,fl,del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
-    if(SUBS[m.uid]){const ac=pzOf(m.uid).ac||readable(p.color)||"#046b87";
-      const band=el("div","mband");band.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
+    if(isSubAccount(p)){const ac=pzOf(m.uid).ac||readable(p.color)||"#046b87";
+      const pill=el("span","mpill");pill.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
       const light=hexLum(ac)>0.55;
       nm.style.color=pzOf(m.uid).nc?nm.style.color:(light?"#0b1b2b":"#fff");
-      band.append(nm,bd);const host=nm.parentElement;if(host){host.insertBefore(band,host.firstChild)}}
+      const cr=el("span","mcr","👑");
+      const host=nm.parentElement;if(host){host.insertBefore(pill,host.firstChild);pill.append(cr,nm)}}
     const r=rankOf(p);
     if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
     else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+" · "+pointsOf(m.uid)+" نقطة"}});
