@@ -311,13 +311,15 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
     <div class="me"><button class="mebtn" id="meBtn" aria-label="حسابي"></button><button class="lnk" id="outBtn">خروج</button></div></aside>
   <main>
     <div class="top">
-      <h1 id="rt"></h1>
-      <button class="chip adm-only" id="clr">مسح الغرفة</button>
       <div class="topacts">
         <button class="icobtn" id="setBtn" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg></button>
         <button class="icobtn" id="notifBtn" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="nbadge" id="notifBadge">0</span></button>
         <button class="icobtn" id="reqBtn" aria-label="طلبات الصداقة" title="طلبات الصداقة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span class="nbadge" id="reqBadge">0</span></button>
         <button class="icobtn" id="dmBtn" aria-label="الرسائل الخاصة" title="الرسائل الخاصة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg><span class="nbadge" id="dmBadge" hidden>0</span></button>
+      </div>
+      <h1 id="rt"></h1>
+      <button class="chip adm-only" id="clr">مسح الغرفة</button>
+      <div class="topacts">
         <button class="icobtn promo" id="subBtn" aria-label="الاشتراكات" title="الاشتراكات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-9-5 4-3-6-3 6-5-4z"/></svg><span class="nbadge" id="subBadge">0</span></button>
         <button class="icobtn promo" id="adultsBtn" aria-label="غرفة الكبار" title="غرفة الكبار"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 7 6-7 12-7-12z"/></svg><span class="nbadge" id="adultsBadge">0</span></button>
         <button class="icobtn" id="optBtn" aria-label="قائمة الخيارات" title="قائمة الخيارات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
