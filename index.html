@@ -170,6 +170,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .m.cont{padding-top:0}
 .m.cont .av{visibility:visible;height:auto}
 .m .bd{font-size:10px;order:0}
+.m .bd[hidden]{display:none}
 #send{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface)}
 .toolbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;color:var(--navy);flex:none}
 .toolbtn:hover{background:var(--soft)}
@@ -1058,7 +1059,7 @@ function addMsg(key,m){
       const host=nm.parentElement;if(host){host.insertBefore(pill,host.firstChild);pill.append(cr,nm)}}
     const r=rankOf(p);
     if(isRoomMod(room)||isRoomOwner(room)){const hm=el("span","hm",isRoomOwner(room)?"👑":"🔨");hm.title=isRoomOwner(room)?"صاحب الغرفة":"مشرف الغرفة";bd.appendChild(hm)}
-    if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
+    if(r){bd.hidden=true;bd.textContent="";bd.title=r.badge;nm.style.color=r.color}
     else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+" · "+pointsOf(m.uid)+" نقطة"}});
   while(box.children.length>300)box.removeChild(box.firstChild);
   lastMsgUid=m.uid;lastMsgTs=m.ts||0;
