@@ -416,6 +416,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .av.fx{box-shadow:var(--fr)}
 .av.fx.glow{animation:frGlow 2.6s ease-in-out infinite}
 @keyframes frGlow{0%,100%{filter:drop-shadow(0 0 1px var(--fg,#fff))}50%{filter:drop-shadow(0 0 7px var(--fg,#fff))}}
+.mrow{overflow:hidden}
 .mpill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:999px;box-shadow:0 2px 8px rgba(1,40,50,.18);max-width:100%}
 .mcr{font-size:11px;line-height:1;flex:0 0 auto}
 .mpill .nm{background:none!important;border:0;padding:0;color:inherit;font-weight:800}
@@ -1191,7 +1192,7 @@ function memberRow(u,p,subText){
   const light=sub_?hexLum(ac)>0.55:true;
   const avWrap=el("div","mav");
   const av=avatar(p,"sm");if(sub_)applyFrame(av,u);avWrap.appendChild(av);
-  if(sub_){const t=tierOf(rankInfo(pointsOf(u)).n);
+  if(sub_&&!pzOf(u).frame){const t=tierOf(rankInfo(pointsOf(u)).n);
     const tag=el("span","vtag",(t==="ملكي"||rankOf(p))?"SVIP":"VIP");
     tag.style.background=(t==="ملكي"||rankOf(p))?"linear-gradient(90deg,#f5c451,#ffe9a8)":"linear-gradient(90deg,#7b3fe4,#c084fc)";
     tag.style.color=(t==="ملكي"||rankOf(p))?"#3a2a00":"#fff";
