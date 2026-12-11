@@ -291,6 +291,13 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #recBar .dot{width:11px;height:11px;border-radius:50%;background:#d33;animation:recpulse 1s infinite;flex:none}
 #recBar .tmr{font-variant-numeric:tabular-nums}
 #recBar .stop{margin-inline-start:auto;border:0;border-radius:10px;padding:8px 14px;background:#fdecea;color:#b42318;font-weight:800;cursor:pointer;font-size:12px}
+#stkPanel{position:fixed;inset-inline-end:10px;bottom:64px;z-index:42;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px;width:min(320px,92vw)}
+#stkPanel[hidden]{display:none}
+#stkPanel .stkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:220px;overflow-y:auto;padding-top:6px}
+#stkPanel .stkgrid button{border:0;background:var(--field);border-radius:12px;padding:4px;cursor:pointer;position:relative}
+#stkPanel .stkgrid img{width:100%;display:block;border-radius:9px}
+#stkPanel .stkwave{position:absolute;bottom:5px;inset-inline-start:6px;font-size:10px;background:rgba(0,0,0,.45);color:#fff;border-radius:8px;padding:1px 4px}
+.mstk{max-width:150px;cursor:pointer;display:block;margin-top:3px}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -663,6 +670,10 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="child-safety.html">سلامة الأطفال</a>
 </div>
+<div id="stkPanel" hidden>
+  <div class="etabs" id="stkTabs"></div>
+  <div class="stkgrid" id="stkGrid"></div>
+</div>
 <div id="emojiPick" hidden>
   <div class="etabs" id="eTabs"></div>
   <div class="egrid" id="eGrid"></div>
@@ -672,6 +683,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="amsw" id="amSw"></div>
   <div class="amh" style="margin-top:8px">إرسال للغرفة</div>
   <button id="amPic" type="button" class="amb">صورة من جهازك</button>
+  <button id="amStk" type="button" class="amb" style="margin-top:6px">ملصقات</button>
   <input type="file" id="amPicFile" accept="image/*" hidden>
 </div>
 <aside id="lead"><div class="ch"><h2>الكبار — أعلى النقاط</h2><button class="chip" id="ldClose">إغلاق</button></div>
@@ -1242,6 +1254,7 @@ function addMsg(key,m){
     body.append(nm,bd,fr);txEl.remove()}
   else if(m.aud&&String(m.aud).startsWith("data:audio/")){
     body.append(nm,bd,buildVoice(m.aud,m.dur||0));txEl.remove()}
+  else if(m.stk&&m.stk.img){body.append(nm,bd,buildStk(m.stk));txEl.remove()}
   else if(m.img&&String(m.img).startsWith("data:image/")){const im=new Image();im.src=m.img;im.className="mimg";im.loading="lazy";im.alt="صورة";
     im.onclick=()=>{const w=window.open("","_blank");if(w)w.document.write('<img src="'+m.img+'" style="max-width:100%">')};
     body.append(nm,bd,im);txEl.remove()}
@@ -1344,6 +1357,112 @@ function buildVoice(src,dur){
     const d=_vAudio.duration||dur||0;
     if(d){_vAudio.currentTime=ratio*d;paint(ratio);time.textContent=vfmt(ratio*d)}
   };
+  return wrap;
+}
+/* ---------- ملصقات: صور مولّدة من إيموجي + نغمات قصيرة ---------- */
+function toneWav(kind){
+  const sr=8000,dur=kind==="tada"?0.9:0.45,n=Math.floor(sr*dur);
+  const buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  const freqs=kind==="ding"?[880,1320]:kind==="pop"?[220,440]:kind==="tada"?[523,659,784]:[440,660];
+  for(let i=0;i<n;i++){
+    const t=i/sr;const seg=Math.floor(t/(dur/freqs.length))%freqs.length;
+    const env=Math.max(0,1-t/dur)*(kind==="pop"?Math.max(0,1-t*6):1);
+    const val=Math.sin(2*Math.PI*freqs[seg]*t)*env*0.5;
+    v.setInt16(44+i*2,Math.max(-1,Math.min(1,val))*32767,true);
+  }
+  let b="";const u8=new Uint8Array(buf);for(let i=0;i<u8.length;i++)b+=String.fromCharCode(u8[i]);
+  return "data:audio/wav;base64,"+btoa(b);
+}
+function stkImg(emoji,bg){
+  const c=document.createElement("canvas");c.width=160;c.height=160;
+  const x=c.getContext("2d");
+  x.fillStyle=bg;x.beginPath();x.roundRect?x.roundRect(4,4,152,152,26):x.rect(4,4,152,152);x.fill();
+  x.font="96px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(emoji,80,86);
+  return c.toDataURL("image/png");
+}
+const STICKERS=[
+  {id:"s1",e:"😂",bg:"#ffe9a8",snd:"tada"},
+  {id:"s2",e:"❤️",bg:"#ffd6e0",snd:"ding"},
+  {id:"s3",e:"👍",bg:"#d7f5e3",snd:"pop"},
+  {id:"s4",e:"🔥",bg:"#ffd9c2",snd:"tada"},
+  {id:"s5",e:"👏",bg:"#e3e0ff",snd:"tada"},
+  {id:"s6",e:"😭",bg:"#d9ecff",snd:"ding"},
+  {id:"s7",e:"🎉",bg:"#ffe0f0",snd:"tada"},
+  {id:"s8",e:"🙏",bg:"#e8f6ef",snd:"pop"},
+  {id:"p1",e:"😎",bg:"#e8e8e8"},
+  {id:"p2",e:"😴",bg:"#eef2f5"},
+  {id:"p3",e:"🤝",bg:"#e6f6fb"},
+  {id:"p4",e:"💪",bg:"#fdf0d5"},
+  {id:"p5",e:"🌹",bg:"#ffe6ee"},
+  {id:"p6",e:"⭐",bg:"#fff6cc"},
+  {id:"p7",e:"😅",bg:"#e9f7ef"},
+  {id:"p8",e:"🫶",bg:"#f3e8ff"}
+];
+let _stkCache={};
+function stkData(st){if(_stkCache[st.id])return _stkCache[st.id];
+  const d={img:stkImg(st.e,st.bg)};if(st.snd){d.aud=toneWav(st.snd);d.dur=st.snd==="tada"?1:0.5}
+  _stkCache[st.id]=d;return d}
+let stkTab="aud";
+function drawStkPanel(){
+  const tabs=$("stkTabs"),grid=$("stkGrid");
+  if(!tabs||!grid)return;
+  if(!tabs.dataset.ready){tabs.dataset.ready="1";
+    [["aud","🔊 صوتية"],["img","🖼 عادية"]].forEach(([k,lab])=>{
+      const b=el("button","etab"+(k===stkTab?" on":""),lab);b.type="button";b.dataset.k=k;
+      b.onclick=()=>{stkTab=k;tabs.querySelectorAll(".etab").forEach(x=>x.classList.toggle("on",x.dataset.k===k));drawStkPanel()};
+      tabs.appendChild(b)})}
+  grid.textContent="";
+  STICKERS.filter(st=>stkTab==="aud"?!!st.snd:!st.snd).forEach(st=>{
+    const b=document.createElement("button");b.type="button";
+    const im=new Image();im.src=stkData(st).img;b.appendChild(im);
+    if(st.snd){const wv=el("span","stkwave","〜");b.appendChild(wv)}
+    b.onclick=()=>sendSticker(st);
+    grid.appendChild(b);
+  });
+}
+function toggleStkPanel(){
+  const p=$("stkPanel");if(!p)return;
+  if(!p.hidden){p.hidden=true;return}
+  const m=$("attachMenu");if(m)m.hidden=true;
+  const e=$("emojiPick");if(e)e.hidden=true;
+  drawStkPanel();p.hidden=false;
+}
+async function sendSticker(st){
+  const d=stkData(st);
+  const payload={stk:{img:d.img}};
+  if(d.aud){payload.stk.aud=d.aud;payload.stk.dur=d.dur}
+  if(typeof dmCur!=="undefined"&&dmCur&&$("dm")&&$("dm").classList.contains("on")&&$("dmBody").classList.contains("thread")){
+    if(!(await dmCanSend(dmCur)))return;
+    const other=dmCur,tid=tidOf(uid,other),now=Date.now();
+    const prof={};prof[uid]={name:me.name,color:me.color,photo:me.photo||"",country:me.country||"XX"};
+    prof[other]={name:dmProf.name||"عضو",color:dmProf.color||"",photo:dmProf.photo||"",country:dmProf.country||"XX"};
+    try{
+      await update(ref(db,"threads/"+tid),{m:{[uid]:true,[other]:true},prof,last:{t:"[ملصق]",u:uid,ts:now}});
+      await push(ref(db,`threads/${tid}/msgs`),{u:uid,t:"",stk:payload.stk,ts:now});
+      await set(ref(db,"userThreads/"+uid+"/"+tid),true);
+      await set(ref(db,"userThreads/"+other+"/"+tid),true);
+      await runTransaction(ref(db,`threads/${tid}/unread/${other}`),v=>(v||0)+1);
+    }catch(e){notice("تعذّر إرسال الملصق.")}
+    $("stkPanel").hidden=true;return;
+  }
+  pushMedia(payload,"[ملصق]");
+  $("stkPanel").hidden=true;
+}
+if($("amStk"))$("amStk").onclick=toggleStkPanel;
+function buildStk(st){
+  const wrap=el("div","mstk");
+  const im=new Image();im.src=st.img;im.alt="ملصق";im.className="mstkimg";wrap.appendChild(im);
+  if(st.aud){
+    const badge=el("span","stkwave","〜 صوت");
+    badge.style.position="static";badge.style.display="inline-block";badge.style.marginTop="2px";
+    wrap.appendChild(badge);
+    wrap.onclick=()=>{const a=new Audio(st.aud);a.play().catch(()=>{})};
+  }else{
+    wrap.onclick=()=>{const w=window.open("","_blank");if(w)w.document.write('<img src="'+st.img+'" style="max-width:100%">')};
+  }
   return wrap;
 }
 function notice(t){const box=$("msgs");const d=el("div","sys warn",t);box.appendChild(d);box.scrollTop=box.scrollHeight}
@@ -2561,6 +2680,7 @@ function addBubble(m){
     im.onclick=()=>{const w=window.open("","_blank");if(w)w.document.write('<img src="'+m.img+'" style="max-width:100%">')};
     b.appendChild(im);
   }
+  if(m.stk&&m.stk.img){b.appendChild(buildStk(m.stk))}
   if(m.t)b.appendChild(document.createTextNode(m.t));
   const t=el("span","bt",hhmm(m.ts||Date.now()));b.appendChild(t);
   if(mine){const tk=el("span","tick","✓");tk.style.marginInlineStart="6px";t.appendChild(tk)}
