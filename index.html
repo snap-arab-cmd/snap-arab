@@ -278,6 +278,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #blkList .pvrow{cursor:default}
 .dmform .dmplus{width:34px;height:34px;border-radius:50%;border:0;background:var(--field);color:var(--navy);font-size:19px;font-weight:800;cursor:pointer;flex:none;line-height:1}
 .bub img.dmimg{max-width:190px;border-radius:10px;display:block;margin-bottom:3px;cursor:zoom-in}
+.tick{font-size:11px;color:#8a9aa5;letter-spacing:-1px}
+.tick.read{color:#1a9be0}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -1076,7 +1078,7 @@ function startApp(){
   if(started)return;started=true;
   ["login","pm","vm","dm"].forEach(i=>$(i).classList.remove("on"));$("app").classList.add("on");drawMe();renderEmptyChat();
   if(!DM_ENABLED)$("dmBtn").hidden=true;
-  onValue(ref(db,"presence"),s=>{presenceAll=s.val()||{};renderRooms();renderUsers()});
+  onValue(ref(db,"presence"),s=>{presenceAll=s.val()||{};renderRooms();renderUsers();try{dmPaintTicks()}catch(e){}try{paintRoomTicks()}catch(e){}});
   onValue(ref(db,"admins/"+uid),s=>{isAdmin=s.exists();document.body.classList.toggle("adm",isAdmin)});
   onValue(ref(db,"bans/"+uid),s=>{const b=s.val();
     if(b&&b.until>Date.now()){if(b.type==="ban"){showBan("ban");return}muted=b.until;$("text").placeholder="أنت مكتوم حتى "+hhmm(b.until)}
@@ -1205,6 +1207,7 @@ async function enterRoom(id){
   roomTheme="";
   unsubs.push(onValue(ref(db,"roomCfg/"+id+"/theme"),sn=>{roomTheme=sn.val()||"";applyTheme()}));
   unsubs.push(onChildAdded(q,sn=>{if(room===id)addMsg(sn.key,sn.val())}));
+  startRoomReads();
   unsubs.push(onChildRemoved(q,sn=>{const e=document.querySelector(`[data-k="${sn.key}"]`);if(e)e.remove()}));
   $("uco").classList.remove("open");$("rc").classList.remove("open");
 }
@@ -1234,6 +1237,7 @@ function addMsg(key,m){
     body.append(nm,bd,im);txEl.remove()}
   else body.append(nm,bd,txEl);
   body.append(el("span","mtime",m.ts?hhmm(m.ts):""));
+  if(m.uid===uid){const rt=el("span","tick","✓");rt.dataset.ts=String(m.ts||0);body.appendChild(rt)}
 
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
@@ -1255,6 +1259,32 @@ function addMsg(key,m){
   lastMsgUid=m.uid;lastMsgTs=m.ts||0;
   if(near||m.uid===uid){box.scrollTop=box.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true}
   else{jumpCount++;$("jumpCount").textContent=jumpCount>99?"99+":String(jumpCount);$("jumpBtn").hidden=false}
+}
+let roomReads={},roomReadTimer=null,roomReadUnsub=null;
+function paintRoomTicks(){
+  const box=$("msgs"); if(!box)return;
+  const others=Object.keys(roomReads).filter(u2=>u2!==uid);
+  const anyOnline=Object.keys(presenceAll[room]||{}).some(u2=>u2!==uid);
+  box.querySelectorAll(".tick[data-ts]").forEach(tk=>{
+    const ts=+tk.dataset.ts||0;
+    const readBy=others.some(u2=>+(roomReads[u2]||0)>=ts);
+    if(readBy){tk.textContent="✓✓";tk.classList.add("read")}
+    else if(anyOnline){tk.textContent="✓✓";tk.classList.remove("read")}
+    else{tk.textContent="✓";tk.classList.remove("read")}
+  });
+}
+function startRoomReads(){
+  stopRoomReads();
+  if(!room||!uid)return;
+  const tick=()=>{try{set(ref(db,"rooms/"+room+"/reads/"+uid),Date.now())}catch(e){}};
+  tick();
+  roomReadTimer=setInterval(tick,12000);
+  roomReadUnsub=onValue(ref(db,"rooms/"+room+"/reads"),s=>{roomReads=s.val()||{};paintRoomTicks()});
+}
+function stopRoomReads(){
+  if(roomReadTimer){clearInterval(roomReadTimer);roomReadTimer=null}
+  if(roomReadUnsub){try{roomReadUnsub()}catch(e){}roomReadUnsub=null}
+  roomReads={};
 }
 function notice(t){const box=$("msgs");const d=el("div","sys warn",t);box.appendChild(d);box.scrollTop=box.scrollHeight}
 
@@ -2317,7 +2347,19 @@ $("setBtn").onclick=()=>openEdit(false);
 addEventListener("pagehide",()=>{if(db&&room&&uid)remove(ref(db,`presence/${room}/${uid}`))});
 
 /* ---------- الرسائل الخاصة ---------- */
-let dmCur=null,dmThreads={},dmSub={},dmMsgUnsub=null,dmReadUnsub=null,dmOff=false,dmProf={};
+let dmCur=null,dmThreads={},dmSub={},dmMsgUnsub=null,dmReadUnsub=null,dmOff=false,dmProf={},dmOtherRead=0;
+function isOnlineAnywhere(u){try{return Object.keys(presenceAll||{}).some(r=>presenceAll[r]&&presenceAll[r][u])}catch(e){return false}}
+function dmPaintTicks(){
+  const box=$("dmMsgs"); if(!box)return;
+  const on=dmCur?isOnlineAnywhere(dmCur):false;
+  box.querySelectorAll(".bub.mine").forEach(b=>{
+    const tk=b.querySelector(".tick"); if(!tk)return;
+    const ts=+b.dataset.ts||0;
+    if(dmOtherRead&&dmOtherRead>=ts){tk.textContent="✓✓";tk.classList.add("read")}
+    else if(on){tk.textContent="✓✓";tk.classList.remove("read")}
+    else{tk.textContent="✓";tk.classList.remove("read")}
+  });
+}
 const tidOf=(a,b)=>[a,b].sort().join("__");
 function updateBadge(n){const b=$("dmBadge");if(n>0){b.textContent=n>9?"9+":String(n);b.hidden=false}else{b.hidden=true}}
 function watchThreads(){
@@ -2433,8 +2475,7 @@ async function openThread(other){
   const q=query(ref(db,`threads/${tid}/msgs`),limitToLast(200));
   dmMsgUnsub=onChildAdded(q,sn=>addBubble(sn.val()));
   dmReadUnsub=onValue(ref(db,`threads/${tid}/reads/${other}`),s=>{
-    const ts=+(s.val()||0);
-    box.querySelectorAll(".bub.mine").forEach(b=>{const tk=b.querySelector(".tick");if(tk)tk.textContent=ts>=+b.dataset.ts?"✓✓":"✓"});
+    dmOtherRead=+(s.val()||0); dmPaintTicks();
   });
   try{
     await set(ref(db,`threads/${tid}/unread/${uid}`),0);
