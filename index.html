@@ -246,6 +246,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .mband .nm{color:inherit}
 .mrow{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 9px;margin-bottom:6px;cursor:pointer;box-shadow:0 1px 2px rgba(1,40,50,.10)}
 .mrow .av{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.mav{position:relative;flex:none;line-height:0}
+.vtag{position:absolute;bottom:-4px;left:-6px;font-size:8px;font-weight:900;padding:1px 5px;border-radius:999px;letter-spacing:.3px}
 .mrow.mplain{background:transparent!important;box-shadow:none;border-bottom:1px solid #eef2f4;border-radius:0;margin-bottom:0}
 .mrow.mplain .av{box-shadow:none}
 .mmid{flex:1;min-width:0;text-align:start}
@@ -811,7 +813,14 @@ function memberRow(u,p,subText){
   const row=el("div","mrow"+(sub_?"":" mplain"));
   if(sub_){row.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)"}
   const light=sub_?hexLum(ac)>0.55:true;
-  const av=avatar(p,"sm");if(sub_)applyFrame(av,u);row.appendChild(av);
+  const avWrap=el("div","mav");
+  const av=avatar(p,"sm");if(sub_)applyFrame(av,u);avWrap.appendChild(av);
+  if(sub_){const t=tierOf(rankInfo(pointsOf(u)).n);
+    const tag=el("span","vtag",(t==="ملكي"||rankOf(p))?"SVIP":"VIP");
+    tag.style.background=(t==="ملكي"||rankOf(p))?"linear-gradient(90deg,#f5c451,#ffe9a8)":"linear-gradient(90deg,#7b3fe4,#c084fc)";
+    tag.style.color=(t==="ملكي"||rankOf(p))?"#3a2a00":"#fff";
+    avWrap.appendChild(tag)}
+  row.appendChild(avWrap);
   const mid=el("div","mmid");
   const nm=el("div","mname",flag(p.country)+" "+p.name);
   const nc=sub_?pzOf(u).nc:"";
