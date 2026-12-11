@@ -570,7 +570,7 @@ const firebaseConfig = {
   projectId: "snap-arab",
   appId: "1:139760408468:web:8ce92ca16443ad3aaee181"
 };
-const ROOMS=[{id:"lobby",name:"الصالة العامة",label:"العامة",flag:"🌍"},{id:"egypt",name:"مصر",label:"مصر",flag:"🇪🇬"},{id:"gulf",name:"الخليج",label:"الخليج",flag:"🇸🇦"},{id:"levant",name:"الشام",label:"الشام",flag:"🇸🇾"},{id:"maghreb",name:"المغرب العربي",label:"المغرب",flag:"🇲🇦"},{id:"meet",name:"تعارف",label:"تعارف",flag:"💬"},{id:"games",name:"ألعاب",label:"ألعاب",flag:"🎮"}];
+const ROOMS=[{id:"lobby",name:"الصالة العامة",label:"العامة",flag:"🌍"},{id:"egypt",name:"مصر",label:"مصر",flag:"🇪🇬"},{id:"gulf",name:"الخليج",label:"الخليج",flag:"🇸🇦"},{id:"levant",name:"الشام",label:"الشام",flag:"🇸🇾"},{id:"maghreb",name:"المغرب العربي",label:"المغرب",flag:"🇲🇦"},{id:"meet",name:"تعارف",label:"تعارف",flag:"💬"},{id:"games",name:"ألعاب",label:"ألعاب",flag:"🎮"},{id:"admin",name:"غرفة الادارة",label:"الإدارة",flag:"🔒",priv:true}];
 const COUNTRIES=[["EG","مصر"],["SA","السعودية"],["KW","الكويت"],["AE","الإمارات"],["QA","قطر"],["BH","البحرين"],["OM","عمان"],["IQ","العراق"],["SY","سوريا"],["LB","لبنان"],["JO","الأردن"],["PS","فلسطين"],["YE","اليمن"],["SD","السودان"],["LY","ليبيا"],["TN","تونس"],["DZ","الجزائر"],["MA","المغرب"],["MR","موريتانيا"],["SO","الصومال"],["DJ","جيبوتي"],["KM","جزر القمر"],["XX","أخرى"]];
 /* ألوان أغمق من الأول عشان تبان على خلفية بيضاء */
 const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b1f","#8a6d00"];
@@ -614,6 +614,9 @@ const isRoomOwner=id=>!!uid&&roomOwnerOf(id)===uid;
 const isRoomMod=id=>!!uid&&!!(rcfg(id).mods&&rcfg(id).mods[uid]);
 const canRoomManage=id=>!!uid&&(tierOfUser(me)==="master"||isRoomOwner(id));
 const canRoomMod=id=>!!uid&&(canRoomManage(id)||isRoomMod(id));
+const roomUnlocked=id=>{try{return localStorage.getItem("snap-pass-"+id)==="1"}catch(e){return false}};
+const canSeeRoomPublicOnly=r=>tierOfUser(me)==="master"||isRoomOwner(r.id)||isRoomMod(r.id)||roomUnlocked(r.id);
+const canSeeRoom=r=>!r.priv||tierOfUser(me)==="master"||isRoomOwner(r.id)||isRoomMod(r.id)||roomUnlocked(r.id);
 function applyRoomLook(){
   if(!room)return;
   const c=rcfg(room);
@@ -862,11 +865,13 @@ async function leaveRoom(){
 }
 function renderRooms(){[$("rl")].filter(Boolean).forEach(box=>{box.textContent="";box.classList.add("rgrid");
   ROOMS.forEach(r=>{
+    if(!canSeeRoom(r))return;
     const card=el("div","card");
     const head=el("div","rhead");
     const cnt=el("span","cnt");cnt.innerHTML=PEOPLE_SVG;cnt.appendChild(document.createTextNode(String(count(r.id))));
     head.append(el("span","fl",roomFlag(r.id)),el("span",null,"غرفة ‖ "+roomLabel(r.id)),el("span",null,"|"),cnt);
     const rc0=rcfg(r.id);
+    if(r.priv){const lk=el("span",null,"🔒");lk.title="غرفة خاصة بكود";head.appendChild(lk)}
     if(rc0.icon){const d=el("span");d.style.cssText="width:10px;height:10px;border-radius:50%;display:inline-block;background:"+rc0.icon;head.appendChild(d)}
     if(rc0.owner){const o=el("span",null,"👑");o.title="غرفة بمالك";head.appendChild(o)}
     const joined=r.id===room;
@@ -880,7 +885,12 @@ function renderRooms(){[$("rl")].filter(Boolean).forEach(box=>{box.textContent="
       go.setAttribute("aria-disabled","true");go.style.opacity=".75";go.onclick=()=>$("rc").classList.remove("open");
     }else{
       go.appendChild(document.createTextNode("دخول الغرفة"));
-      go.onclick=()=>enterRoom(r.id);
+      go.onclick=()=>{
+        if(r.priv&&!canSeeRoomPublicOnly(r)){const c=rcfg(r.id).code||"";
+          const v=prompt("كود دخول "+rname(r.id));if(v===null)return;
+          if(String(v).trim()!==String(c)){notice("الكود غلط.");return}
+          try{localStorage.setItem("snap-pass-"+r.id,"1")}catch(e){}}
+        enterRoom(r.id)};
     }
     card.append(head,go);box.appendChild(card);
   })})}
@@ -1621,6 +1631,13 @@ function renderRoomSet(){
   clr.onclick=async()=>{try{await remove(ref(db,"roomCfg/"+room+"/bg"));notice("تم")}catch(e){notice("تعذّر.")}};
   brow.append(up,clr,fi);box.appendChild(brow);
   if(tierOfUser(me)==="master"){
+    add("كود دخول الغرفة");
+    const crow=el("div","pzrow");
+    const cin=document.createElement("input");cin.className="pvin";cin.type="text";cin.value=c.code||"";cin.placeholder="مثال: 445112";cin.style.maxWidth="130px";
+    const cb2=el("button","pvedit","حفظ الكود");cb2.type="button";
+    cb2.onclick=async()=>{const v=String(cin.value||"").trim();
+      try{if(v){await set(ref(db,"roomCfg/"+room+"/code"),v)}else{await remove(ref(db,"roomCfg/"+room+"/code"))}notice("اتحفظ")}catch(e){notice("تعذّر.")}};
+    crow.append(cin,cb2);box.appendChild(crow);
     add("مالك الغرفة");
     const orow=el("div","pzrow");
     const sel=document.createElement("select");sel.className="pvin";
