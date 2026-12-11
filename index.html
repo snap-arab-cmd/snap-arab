@@ -274,6 +274,9 @@ const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b
 const GKEY="snap-arab-guest-uid";
 /* الرسائل الخاصة مقفولة لحد ما قواعد Firebase تتحدّث؛ شيل العلم ده بعد نشر القواعد والتحقق منها */
 const DM_ENABLED=false;
+const RANK={owner:{label:"أونر",badge:"👑 أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
+const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
+const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
 const GUEST_BLOCK_MSG="عفواً لا يمكنك المشاركة العامة، يجب تسجيل حساب، بإمكانك الآن استخدام الدردشة الخاصة فقط!";
 /* ================================= */
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -320,9 +323,9 @@ const getP=async u=>{
     try{const al=await get(ref(db,"userAliases/"+u));const v=al.val();if(v&&v.to)real=v.to}catch(e){}
     let prof={},adm=false,dm=false;
     try{prof=(await get(ref(db,"users/"+real))).val()||{}}catch(e){}
-    try{adm=(await get(ref(db,"admins/"+real))).exists()}catch(e){}
+    try{const a=await get(ref(db,"admins/"+real));const v=a.val();adm=v?(typeof v==="object"?(v.role||"admin"):"admin"):null}catch(e){}
     try{const c=await get(ref(db,"prefs/"+real));dm=!!((c.val()||{}).dmOff)}catch(e){}
-    return {name:"زائر",color:COLORS[0],country:"XX",status:"",photo:"",type:"guest",...prof,uid:real,admin:adm,dmOff:dm};
+    return {name:"زائر",color:COLORS[0],country:"XX",status:"",photo:"",type:"guest",...prof,uid:real,admin:!!adm,role:adm||null,dmOff:dm};
   })();
   cache[u]=p;return p;
 };
@@ -347,7 +350,11 @@ $("gEnter").onclick=async()=>{
   }catch(e){busy=false;console.error(e);$("lErr").textContent="تعذّر الدخول دلوقتي. حاول تاني بعد شوية."}};
 
 function init(){ if(app)return; app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app); }
-if(configured){init();onAuthStateChanged(auth,u=>{if(busy||started||upgrading)return;if(u)boot(u)})}
+if(configured){init();onAuthStateChanged(auth,u=>{
+  if(busy||upgrading)return;
+  if(u&&u.uid!==uid){ if(started){location.reload();return} boot(u); return }
+  if(u&&!started)boot(u);
+})}
 
 let booting=false;
 async function boot(user){
@@ -355,11 +362,12 @@ async function boot(user){
   try{
     uid=user.uid;
     const prev=localStorage.getItem(GKEY);
-    if(prev&&prev!==uid&&!user.isAnonymous){ try{await linkGuest(prev,uid)}catch(e){console.warn("link",e)} localStorage.removeItem(GKEY); }
+    if(prev&&prev!==uid&&!user.isAnonymous){ try{await linkGuest(prev,uid,user.displayName||"")}catch(e){console.warn("link",e)} localStorage.removeItem(GKEY); }
     if(user.isAnonymous)localStorage.setItem(GKEY,uid);
     delete cache[uid];me=await getP(uid);
     const b=(await get(ref(db,"bans/"+uid))).val();
     if(b&&b.type==="ban"&&b.until>Date.now()){showBan("ban");return}
+    if(b&&b.type==="kick"&&b.until>Date.now()){showBan("kick");return}
     if(!me.joined){openEdit(true);return}
     startApp();
   }catch(e){console.error(e);$("lErr").textContent="تعذّر تحميل حسابك. حدّث الصفحة وجرّب تاني."}
@@ -367,12 +375,12 @@ async function boot(user){
 }
 
 /* ربط حساب الضيف بحساب جوجل: الملف + فهرس المحادثات + اسم العرض في الرسائل القديمة */
-async function linkGuest(oldUid,newUid){
+async function linkGuest(oldUid,newUid,displayName){
   const oldP=(await get(ref(db,"users/"+oldUid))).val();
   if(!oldP)return;
   const cur=(await get(ref(db,"users/"+newUid))).val()||{};
   await update(ref(db,"users/"+newUid),{
-    name:cur.name||oldP.name||"عضو",country:cur.country||oldP.country||"XX",
+    name:cur.name||(displayName||"").slice(0,24)||oldP.name||"عضو",country:cur.country||oldP.country||"XX",
     status:cur.status||oldP.status||"",color:cur.color||oldP.color||COLORS[0],
     photo:cur.photo||oldP.photo||"",type:"google",
     joined:cur.joined||oldP.joined||serverTimestamp()
@@ -388,7 +396,7 @@ async function linkGuest(oldUid,newUid){
 function showBan(kind){
   $("app").classList.remove("on");["login","pm","vm","dm"].forEach(i=>$(i).classList.remove("on"));
   $("banT").textContent=kind==="ban"?"تم حظرك من الموقع":"تم طردك من الموقع";
-  $("banP").textContent=kind==="ban"?"لا يمكنك الدخول حالياً.":"يمكنك الدخول مرة ثانية بعد الالتزام بالقواعد.";
+  $("banP").textContent=kind==="ban"?"لا يمكنك الدخول حالياً.":"تم طردك من الغرفة. تقدر ترجع بعد 5 دقايق لو التزمت بالقواعد.";
   $("ban").classList.add("on");
   try{remove(ref(db,`presence/${room}/${uid}`))}catch(e){}
   signOut(auth).catch(()=>{});
@@ -448,8 +456,17 @@ async function doOut(){
 $("outBtn").onclick=doOut;$("pmOut").onclick=doOut;
 
 function drawMe(){
-  [$("meBtn"),$("meBtn2")].forEach((b,i)=>{b.textContent="";b.appendChild(avatar(me,i?"sm":""));if(!i){
-    const t=el("span","t",flag(me.country)+" "+me.name);t.style.color=readable(me.color);b.appendChild(t)}});
+  [$("meBtn"),$("meBtn2")].forEach((b,i)=>{
+    b.textContent="";
+    b.appendChild(avatar(me,i?"sm":""));
+    if(!i){
+      const t=el("span","t",flag(me.country)+" "+me.name);
+      t.style.color=nameColor(me);
+      b.appendChild(t);
+      const r=rankOf(me);
+      if(r){const bg=el("span","bd a",r.badge);bg.style.flex="none";b.appendChild(bg)}
+    }
+  });
 }
 
 /* ---------- التطبيق ---------- */
@@ -461,7 +478,8 @@ function startApp(){
   onValue(ref(db,"admins/"+uid),s=>{isAdmin=s.exists();document.body.classList.toggle("adm",isAdmin)});
   onValue(ref(db,"bans/"+uid),s=>{const b=s.val();
     if(b&&b.until>Date.now()){if(b.type==="ban"){showBan("ban");return}muted=b.until;$("text").placeholder="أنت مكتوم حتى "+hhmm(b.until)}
-    else{muted=0;$("text").placeholder="اكتب رسالتك هنا..."}});
+    else{muted=0;$("text").placeholder="اكتب رسالتك هنا..."}
+    if(muted>Date.now())tickMute();});
   let first=true;onValue(ref(db,"kicks/"+uid),s=>{if(first){first=false;return}if(s.exists())showBan("kick")});
   if(DM_ENABLED)watchThreads();
   enterRoom(ROOMS[0].id);
@@ -503,10 +521,16 @@ function addMsg(key,m){
   mb.append(mh,el("div","tx",m.text));const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
   d.append(ab,mb,del);box.appendChild(d);
-  getP(m.uid).then(p=>{fillAv(a,p);if(p.admin){bd.textContent="👑 مدير";bd.className="bd a"}else if(p.type==="google"){bd.textContent="عضو";bd.className="bd m"}else{bd.textContent="زائر";bd.className="bd"}});
+  getP(m.uid).then(p=>{fillAv(a,p);const r=rankOf(p);
+    if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
+    else if(p.type==="google"){bd.textContent="عضو";bd.className="bd m"}
+    else{bd.textContent="زائر";bd.className="bd"}});
   while(box.children.length>300)box.removeChild(box.firstChild);
   if(near||m.uid===uid)box.scrollTop=box.scrollHeight;
 }
+let muteTimer=null;
+function muteLeft(){const s=Math.max(0,Math.ceil((muted-Date.now())/1000));return s>=60?Math.floor(s/60)+" د "+(s%60)+" ث":s+" ث"}
+function tickMute(){clearInterval(muteTimer);const upd=()=>{if(muted>Date.now()){$("text").placeholder="أنت مكتوم — باقي "+muteLeft()}else{clearInterval(muteTimer);muted=0;$("text").placeholder="اكتب رسالتك هنا..."}};upd();muteTimer=setInterval(upd,1000)}
 function sysWarn(text,linkLabel,linkFn){
   const box=$("msgs");const d=el("div","sys warn");d.append(el("span",null,text));
   if(linkLabel){const a=el("a",null," "+linkLabel);a.href="#";a.onclick=ev=>{ev.preventDefault();linkFn()};d.appendChild(a)}
@@ -514,7 +538,7 @@ function sysWarn(text,linkLabel,linkFn){
 }
 $("send").addEventListener("submit",async e=>{
   e.preventDefault();const t=$("text").value.trim();if(!t||!room)return;
-  if(muted>Date.now()){sysWarn("أنت مكتوم لحد "+hhmm(muted)+" بسبب الفلود أو التكرار.");return}
+  if(muted>Date.now()){sysWarn("أنت مكتوم — باقي "+muteLeft()+". السبب: الفلود أو التكرار أو مخالفة قواعد الغرفة، والإدارة هي اللي كتمتك.");return}
   if(me.type!=="google"){
     sysWarn(GUEST_BLOCK_MSG,"اربط حسابك بجوجل من هنا.",()=>openEdit(false));
     return;
@@ -529,7 +553,8 @@ async function openView(u){
   const p=await getP(u),vb=$("vb");vb.textContent="";
   const top=el("div","prow");top.appendChild(avatar(p,"xl"));const nn=el("div");
   const n=el("div","vn",flag(p.country)+" "+p.name);n.style.color=readable(p.color);
-  nn.append(n,el("div","vl",p.admin?"👑 مدير الموقع":p.type==="google"?"عضو مسجّل":"زائر"));top.appendChild(nn);vb.appendChild(top);
+  const rr=rankOf(p);
+  nn.append(n,el("div","vl",rr?rr.badge:(p.type==="google"?"عضو مسجّل":"زائر")));top.appendChild(nn);vb.appendChild(top);
   const where=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
   const row=(k,v)=>{const d=el("div","vl",k+": ");d.appendChild(el("b",null,v));vb.appendChild(d)};
   if(p.status)row("الحالة",p.status);row("البلد",cname(p.country));
@@ -544,7 +569,7 @@ async function openView(u){
     const sanc=(type,min)=>set(ref(db,"bans/"+u),{type,until:min?Date.now()+min*60000:4102444800000,by:uid,name:p.name}).then(()=>$("vm").classList.remove("on"));
     const add=(l,f,c)=>{const b=el("button",c,l);b.type="button";b.onclick=f;acts.appendChild(b)};
     add("كتم 10 دقائق",()=>sanc("mute",10));add("كتم ساعة",()=>sanc("mute",60));
-    add("طرد",async()=>{if(where)await remove(ref(db,`presence/${where.id}/${u}`));await set(ref(db,"kicks/"+u),serverTimestamp());$("vm").classList.remove("on")});
+    add("طرد (5 دقايق)",async()=>{if(where)await remove(ref(db,`presence/${where.id}/${u}`));await set(ref(db,"bans/"+u),{type:"kick",until:Date.now()+5*60000,by:uid,name:p.name});await set(ref(db,"kicks/"+u),serverTimestamp());$("vm").classList.remove("on")});
     add("حظر دائم",()=>sanc("ban",0),"d");add("رفع العقوبة",()=>remove(ref(db,"bans/"+u)).then(()=>$("vm").classList.remove("on")));
   }
   if(acts.children.length)vb.appendChild(acts);
