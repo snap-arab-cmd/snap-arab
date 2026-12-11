@@ -173,7 +173,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .emojibtn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
 .sendbtn{width:42px;height:42px;border-radius:50%;background:var(--green);color:#fff;font-size:17px;display:grid;place-items:center;flex:none}
 .sendbtn:hover{filter:brightness(.95)}
-.radio{display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--line);background:var(--surface)}
+.radio{display:none}
 .rtool{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
 .rplay{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;flex:none}
 .rlab{font-size:11px;color:var(--muted)}
@@ -1837,13 +1837,21 @@ function drawRadioScreen(){
     pb.onclick=()=>{radioCh=r.id;startRadio(true);drawRadioChips();drawRadioScreen()};
     const sb=el("button","rb rbs","■");sb.type="button";sb.setAttribute("aria-label","إيقاف "+r.label);sb.disabled=!on;
     sb.onclick=()=>{stopRadio();drawRadioChips();drawRadioScreen()};
-    row.append(nm,pb,sb);list.appendChild(row);
+    row.append(nm);
+    if(canMe("radio")){
+      const eb=el("button","rb","✎");eb.type="button";eb.setAttribute("aria-label","تعديل لينك "+r.label);
+      eb.style.background="var(--field)";eb.style.color="var(--navy)";
+      eb.onclick=async()=>{
+        const v=prompt("لينك البث لقناة «"+r.label+"»",r.url);
+        if(v===null)return;
+        const url=String(v).trim();
+        if(!/^https?:\/\//.test(url)){notice("اللينك لازم يبدأ بـ http أو https.");return}
+        try{await set(ref(db,"radioCfg/"+r.id),{url:url,label:r.label});notice("اتحفظ")}catch(e){notice("تعذّر الحفظ — لازم تكون أدمن.")}
+      };
+      row.appendChild(eb);
+    }
+    row.append(pb,sb);list.appendChild(row);
   });
-  if(canMe("radio")){
-    const cfgBtn=el("button","btn alt","إعدادات الراديو (لينكات البث)");cfgBtn.type="button";
-    cfgBtn.style.marginTop="6px";cfgBtn.onclick=()=>{closeRadioScreen();openRadioMenu()};
-    list.appendChild(cfgBtn);
-  }
 }
 function openRadioScreen(){drawRadioScreen();$("radio").classList.add("on")}
 function closeRadioScreen(){$("radio").classList.remove("on");document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x.dataset.view==="rooms"))}
