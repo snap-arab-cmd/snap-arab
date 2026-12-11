@@ -230,6 +230,15 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   #rc.open{transform:none}
   #frn{display:flex;position:fixed;inset:0 0 0 auto;width:min(280px,84vw);z-index:15;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
   #frn.open{transform:none}
+  #rq,#nf{display:flex;position:fixed;inset:0 0 0 auto;width:min(300px,86vw);z-index:16;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
+  #rq.open,#nf.open{transform:none}
+  .nrow{display:flex;gap:8px;align-items:center;padding:9px;border-radius:10px;background:var(--field);margin-bottom:6px}
+  .nrow.unread{background:#e8f6ef}
+  .nrow .nt{flex:1;font-size:13px;line-height:1.5}
+  .nrow .nt small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .nrow button{padding:5px 9px;font-size:12px;border-radius:8px}
+  .ok{background:var(--green);color:#fff}
+  .no{background:#fff;color:#b42318;border:1px solid #f3c4bf}
   #tabbar{display:flex;position:fixed;inset-inline:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:16;
     padding-bottom:env(safe-area-inset-bottom)}
   #tabbar button{flex:1;padding:9px 4px;font-size:12px;color:var(--muted)}
@@ -406,6 +415,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 </div>
 <aside id="lead"><div class="ch"><h2>الكبار — أعلى النقاط</h2><button class="chip" id="ldClose">إغلاق</button></div>
   <div class="list" id="ldList"></div></aside>
+<aside id="rq"><div class="ch"><h2>طلبات الصداقة</h2><button class="chip" id="rqClose">إغلاق</button></div><div class="list" id="rqList"></div></aside>
+<aside id="nf"><div class="ch"><h2>الإشعارات</h2><button class="chip" id="nfClose">إغلاق</button></div><div class="list" id="nfList"></div></aside>
 <aside id="frn"><div class="ch"><h2>الأصدقاء</h2><button class="chip" id="frClose">إغلاق</button></div><div class="list" id="frList"></div></aside>
 <nav id="tabbar" aria-label="التنقل الرئيسي">
   <button type="button" data-view="options">خيارات</button>
@@ -769,6 +780,13 @@ async function openView(u){
     else{g.onclick=()=>alert("إهداء النقاط يفتح عند رتبة 15. أنت في رتبة "+myRank+".");g.title="مقفول"}
     acts.appendChild(g);
   }
+  if(p.uid!==uid){
+    const fr=isFriend(p.uid);
+    const fb=el("button",fr?"lk":"","صديق ✓");
+    if(!fr){fb.textContent="أضف صديق";fb.onclick=()=>sendFriendReq(p)}
+    else{fb.onclick=()=>alert("أنتوا أصحاب بالفعل.")}
+    fb.type="button";acts.appendChild(fb);
+  }
   if(DM_ENABLED&&p.uid!==uid){
     const dmBtn=el("button","dm","محادثة خاصة");dmBtn.type="button";
     dmBtn.onclick=()=>{$("vm").classList.remove("on");openDM(p.uid)};acts.appendChild(dmBtn);
@@ -798,14 +816,75 @@ $("cu").onclick=()=>$("uco").classList.remove("open");
 
 /* ---------- التنقل: الشريط السفلي، قائمة الخيارات، الأصدقاء ---------- */
 function closePanels(){$("rc").classList.remove("open");$("uco").classList.remove("open");$("frn").classList.remove("open");$("lead").classList.remove("open")}
+async function notifyUser(to,type,text){
+  if(!to||to===uid)return;
+  try{await push(ref(db,"notifs/"+to),{type:type,text:String(text).slice(0,120),from:uid,ts:Date.now(),read:false})}catch(e){console.warn("notif",e)}
+}
+function isFriend(u){return !!(FR[u])}
+function reqOut(u){return !!(REQ[u])}
+async function sendFriendReq(p){
+  if(!p||!p.uid||p.uid===uid)return;
+  if(isFriend(p.uid)){alert("أنتوا أصحاب بالفعل.");return}
+  try{
+    await set(ref(db,"requests/"+p.uid+"/"+uid),{ts:Date.now(),name:me.name||"عضو"});
+    await notifyUser(p.uid,"friend",(me.name||"عضو")+" بعتلك طلب صداقة");
+    alert("اتبعت الطلب لـ"+p.name+".");
+  }catch(e){console.error(e);alert("تعذّر إرسال الطلب. جرّب تاني.")}
+}
+async function acceptReq(fromUid){
+  const prof=await getP(fromUid).catch(()=>null);
+  try{
+    await update(ref(db),{
+      ["friends/"+uid+"/"+fromUid]:true,
+      ["friends/"+fromUid+"/"+uid]:true,
+      ["requests/"+uid+"/"+fromUid]:null
+    });
+    await notifyUser(fromUid,"friend",(me.name||"عضو")+" قبل طلب الصداقة");
+    renderReq();renderFriends();
+  }catch(e){console.error(e);alert("تعذّر القبول. جرّب تاني.")}
+}
+async function declineReq(fromUid){
+  try{await remove(ref(db,"requests/"+uid+"/"+fromUid));renderReq()}catch(e){alert("تعذّر الرفض.")}
+}
+function renderReq(){
+  const box=$("rqList");box.textContent="";
+  const list=Object.entries(REQ||{});
+  if(!list.length){const d=el("div","dmempty");d.appendChild(el("div",null,"مفيش طلبات صداقة جديدة."));box.appendChild(d);return}
+  list.sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).forEach(([u,v])=>{
+    const row=el("div","nrow unread");
+    const t=el("div","nt",v.name||"عضو");t.appendChild(el("small",null,tsAgo(v.ts)));
+    const ok=el("button","ok","قبول");ok.type="button";ok.onclick=()=>acceptReq(u);
+    const no=el("button","no","رفض");no.type="button";no.onclick=()=>declineReq(u);
+    row.append(t,ok,no);box.appendChild(row);
+  });
+}
+function renderNotifs(){
+  const box=$("nfList");box.textContent="";
+  const list=Object.entries(NF||{});
+  if(!list.length){const d=el("div","dmempty");d.appendChild(el("div",null,"مفيش إشعارات لسه."));box.appendChild(d);return}
+  list.sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).slice(0,60).forEach(([k,v])=>{
+    const row=el("div","nrow"+(v.read?"":" unread"));
+    const t=el("div","nt",v.text||"");t.appendChild(el("small",null,tsAgo(v.ts)));
+    row.append(t);box.appendChild(row);
+  });
+  const mark=el("button","chip","تحديد الكل كمقروء");mark.type="button";
+  mark.onclick=async()=>{const up={};Object.keys(NF||{}).forEach(k=>{if(!NF[k].read)up["notifs/"+uid+"/"+k+"/read"]=true});if(Object.keys(up).length)await update(ref(db),up).catch(()=>{})};
+  box.appendChild(mark);
+}
 function renderFriends(){
   const box=$("frList");box.textContent="";
-  const online=Object.values(presenceAll[room]||{}).length;
-  const d=el("div","dmempty");
-  const inner=el("div");
-  inner.append(el("div",null,"مفيش أصدقاء في القائمة لسه."),
-    el("div",null,"نظام الصداقة لسه مش مفعّل. تقدر تشوف المتواجدين دلوقتي ("+online+") من «المتصلون»."));
-  d.appendChild(inner);box.appendChild(d);
+  const list=Object.keys(FR||{});
+  if(!list.length){const d=el("div","dmempty");const inner=el("div");
+    inner.append(el("div",null,"مفيش أصدقاء لسه."),el("div",null,"افتح كارت أي عضو من «المتصلون» واضغط «أضف صديق»."));
+    d.appendChild(inner);box.appendChild(d);return}
+  list.forEach(u=>{
+    const row=el("div","nrow");
+    const t=el("div","nt","عضو");getP(u).then(p=>{t.textContent=flag(p.country)+" "+p.name});
+    const dm=el("button","ok","محادثة");dm.type="button";dm.onclick=()=>{closePanels();if(typeof openDm==="function")openDm(u)};
+    const del=el("button","no","حذف");del.type="button";
+    del.onclick=async()=>{if(!confirm("تحذف الصداقة؟"))return;await update(ref(db),{["friends/"+uid+"/"+u]:null,["friends/"+u+"/"+uid]:null}).catch(()=>{});};
+    row.append(t,dm,del);box.appendChild(row);
+  });
 }
 document.querySelectorAll("#tabbar button").forEach(b=>{
   b.onclick=()=>{
@@ -897,6 +976,7 @@ async function sendGift(p){
       ["points/"+uid]: base-amount,
       ["inbox/"+p.uid+"/"+gid]: {from:uid,amount:amount,ts:Date.now()}
     });
+    await notifyUser(p.uid,"gift",(me.name||"عضو")+" حوّللك "+amount+" نقطة");
     alert("تم التحويل. رصيدك بقى "+(base-amount)+" ونقاط "+p.name+" زادت "+amount+".");
   }catch(e){console.error(e);alert("التحويل اترفض. تأكد إن رتبتك 15 أو أعلى وإن معاك نقاط كفاية.")}
 }
@@ -929,10 +1009,15 @@ async function bonusOnce(kind,amount){
 
 /* ---------- النقاط ولوحة الكبار ---------- */
 let pointsMap={},giftMap={};
+let REQ={},FR={},NF={},lastMyRank=0;
+function tsAgo(ts){if(!ts)return "";const d=Math.floor((Date.now()-ts)/1000);if(d<60)return "دلوقتي";if(d<3600)return Math.floor(d/60)+" دقيقة";if(d<86400)return Math.floor(d/3600)+" ساعة";return Math.floor(d/86400)+" يوم"}
 function giftsIn(u){const g=giftMap[u]||{};return Object.values(g).reduce((a,x)=>a+(typeof x?.amount==="number"?x.amount:0),0)}
 function watchPoints(){
-  onValue(ref(db,"points"),s=>{pointsMap=s.val()||{};renderLead();updateBadges()},e=>console.warn("points",e));
+  onValue(ref(db,"points"),s=>{pointsMap=s.val()||{};renderLead();updateBadges();checkRankUp()},e=>console.warn("points",e));
   onValue(ref(db,"inbox"),s=>{giftMap=s.val()||{};renderLead()},e=>console.warn("inbox",e));
+  onValue(ref(db,"requests/"+uid),s=>{REQ=s.val()||{};renderReq();updateBadges();if($("rq").classList.contains("on"))renderReq()},e=>console.warn("req",e));
+  onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
+  onValue(ref(db,"notifs/"+uid),s=>{NF=s.val()||{};renderNotifs();updateBadges()},e=>console.warn("nf",e));
 }
 function pointsOf(u){const v=pointsMap[u];return (typeof v==="number"?v:0)+giftsIn(u)}
 function topTen(){
@@ -959,6 +1044,15 @@ function updateBadges(){
   const n=topTen().length;const b=$("subBtn").querySelector(".nbadge");
   if(n>0){b.textContent=String(n);b.hidden=false}else b.hidden=true;
   const ab=$("adultsBtn").querySelector(".nbadge");if(ab)ab.hidden=true;
+  const rc=Object.keys(REQ||{}).length; const rb=$("reqBadge");
+  if(rb){if(rc>0){rb.textContent=String(rc);rb.hidden=false}else rb.hidden=true}
+  const nc=Object.values(NF||{}).filter(x=>!x.read).length; const nb=$("notifBadge");
+  if(nb){if(nc>0){nb.textContent=nc>99?"99+":String(nc);nb.hidden=false}else nb.hidden=true}
+}
+function checkRankUp(){
+  const r=rankInfo(pointsOf(uid)).n;
+  if(lastMyRank&&r>lastMyRank){notifyUser(uid,"rank","وصلت لرتبة "+r+" — "+rankInfo(pointsOf(uid)).title).catch(()=>{})}
+  lastMyRank=r;
 }
 $("subBtn").onclick=()=>{closePanels();renderLead();$("lead").classList.add("open")};
 $("adultsBtn").onclick=()=>{closePanels();renderLead();$("lead").classList.add("open")};
@@ -966,8 +1060,10 @@ $("ldClose").onclick=()=>$("lead").classList.remove("open");
 
 /* ---------- أزرار الغرفة الجديدة ---------- */
 $("jumpBtn").onclick=()=>{const b=$("msgs");b.scrollTop=b.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true};
-$("notifBtn").onclick=()=>notice("الإشعارات: الشاشة موجودة، بس نظام الإشعارات لسه مش مفعّل — العدد هيفضل صفر لحد ما يتبني.");
-$("reqBtn").onclick=()=>notice("طلبات الصداقة: نظام الصداقة لسه مش مفعّل، فمفيش طلبات تتعرض.");
+$("notifBtn").onclick=()=>{closePanels();renderNotifs();$("nf").classList.add("on")};
+$("reqBtn").onclick=()=>{closePanels();renderReq();$("rq").classList.add("on")};
+$("nfClose").onclick=()=>$("nf").classList.remove("on");
+$("rqClose").onclick=()=>$("rq").classList.remove("on");
 
 $("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
 $("attachBtn").onclick=()=>notice("إرفاق صورة أو ملف: لسه مش متاح في النسخة دي.");
@@ -1075,6 +1171,7 @@ $("dmForm").addEventListener("submit",async e=>{
     await set(ref(db,"userThreads/"+uid+"/"+tid),true);
     await set(ref(db,"userThreads/"+other+"/"+tid),true);
     await runTransaction(ref(db,`threads/${tid}/unread/${other}`),v=>(v||0)+1);
+    await notifyUser(other,"dm","رسالة خاصة جديدة من "+(me.name||"عضو"));
   }catch(err){console.error(err);$("dmText").value=t;$("dmOffNote").hidden=false;$("dmOffNote").textContent="تعذّر إرسال الرسالة. جرّب تاني."}
 });
 $("dmBtn").onclick=()=>openDM(null);
