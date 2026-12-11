@@ -855,7 +855,7 @@ async function openView(u){
   const accCol=pzOf(u).ac||readable(p.color)||"#046b87";
   hd.style.background="linear-gradient(160deg,"+accCol+" 0%,#012832 130%)";
   if(pzv.bg){hd.style.backgroundImage="url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
-  hd.style.border="3px solid "+accCol;hd.style.borderRadius="18px";
+  hd.style.borderRadius="14px 14px 0 0";
   const icons=el("div","pvicons");
   const mkIco=(label,txt,fn)=>{const b=el("button","pvico",txt);b.type="button";b.setAttribute("aria-label",label);b.onclick=fn;return b};
   icons.append(mkIco("إغلاق","✕",()=>$("vm").classList.remove("on")));
@@ -879,6 +879,9 @@ async function openView(u){
   hd.appendChild(nm);
   const sub=el("div","pvsub",(isAdm?("عضو "+tier+" مرتبة "+rk.n+" · "):"")+(roomNow?("غرفة ‖ "+roomNow.name):"")+(online?" · متصل دلوقتي":" · غير متصل"));
   hd.appendChild(sub);
+  const frame=vb.parentElement;
+  if(frame){frame.style.background=accCol;frame.style.borderRadius="18px";frame.style.padding="6px";frame.style.boxShadow="0 6px 22px rgba(1,40,50,.18)"}
+  vb.style.borderRadius="14px";vb.style.overflow="hidden";vb.style.background="#fff";
   vb.appendChild(hd);
 
   /* التابات */
