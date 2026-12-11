@@ -209,6 +209,17 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #lead{display:flex;position:fixed;inset:0 0 0 auto;width:min(320px,88vw);z-index:17;background:var(--surface);transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
 #lead.open{transform:none}
 @media(min-width:901px){#lead{position:fixed;top:0;bottom:0}}
+.rgrid{display:flex;flex-direction:column;gap:10px;padding:8px}
+.rgrid .card{background:#fff;border-radius:16px;padding:12px;box-shadow:0 1px 3px rgba(1,40,50,.10);display:flex;flex-direction:column;gap:9px}
+.rgrid .rhead{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:800;color:var(--navy)}
+.rgrid .rhead .fl{font-size:17px}
+.rgrid .rhead .cnt{display:inline-flex;align-items:center;gap:3px;color:#2e9e4f;font-weight:800}
+.rgrid .rhead .cnt svg{width:15px;height:15px}
+.rgrid .go{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#012832;color:#fff;border:0;border-radius:999px;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
+.rgrid .go svg{width:16px;height:16px}
+.rgrid .go.leave{background:#b42318}
+.rgrid .go .ic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#63c132;color:#fff}
+.rgrid .go.leave .ic{background:#fff;color:#b42318}
 .lk{opacity:.55;cursor:not-allowed}
 .prog{height:6px;background:var(--field);border-radius:999px;overflow:hidden;margin:6px 0 2px}
 .progfill{height:100%;background:var(--green)}
@@ -435,7 +446,7 @@ const firebaseConfig = {
   projectId: "snap-arab",
   appId: "1:139760408468:web:8ce92ca16443ad3aaee181"
 };
-const ROOMS=[{id:"lobby",name:"الصالة العامة"},{id:"egypt",name:"مصر"},{id:"gulf",name:"الخليج"},{id:"levant",name:"الشام"},{id:"maghreb",name:"المغرب العربي"},{id:"meet",name:"تعارف"},{id:"games",name:"ألعاب"}];
+const ROOMS=[{id:"lobby",name:"الصالة العامة",label:"العامة",flag:"🌍"},{id:"egypt",name:"مصر",label:"مصر",flag:"🇪🇬"},{id:"gulf",name:"الخليج",label:"الخليج",flag:"🇸🇦"},{id:"levant",name:"الشام",label:"الشام",flag:"🇸🇾"},{id:"maghreb",name:"المغرب العربي",label:"المغرب",flag:"🇲🇦"},{id:"meet",name:"تعارف",label:"تعارف",flag:"💬"},{id:"games",name:"ألعاب",label:"ألعاب",flag:"🎮"}];
 const COUNTRIES=[["EG","مصر"],["SA","السعودية"],["KW","الكويت"],["AE","الإمارات"],["QA","قطر"],["BH","البحرين"],["OM","عمان"],["IQ","العراق"],["SY","سوريا"],["LB","لبنان"],["JO","الأردن"],["PS","فلسطين"],["YE","اليمن"],["SD","السودان"],["LY","ليبيا"],["TN","تونس"],["DZ","الجزائر"],["MA","المغرب"],["MR","موريتانيا"],["SO","الصومال"],["DJ","جيبوتي"],["KM","جزر القمر"],["XX","أخرى"]];
 /* ألوان أغمق من الأول عشان تبان على خلفية بيضاء */
 const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b1f","#8a6d00"];
@@ -670,8 +681,31 @@ function startApp(){
 }
 const rname=id=>(ROOMS.find(r=>r.id===id)||{}).name||id;
 const count=id=>Object.keys(presenceAll[id]||{}).length;
-function renderRooms(){[$("rl"),$("rb")].forEach(box=>{box.textContent="";ROOMS.forEach(r=>{const b=el("button","room");b.type="button";b.setAttribute("aria-current",String(r.id===room));
-  b.append(el("span",null,r.name),el("span","cnt",count(r.id)));b.onclick=()=>{if(r.id!==room)enterRoom(r.id)};box.appendChild(b)})})}
+const PEOPLE_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 19c0-3.3 2.9-5.4 6.5-5.4s6.5 2.1 6.5 5.4z"/><circle cx="17" cy="9" r="2.4"/><path d="M15.4 13.9c3 .3 5.1 2.1 5.1 5.1h-4.3c0-2-.6-3.7-1.8-5z"/></svg>';
+const ENTER_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>';
+function roomFlag(id){const r=ROOMS.find(x=>x.id===id)||{};return r.flag||"🌍"}
+function roomLabel(id){const r=ROOMS.find(x=>x.id===id)||{};return r.label||r.name||id}
+async function leaveRoom(){
+  const was=room; if(!was)return;
+  try{const o=ref(db,`presence/${was}/${uid}`);await onDisconnect(o).cancel();await remove(o)}catch(e){}
+  unsubs.forEach(f=>f());unsubs=[];room=null;
+  $("msgs").textContent="";$("rt").textContent="الغرف";$("text").value="";
+  renderRooms();renderUsers();$("rc").classList.add("open");
+  try{await set(ref(db,"prefs/"+uid+"/lastRoom"),null)}catch(e){}
+}
+function renderRooms(){[$("rl"),$("rb")].forEach(box=>{box.textContent="";box.classList.add("rgrid");
+  ROOMS.forEach(r=>{
+    const card=el("div","card");
+    const head=el("div","rhead");
+    const cnt=el("span","cnt");cnt.innerHTML=PEOPLE_SVG;cnt.appendChild(document.createTextNode(String(count(r.id))));
+    head.append(el("span","fl",roomFlag(r.id)),el("span",null,"غرفة ‖ "+roomLabel(r.id)),el("span",null,"|"),cnt);
+    const joined=r.id===room;
+    const go=el("button","go"+(joined?" leave":""));go.type="button";
+    const ic=el("span","ic");ic.innerHTML=ENTER_SVG;go.appendChild(ic);
+    go.appendChild(document.createTextNode(joined?"خروج من الغرفة":"دخول الغرفة"));
+    go.onclick=()=>{if(joined)leaveRoom();else enterRoom(r.id)};
+    card.append(head,go);box.appendChild(card);
+  })})}
 function renderUsers(){
   const list=$("ul");list.textContent="";const us=Object.entries(presenceAll[room]||{});
   us.forEach(([u,p])=>{
