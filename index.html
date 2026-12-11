@@ -619,6 +619,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <input class="fld" id="pmName" maxlength="20" placeholder="الاسم المستعار" aria-label="الاسم المستعار">
   <select class="fld" id="pmCountry" aria-label="البلد"></select>
   <input class="fld" id="pmStatus" maxlength="60" placeholder="حالتك (اختياري)" aria-label="الحالة">
+  <input class="fld" id="pmAge" type="number" min="18" max="99" step="1" inputmode="numeric" placeholder="العمر (من 18 لـ 99)" aria-label="العمر">
   <div class="sws" id="pmSw" role="radiogroup" aria-label="لون الاسم"></div>
   <div id="pmThemeWrap" hidden><div class="pzlab" style="text-align:start">لون الموقع (الشريط العلوي والسفلي وزرار الإرسال)</div><div class="pzrow" id="pmTheme"></div></div>
   <label class="age"><input type="checkbox" id="pmDmOff"><span>إيقاف الرسائل الخاصة (محدش يقدر يبعتلك خاص).</span></label>
@@ -1055,6 +1056,7 @@ function openEdit(first){
     color:me.color||COLORS[0],photo:me.joined?(me.photo||""):(g.photoURL||""),type:u&&u.isAnonymous?"guest":"google",
     dmOff:!!me.dmOff};
   $("pmName").value=draft.name;$("pmCountry").value=draft.country;$("pmStatus").value=draft.status;
+  try{$("pmAge").value=(PZ[uid]&&PZ[uid].age)?String(PZ[uid].age):""}catch(e){}
   $("pmErr").textContent="";
   $("pmCancel").style.display=first?"none":"block";
   if($("pmClose"))$("pmClose").onclick=()=>$("pm").classList.remove("on");
@@ -1099,11 +1101,17 @@ $("pmPz").onclick=()=>{$("pm").classList.remove("on");openPz()};
 $("pmSave").onclick=async()=>{
   const name=$("pmName").value.trim().replace(/\s+/g," ");
   if(name.length<2){$("pmErr").textContent="اكتب اسم من حرفين على الأقل.";return}
+  const ageRaw=String(($("pmAge")||{}).value||"").trim();
+  let ageVal=null;
+  if(ageRaw!==""){ageVal=Number(ageRaw);
+    if(!Number.isInteger(ageVal)||ageVal<18||ageVal>99){$("pmErr").textContent="العمر لازم يكون رقم من 18 لـ 99.";return}}
   try{
     await set(ref(db,"users/"+uid),{name,country:$("pmCountry").value,status:$("pmStatus").value.trim().slice(0,60),
       color:draft.color,photo:draft.photo||"",type:draft.type,
       joined:me.joined||serverTimestamp()});
     try{await update(ref(db,"prefs/"+uid),{dmOff:$("pmDmOff").checked})}catch(e){console.warn("prefs",e)}
+    try{ if(ageVal===null)await remove(ref(db,"prefs/"+uid+"/age")); else await set(ref(db,"prefs/"+uid+"/age"),ageVal); }
+    catch(e){console.warn("age",e);$("pmErr").textContent="اتحفظ الباقي، بس العمر مش اتحفظ — جرّب تاني."}
     delete cache[uid];me=await getP(uid);
     bonusOnce("login",EARN.bonusLogin);
     try{await update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}
