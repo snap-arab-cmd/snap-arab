@@ -2131,7 +2131,7 @@ function drawRadioChips(){
     const pb=el("button","rmb rmplay","▶");pb.type="button";pb.setAttribute("aria-label","تشغيل "+r.label);
     pb.onclick=()=>{radioCh=r.id;startRadio(true);drawRadioChips()};
     const sb=el("button","rmb rmstop2","■");sb.type="button";sb.setAttribute("aria-label","إيقاف "+r.label);
-    sb.onclick=()=>{if(radioPlaying&&radioCh===r.id){stopRadio()}drawRadioChips()};
+    sb.onclick=()=>{stopRadio();drawRadioChips()};
     row.append(pb,sb);list.appendChild(row);
   });
 }
@@ -2170,25 +2170,36 @@ function drawRadioScreen(){
   });
 }
 function openRadioScreen(){drawRadioScreen();$("radio").classList.add("on")}
-function closeRadioScreen(){$("radio").classList.remove("on");document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x.dataset.view==="rooms"))}
+function closeRadioScreen(){stopRadio();$("radio").classList.remove("on");document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x.dataset.view==="rooms"))}
 function openRadioMenu(){const m=$("radioMenu");if(!m)return;drawRadioChips();m.hidden=false}
 function closeRadioMenu(){const m=$("radioMenu");if(m)m.hidden=true}
+let radioSwapping=false;
+function radioSync(on,label){
+  radioPlaying=!!on;
+  const pb=$("radioPlay"); if(pb){pb.classList.toggle("on",!!on);pb.setAttribute("aria-label",on?"إيقاف الراديو":"تشغيل الراديو")}
+  const nw=$("radioNow"); if(nw) nw.textContent=on?("شغال: "+(label||radioCfgOf(radioCh).label)):"الراديو";
+}
 function startRadio(force){
   const cfg=radioCfgOf(radioCh);
   try{
-    if(radioAudio){radioAudio.pause();radioAudio.src=""}
+    radioSwapping=true;
+    if(radioAudio){try{radioAudio.pause()}catch(e){}radioAudio.src=""}
     radioAudio=new Audio(cfg.url);radioAudio.preload="none";radioAudio.crossOrigin="anonymous";
-    radioAudio.onerror=()=>{radioPlaying=false;$("radioPlay").classList.remove("on");$("radioNow").textContent="مش قادر يشغّل "+cfg.label};
+    radioAudio.onplay=()=>{radioSwapping=false;radioSync(true,cfg.label);markListening(true)};
+    radioAudio.onpause=()=>{if(!radioSwapping)radioSync(false)};
+    radioAudio.onended=()=>radioSync(false);
+    radioAudio.onerror=()=>{radioSwapping=false;radioSync(false);$("radioNow").textContent="مش قادر يشغّل "+cfg.label};
     const p=radioAudio.play();
-    if(p&&p.catch)p.catch(()=>{radioPlaying=false;$("radioPlay").classList.remove("on")});
-    radioPlaying=true;$("radioPlay").classList.add("on");
-    $("radioNow").textContent="شغال: "+cfg.label;
+    if(p&&p.then)p.then(()=>radioSync(true,cfg.label)).catch(()=>{radioSwapping=false;radioSync(false)});
+    else radioSync(true,cfg.label);
     markListening(true);
-  }catch(e){console.warn("radio",e)}
+  }catch(e){radioSwapping=false;radioSync(false);console.warn("radio",e)}
 }
 function stopRadio(){
+  radioSwapping=true;
   try{if(radioAudio){radioAudio.pause();radioAudio.src=""}}catch(e){}
-  radioPlaying=false;$("radioPlay").classList.remove("on");$("radioNow").textContent="الراديو";
+  radioAudio=null;radioSwapping=false;
+  radioSync(false);
   markListening(false);
 }
 async function markListening(on){
