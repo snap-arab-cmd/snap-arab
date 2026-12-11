@@ -261,6 +261,13 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #emojiPick .egrid button:hover{background:var(--field)}
 .maud{display:flex;flex-direction:column;gap:3px;margin-top:3px}.maud audio{max-width:230px;height:34px}.maudl{font-size:11px;opacity:.75}.toolbtn.rec{animation:recpulse 1s infinite}
 @keyframes recpulse{50%{opacity:.45}}
+#voicePrev{position:fixed;inset-inline:10px;bottom:120px;z-index:42;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:13px}
+#voicePrev[hidden]{display:none}
+#voicePrev audio{flex:1;height:34px;min-width:120px}
+#voicePrev .vpl{font-size:11px;color:var(--muted);font-weight:700}
+#voicePrev .vpb{border:0;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:12px;flex:none}
+#voicePrev .vps{background:var(--green);color:#fff}
+#voicePrev .vpc{background:#fdecea;color:#b42318}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -585,6 +592,12 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
       <button type="button" class="toolbtn" id="micBtn" aria-label="تسجيل صوتي"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
       <button type="button" class="toolbtn" id="attachBtn" aria-label="إرفاق"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
+    <div id="voicePrev" hidden>
+      <audio id="vpAudio" controls preload="metadata"></audio>
+      <span id="vpLen" class="vpl"></span>
+      <button type="button" id="vpSend" class="vpb vps">إرسال</button>
+      <button type="button" id="vpCancel" class="vpb vpc">إلغاء</button>
+    </div>
     <div class="radio">
       <button type="button" class="rtool" id="radioCfg" aria-label="إعدادات الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg></button>
       <button type="button" class="rplay" id="radioPlay" aria-label="تشغيل الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg></button>
@@ -2089,7 +2102,20 @@ document.addEventListener("click",e=>{
   if(e.target.closest&&e.target.closest("#attachBtn"))return;
   closeAttachMenu();
 });
-let _rec=null,_recChunks=[],_recStart=0,_recTimer=null;
+let _rec=null,_recChunks=[],_recStart=0,_recTimer=null,_pendingVoice=null;
+function showVoicePreview(src,secs){
+  _pendingVoice={src:src,secs:secs};
+  const p=$("voicePrev"); if(!p)return;
+  $("vpAudio").src=src; $("vpLen").textContent="🎤 "+secs+" ث — اسمع الأول بعدين ابعت";
+  p.hidden=false;
+}
+function hideVoicePreview(){const p=$("voicePrev");if(p)p.hidden=true;$("vpAudio").pause();$("vpAudio").removeAttribute("src");_pendingVoice=null}
+$("vpSend").onclick=async()=>{
+  if(!_pendingVoice)return;
+  const v=_pendingVoice;hideVoicePreview();
+  await pushMedia({aud:v.src,dur:v.secs},"[فويس]");
+};
+$("vpCancel").onclick=()=>{hideVoicePreview();notice("اتلغى التسجيل.")};
 $("micBtn").onclick=async()=>{
   const btn=$("micBtn");
   if(_rec&&_rec.state==="recording"){_rec.stop();return}
@@ -2111,7 +2137,7 @@ $("micBtn").onclick=async()=>{
       fr.onload=async()=>{
         let src=String(fr.result);
         if(src.length>700000){sysWarn("التسجيل كبير أوي — جرّب أقصر.");return}
-        await pushMedia({aud:src,dur:secs},"[فويس]");
+        showVoicePreview(src,secs);
       };
       fr.readAsDataURL(blob);
     };
