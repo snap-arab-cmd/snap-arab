@@ -255,6 +255,24 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   .screen.ov.dmfull{padding:0;background:var(--surface)}
 }
 @media(min-width:901px){#rb{display:none}}
+
+/* ===== تخصيص الحساب ===== */
+.av.f1{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--green)}
+.av.f2{box-shadow:0 0 0 2px #fff,0 0 0 4px #f0b429,0 0 0 6px #fff}
+.av.f3{outline:2px dashed #046b87;outline-offset:2px}
+.av.f4{box-shadow:0 0 0 3px #fff,0 0 0 5px #7b3fe4,0 0 12px rgba(123,63,228,.55)}
+.av.f5{box-shadow:0 0 0 2px #fff,0 0 0 4px #e5484d}
+.av.f6{box-shadow:0 0 0 2px #fff,0 0 0 4px #0b6e4f,0 0 0 6px #d9f2e6}
+.av.f7{box-shadow:0 0 0 2px #0b1b2b,0 0 0 4px #f5c451}
+.av.f8{box-shadow:0 0 0 2px #fff,0 0 0 4px #ff7a59,0 0 0 6px #ffd166,0 0 0 8px #06d6a0}
+.ncA{background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:ncslide 3s linear infinite}
+@keyframes ncslide{0%{background-position:0% 0}100%{background-position:200% 0}}
+.pzrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.pzsw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #ccd6dd;cursor:pointer}
+.pzsw.on{box-shadow:0 0 0 2px var(--green)}
+.pzav{border:0;background:none;padding:0;cursor:pointer;border-radius:50%}
+.pzlab{font-size:13px;color:var(--muted);margin:14px 0 4px;font-weight:700}
+.pzbg{width:100%;height:96px;border-radius:12px;object-fit:cover;display:block;margin-top:8px}
 </style>
 </head>
 <body>
@@ -294,13 +312,30 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   <input class="fld" id="pmStatus" maxlength="60" placeholder="حالتك (اختياري)" aria-label="الحالة">
   <div class="sws" id="pmSw" role="radiogroup" aria-label="لون الاسم"></div>
   <label class="age"><input type="checkbox" id="pmDmOff"><span>إيقاف الرسائل الخاصة (محدش يقدر يبعتلك خاص).</span></label>
-  <button class="btn" id="pmSave">حفظ</button><button class="btn alt" id="pmCancel">إلغاء</button>
+  <button class="btn" id="pmSave">حفظ</button><button class="btn alt" id="pmPz" type="button" style="margin-bottom:10px">تخصيص حسابي (ألوان، إطار، خلفية، أغنية)</button>
+  <button class="btn alt" id="pmCancel">إلغاء</button>
   <button class="btn alt" id="pmUpgrade" hidden>اربط بحساب جوجل واحفظ رسائلك</button>
   <button class="btn alt" id="pmOut" style="color:#b3261e">تسجيل الخروج</button>
   <div class="err" id="pmErr" role="alert"></div>
   <p class="lnk" id="pmHint" style="margin-top:8px;line-height:1.7"></p>
 </div></section>
 
+<section class="screen ov" id="pz"><div class="box">
+  <div class="pzh">تخصيص حسابي</div>
+  <div class="pzlab">لون الاسم</div>
+  <div class="pzrow" id="pzCols"></div>
+  <div class="pzlab">إطار الصورة</div>
+  <div class="pzrow" id="pzFrames"></div>
+  <div class="pzlab">صورة خلفية للحساب</div>
+  <div class="pzrow"><button class="btn alt" id="pzBgPick" type="button">ارفع صورة</button><button class="btn alt" id="pzBgDel" type="button">مسح</button><input type="file" id="pzBgFile" accept="image/*" hidden></div>
+  <div id="pzBgPrev"></div>
+  <div class="pzlab">أغنية الحساب (mp3)</div>
+  <div class="pzrow"><button class="btn alt" id="pzSongPick" type="button">ارفع أغنية</button><button class="btn alt" id="pzSongDel" type="button">مسح</button><input type="file" id="pzSongFile" accept="audio/*" hidden></div>
+  <div id="pzSongPrev"></div>
+  <div class="pzlab" id="pzMsg"></div>
+  <button class="btn" id="pzSave" type="button">حفظ</button>
+  <button class="btn alt" id="pzClose" type="button" style="margin-top:10px">إغلاق</button>
+</div></section>
 <section class="screen ov" id="vm"><div class="box"><div id="vb"></div><button class="btn alt" style="margin-top:16px" id="vClose">إغلاق</button></div></section>
 
 <section class="screen ov" id="dm" aria-label="الرسائل الخاصة">
@@ -562,6 +597,7 @@ $("pmFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Imag
     c.getContext("2d").drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,96,96);draft.photo=c.toDataURL("image/jpeg",.8);URL.revokeObjectURL(i.src);drawPmAv()};
   i.src=URL.createObjectURL(f)};
 $("pmCancel").onclick=()=>$("pm").classList.remove("on");
+$("pmPz").onclick=()=>{$("pm").classList.remove("on");openPz()};
 $("pmSave").onclick=async()=>{
   const name=$("pmName").value.trim().replace(/\s+/g," ");
   if(name.length<2){$("pmErr").textContent="اكتب اسم من حرفين على الأقل.";return}
@@ -569,7 +605,7 @@ $("pmSave").onclick=async()=>{
     await set(ref(db,"users/"+uid),{name,country:$("pmCountry").value,status:$("pmStatus").value.trim().slice(0,60),
       color:draft.color,photo:draft.photo||"",type:draft.type,
       joined:me.joined||serverTimestamp()});
-    try{await set(ref(db,"prefs/"+uid),{dmOff:$("pmDmOff").checked})}catch(e){console.warn("prefs",e)}
+    try{await update(ref(db,"prefs/"+uid),{dmOff:$("pmDmOff").checked})}catch(e){console.warn("prefs",e)}
     delete cache[uid];me=await getP(uid);
     bonusOnce("login",EARN.bonusLogin);$("pm").classList.remove("on");
     if(!started)startApp();else{drawMe();if(room)set(ref(db,`presence/${room}/${uid}`),{name:me.name,color:me.color,country:me.country})}
@@ -596,7 +632,7 @@ function drawMe(){
     b.appendChild(avatar(me,i?"sm":""));
     if(!i){
       const t=el("span","t",flag(me.country)+" "+me.name);
-      t.style.color=nameColor(me);
+      applyName(t,uid,nameColor(me));
       b.appendChild(t);
       const r=rankOf(me);
       if(r){const bg=el("span","bd a",r.badge);bg.style.flex="none";b.appendChild(bg)}
@@ -662,7 +698,7 @@ function addMsg(key,m){
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
   d.append(ab,body,fl,del);box.appendChild(d);
-  getP(m.uid).then(p=>{fillAv(a,p);const r=rankOf(p);
+  getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));const r=rankOf(p);
     if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
     else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+" · "+pointsOf(m.uid)+" نقطة"}});
   while(box.children.length>300)box.removeChild(box.firstChild);
@@ -693,9 +729,13 @@ $("send").addEventListener("submit",async e=>{
 async function openView(u){
   const p=await getP(u),vb=$("vb");vb.textContent="";
   const top=el("div","prow");top.appendChild(avatar(p,"xl"));const nn=el("div");
-  const n=el("div","vn",flag(p.country)+" "+p.name);n.style.color=readable(p.color);
+  const n=el("div","vn",flag(p.country)+" "+p.name);applyName(n,u,readable(p.color));applyFrame(top.firstChild,u);
   const rr=rankOf(p);
   const rk2=rankInfo(pointsOf(u));
+  try{const pzs=await get(ref(db,"pz/"+u));const pzv=(pzs&&pzs.val())||{};
+    if(pzv.bg){const im=new Image();im.src=pzv.bg;im.className="pzbg";vb.appendChild(im)}
+    if(pzv.song){const au=document.createElement("audio");au.controls=true;au.src=pzv.song;au.style.width="100%";au.style.marginTop="8px";vb.appendChild(au)}
+  }catch(e){}
   nn.append(n,el("div","vl",rr?rr.badge:rk2.title+" · رتبة "+rk2.n));top.appendChild(nn);vb.appendChild(top);
   const where=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
   const row=(k,v)=>{const d=el("div","vl",k+": ");d.appendChild(el("b",null,v));vb.appendChild(d)};
@@ -712,6 +752,15 @@ async function openView(u){
   if(p.joined)row("تاريخ الانضمام",new Date(p.joined).toLocaleDateString("ar-EG"));
   row("الغرفة الحالية",where?where.name:"غير متصل");
   const acts=el("div","acts");
+  if(rankOf(me)&&u!==uid){
+    const sel=document.createElement("select");sel.style.cssText="margin-top:10px;padding:8px;border-radius:10px;border:1px solid #ccd6dd;width:100%";
+    for(let i=1;i<=10;i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
+    vb.appendChild(sel);
+    const rb=el("button",null,"رفع الرتبة");rb.type="button";rb.style.marginTop="8px";
+    rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط نقاط "+p.name+" على "+RANK_POINTS[n-1]+" (رتبة "+n+")؟"))return;
+      try{await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر. جرّب تاني.")}};
+    vb.appendChild(rb);
+  }
   if(p.uid!==uid){
     const myRank=rankInfo(pointsOf(uid)).n;
     const g=el("button",myRank>=PRIV.points15?"":"lk","إهداء نقاط");
@@ -774,6 +823,63 @@ $("optBtn").onclick=e=>{e.stopPropagation();$("optMenu").classList.toggle("on")}
 document.addEventListener("click",e=>{if(!$("optMenu").contains(e.target)&&e.target.id!=="optBtn")$("optMenu").classList.remove("on")});
 $("omProfile").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
 $("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
+
+/* ===== تخصيص الحساب: ألوان وأغنية وخلفية وإطارات ===== */
+const NC_PLAIN=["#0b1b2b","#046b87","#0b6e4f","#7b3fe4","#c2185b","#e5484d","#f0b429","#8a6d00","#2f855a","#1d4ed8","#6b21a8","#111827"];
+const NC_ANIM=[["linear-gradient(90deg,#ff5f6d,#ffc371,#ff5f6d)"],["linear-gradient(90deg,#00c6ff,#0072ff,#00c6ff)"],["linear-gradient(90deg,#f857a6,#ff5858,#f857a6)"],["linear-gradient(90deg,#43e97b,#38f9d7,#43e97b)"]];
+let PZ={},pzDraft={nc:"",frame:0,bg:"",song:""},pzLoaded=false;
+onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
+function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0}}
+function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
+function applyName(el2,u,fallback){
+  const v=pzOf(u).nc;
+  if(v&&v.startsWith("grad:")){const i=+v.slice(5);el2.style.color="";el2.style.backgroundImage=NC_ANIM[i]||"";el2.classList.add("ncA");return}
+  el2.classList.remove("ncA");el2.style.backgroundImage="";el2.style.color=v||fallback;
+}
+function applyFrame(el2,u){for(let i=1;i<=8;i++)el2.classList.remove("f"+i);const f=pzOf(u).frame;if(f>=1&&f<=8)el2.classList.add("f"+f)}
+async function openPz(){
+  const snap=await get(ref(db,"pz/"+uid)).catch(()=>null);const v=(snap&&snap.val())||{};
+  pzDraft={nc:pzOf(uid).nc,frame:pzOf(uid).frame,bg:v.bg||"",song:v.song||""};
+  drawPz();$("pz").classList.add("on");
+}
+function drawPz(){
+  const cols=$("pzCols");cols.textContent="";
+  NC_PLAIN.forEach(c=>{const b=el("button","pzsw"+(pzDraft.nc===c?" on":""));b.type="button";b.style.background=c;b.onclick=()=>{pzDraft.nc=c;drawPz()};cols.appendChild(b)});
+  NC_ANIM.forEach((g,i)=>{const key="grad:"+i;const b=el("button","pzsw"+(pzDraft.nc===key?" on":""));b.type="button";b.style.background=g[0];b.title="لون متحرك";b.onclick=()=>{pzDraft.nc=key;drawPz()};cols.appendChild(b)});
+  const off=el("button","pzsw"+(pzDraft.nc?"":" on"));off.type="button";off.style.background="#fff";off.title="بدون";off.onclick=()=>{pzDraft.nc="";drawPz()};cols.appendChild(off);
+  const fr=$("pzFrames");fr.textContent="";
+  for(let i=0;i<=8;i++){const b=el("button","pzav");b.type="button";const a=el("span","av"+(i?" f"+i:""));a.textContent=(me.name||"?")[0];b.appendChild(a);b.style.opacity=pzDraft.frame===i?"1":".6";b.onclick=()=>{pzDraft.frame=i;drawPz()};fr.appendChild(b)}
+  const bp=$("pzBgPrev");bp.textContent="";
+  if(pzDraft.bg){const im=new Image();im.src=pzDraft.bg;im.className="pzbg";bp.appendChild(im)}
+  const sp=$("pzSongPrev");sp.textContent="";
+  if(pzDraft.song){const au=document.createElement("audio");au.controls=true;au.src=pzDraft.song;au.style.width="100%";au.style.marginTop="8px";sp.appendChild(au)}
+  $("pzMsg").textContent="";
+}
+$("pzClose").onclick=()=>$("pz").classList.remove("on");
+$("pzBgPick").onclick=()=>$("pzBgFile").click();
+$("pzBgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;$("pzMsg").textContent="جاري التجهيز...";
+  const i=new Image();i.onload=()=>{const c=document.createElement("canvas");const w=Math.min(640,i.width);c.width=w;c.height=Math.round(i.height*w/i.width);
+    c.getContext("2d").drawImage(i,0,0,c.width,c.height);let q=.72,out=c.toDataURL("image/jpeg",q);
+    while(out.length>380000&&q>.35){q-=.12;out=c.toDataURL("image/jpeg",q)}
+    if(out.length>400000){$("pzMsg").textContent="الصورة كبيرة، جرّب صورة أصغر.";return}
+    pzDraft.bg=out;URL.revokeObjectURL(i.src);drawPz();$("pzMsg").textContent=""};
+  i.onerror=()=>$("pzMsg").textContent="مش قادر أقرا الصورة دي.";i.src=URL.createObjectURL(f)};
+$("pzBgDel").onclick=()=>{pzDraft.bg="";drawPz()};
+$("pzSongPick").onclick=()=>$("pzSongFile").click();
+$("pzSongFile").onchange=e=>{const f=e.target.files[0];if(!f)return;
+  if(f.size>420000){$("pzMsg").textContent="الأغنية كبيرة (الحد 400 كيلو بايت تقريباً). جرّب مقطع أقصر.";return}
+  const r=new FileReader();r.onload=()=>{pzDraft.song=String(r.result);drawPz();$("pzMsg").textContent=""};
+  r.onerror=()=>$("pzMsg").textContent="مش قادر أقرا الملف.";r.readAsDataURL(f)};
+$("pzSongDel").onclick=()=>{pzDraft.song="";drawPz()};
+$("pzSave").onclick=async()=>{
+  $("pzMsg").textContent="جاري الحفظ...";
+  try{
+    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:pzDraft.frame});
+    await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,song:pzDraft.song});
+    $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
+  }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
+};
+
 /* ---------- كسب النقاط من المشاركة ---------- */
 const EARN={minChars:8,cooldownMs:15000,dailyCap:120,dedupe:5,perMessage:2,bonusLogin:10,bonusFirstMessage:10};
 let lastEarn=0,recentTexts=[],earnedToday=0,earnDay="";
