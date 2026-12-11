@@ -498,8 +498,8 @@ function rankInfo(pts){
   return {n,title:band[2],next,need:next===null?0:next-p};
 }
 const PRIV={points15:15,youtube20:20,bg40:40};
-const TIERS=[[1,25,"فضي"],[26,50,"ذهبي"],[51,75,"بلاتيني"],[76,100,"ماسي"]];
-function tierOf(n){const t=TIERS.find(t=>n>=t[0]&&n<=t[1])||TIERS[3];return t[2]}
+const TIERS=[[1,25,"فضي"],[26,50,"ذهبي"],[51,75,"بلاتيني"],[76,99,"ماسي"],[100,100,"ملكي"]];
+function tierOf(n){const t=TIERS.find(t=>n>=t[0]&&n<=t[1])||TIERS[TIERS.length-1];return t[2]}
 const RANK={owner:{label:"ماستر أونر",badge:"👑 ماستر أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
