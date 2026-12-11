@@ -1715,9 +1715,11 @@ function playLibAudio(url,title){
   const pb=el("button","lbb","⏸");pb.type="button";pb.setAttribute("aria-label","إيقاف مؤقت");
   const sb=el("button","lbb","■");sb.type="button";sb.setAttribute("aria-label","إيقاف");
   bar.append(nm,pb,sb);document.body.appendChild(bar);
-  const a=new Audio(url);libAudio=a;
-  a.play().catch(()=>{notice("تعذّر التشغيل — جرّب حاجة تانية.");stopLib()});
-  pb.onclick=()=>{if(a.paused){a.play().catch(()=>{});pb.textContent="⏸"}else{a.pause();pb.textContent="▶"}};
+  const a=new Audio(url);libAudio=a;a.preload="auto";
+  a.play().then(()=>{pb.textContent="⏸"}).catch(()=>{pb.textContent="▶"});
+  a.onplaying=()=>{pb.textContent="⏸"};
+  a.onpause=()=>{pb.textContent="▶"};
+  pb.onclick=()=>{if(a.paused){a.play().catch(()=>notice("مش عارف أشغّل الملف ده — جرّب حاجة تانية."))}else{a.pause()}};
   sb.onclick=()=>stopLib();
   a.onended=()=>stopLib();
 }
