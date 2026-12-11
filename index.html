@@ -363,6 +363,13 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .pvex{grid-column:1 / -1;display:flex;gap:6px;justify-content:flex-start;margin-top:6px}
 .pvbio{grid-column:1 / -1;text-align:start;font-size:13px;line-height:1.7;color:var(--navy);margin-top:6px;white-space:pre-wrap}
 .pvedit{background:var(--field);border:0;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}
+.pvbody .pvl,.pvbody .pvv,.pvbody .pvbio,.pvbody .pvlb{color:var(--pvf,#012832)}
+.pvtabs .pvtab{color:var(--pvf,#012832)}
+#vb.pvdark .pvrow{border-bottom-color:rgba(255,255,255,.16)}
+#vb.pvdark .pvtabs{background:rgba(255,255,255,.08)}
+#vb.pvdark .pvtab.on{box-shadow:inset 0 -2px 0 currentColor;background:rgba(255,255,255,.08)}
+#vb.pvdark .pvedit{background:rgba(255,255,255,.16);color:#fff}
+#vb.pvdark .pzsw,#vb.pvdark .pvbio{color:inherit}
 .pvhint{padding:16px 8px;text-align:center;color:var(--muted);font-size:13px}
 .pvgift{padding:10px 6px;display:flex;flex-direction:column;gap:8px}
 .pvin{padding:10px;border-radius:10px;border:1px solid #ccd6dd;font-family:inherit;font-size:14px}
@@ -426,6 +433,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   <div class="pzrow" id="pzCols"></div>
   <div class="pzlab">إطار الصورة</div>
   <div class="pzrow" id="pzFrames"></div>
+  <div class="pzlab">لون المعلومات</div>
+  <div class="pzrow" id="pzPanel"></div>
   <div class="pzlab">صورة خلفية للحساب</div>
   <div class="pzrow"><button class="btn alt" id="pzBgPick" type="button">ارفع صورة</button><button class="btn alt" id="pzBgDel" type="button">مسح</button><input type="file" id="pzBgFile" accept="image/*" hidden></div>
   <div id="pzBgPrev"></div>
@@ -964,6 +973,9 @@ async function openView(u){
   const frame=vb.parentElement;
   if(frame){frame.style.background=accCol;frame.style.borderRadius="18px";frame.style.padding="6px";frame.style.boxShadow="0 6px 22px rgba(1,40,50,.18)"}
   vb.style.borderRadius="14px";vb.style.overflow="hidden";vb.style.background="#fff";vb.style.boxShadow="0 0 0 1px rgba(255,255,255,.16)";
+  {const pc=pzOf(u).pc;vb.classList.remove("pvdark");
+   if(pc){const dark=hexLum(pc)<0.55;vb.style.background=pc;vb.style.setProperty("--pvf",dark?"#eef6fa":"#012832");if(dark)vb.classList.add("pvdark")}
+   else vb.style.removeProperty("--pvf")}
   vb.appendChild(hd);
 
   /* التابات */
@@ -1227,7 +1239,7 @@ function stopTune(){if(tuneAudio){const a=tuneAudio;tuneAudio=null;try{a.pause()
 ["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{userTouched=true},{once:true,passive:true}));
 let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
-function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||""}}
+function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||""}}
 function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
 function applyName(el2,u,fallback){
   const v=pzOf(u).nc;
@@ -1269,7 +1281,7 @@ function applyFrame(el2,u){
 }
 async function openPz(){
   const snap=await get(ref(db,"pz/"+uid)).catch(()=>null);const v=(snap&&snap.val())||{};
-  pzDraft={nc:pzOf(uid).nc,frame:pzOf(uid).frame,bg:v.bg||"",song:v.song||"",ac:pzOf(uid).ac||""};
+  pzDraft={nc:pzOf(uid).nc,frame:pzOf(uid).frame,bg:v.bg||"",song:v.song||"",ac:pzOf(uid).ac||"",pc:pzOf(uid).pc||""};
   drawPz();$("pz").classList.add("on");
 }
 function drawPz(){
@@ -1292,6 +1304,13 @@ function drawPz(){
     const lb=el("span","frl",name);b.append(a,lb);b.onclick=()=>{pzDraft.frame=i;drawPz()};return b};
   fr.appendChild(mk(0,"بدون إطار"));
   FRAMES.forEach((F,ix)=>fr.appendChild(mk(ix+1,F.t)));
+  const pn=$("pzPanel");if(pn){pn.textContent="";
+    const PANEL=["#ffffff","#f7f4ee","#fdf6e3","#eef6ff","#f3f0ff","#eafaf1","#fff5f5","#f1f5f7","#0b1b2b","#111111","#1c1c1e","#12365c","#0b6e4f","#4b1d6b","#5a6570","#7b1f2b"];
+    PANEL.forEach(c=>{const b=el("button","pzsw"+(pzDraft.pc===c?" on":""));b.type="button";b.style.background=c;b.title=c;
+      b.onclick=()=>{pzDraft.pc=c;drawPz()};pn.appendChild(b)});
+    const offp=el("button","pzsw"+(pzDraft.pc?"":" on"));offp.type="button";offp.style.background="#fff";offp.title="افتراضي";
+    offp.onclick=()=>{pzDraft.pc="";drawPz()};pn.appendChild(offp);
+  }
   const bp=$("pzBgPrev");bp.textContent="";
   if(pzDraft.bg){const im=new Image();im.src=pzDraft.bg;im.className="pzbg";bp.appendChild(im)}
   const sp=$("pzSongPrev");sp.textContent="";
@@ -1317,7 +1336,7 @@ $("pzSongDel").onclick=()=>{pzDraft.song="";drawPz()};
 $("pzSave").onclick=async()=>{
   $("pzMsg").textContent="جاري الحفظ...";
   try{
-    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:pzDraft.frame,ac:pzDraft.ac});
+    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:pzDraft.frame,ac:pzDraft.ac,pc:pzDraft.pc});
     await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,song:pzDraft.song});
     $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
