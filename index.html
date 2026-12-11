@@ -573,6 +573,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
           <div class="dgrow"><span>المحادثة مع هذا العضو</span><button type="button" id="dgClosed" class="dgt">مفتوحة</button></div>
           <div class="dgrow"><span>استقبال صور منه</span><button type="button" id="dgNoImg" class="dgt">مسموحة</button></div>
           <div class="dgrow"><span>حظر العضو</span><button type="button" id="dgBlock" class="dgt dgb">حظر</button></div>
+          <div class="dgrow"><span>استثناء: اسمح له دايماً</span><button type="button" id="dgAllow" class="dgt">لأ</button></div>
         </div>
         <div class="dmmsgs" id="dmMsgs"><div class="dmempty">اختر محادثة لبدء المراسلة</div></div>
         <form class="dmform" id="dmForm" autocomplete="off"><button type="button" class="dmplus" id="dmPlus" aria-label="إرسال صورة">+</button><input id="dmText" maxlength="1000" placeholder="اكتب رسالة…" aria-label="رسالة خاصة"><button>إرسال</button></form>
@@ -2369,6 +2370,7 @@ function paintDmGear(){
   if(a){a.textContent=c.closed?"مقفولة":"مفتوحة";a.classList.toggle("off",!!c.closed)}
   if(b){b.textContent=c.noImg?"ممنوعة":"مسموحة";b.classList.toggle("off",!!c.noImg)}
   if(d){d.textContent=c.blocked?"محظور":"حظر";d.classList.toggle("off",!!c.blocked)}
+  const al=$("dgAllow"); if(al){al.textContent=c.allow?"مسموح":"لأ";al.classList.toggle("off",!c.allow)}
 }
 async function setDmCfg(o,patch){
   const cur=dmCfgFor(o);const nv={...cur,...patch};
@@ -2401,6 +2403,7 @@ function renderBlocked(){
 if($("dmGearBtn"))$("dmGearBtn").onclick=()=>{const g=$("dmGear");if(g)g.hidden=!g.hidden;paintDmGear()};
 if($("dgClosed"))$("dgClosed").onclick=()=>setDmCfg(dmCur,{closed:!dmCfgFor(dmCur).closed});
 if($("dgNoImg"))$("dgNoImg").onclick=()=>setDmCfg(dmCur,{noImg:!dmCfgFor(dmCur).noImg});
+if($("dgAllow"))$("dgAllow").onclick=()=>setDmCfg(dmCur,{allow:!dmCfgFor(dmCur).allow});
 if($("dgBlock"))$("dgBlock").onclick=async()=>{
   const on=!dmCfgFor(dmCur).blocked;
   await setDmCfg(dmCur,{blocked:on});
@@ -2452,6 +2455,10 @@ async function dmPolicyOf(other){
     return v.dmPolicy||(v.dmOff?"none":"members")}catch(e){return "members"}
 }
 async function dmCanSend(other){
+  let mine={};
+  try{mine=(await get(ref(db,"dmCfg/"+other+"/"+uid))).val()||{}}catch(e){}
+  if(mine.blocked){notice("مش قادر تبعت — العضو حاظرك.");return false}
+  if(mine.allow)return true;
   const pol=await dmPolicyOf(other);
   if(pol==="none"){notice("العضو ده قافل الرسائل الخاصة.");return false}
   if(pol==="guests"){if(me.type==="google"){notice("العضو ده بيستقبل من الزوار بس.");return false}}
