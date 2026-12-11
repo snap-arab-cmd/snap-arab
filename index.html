@@ -127,6 +127,51 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .acts button:hover{background:#e9eef1}
 .acts .d{color:var(--red);border-color:#f3cfc9;background:#fdf1ef}
 .acts .dm{color:#fff;background:var(--accent);border-color:var(--accent);font-weight:700}
+
+/* ===== واجهة الغرفة: الشريط العلوي، الرسائل، الإدخال، الراديو، الشريط السفلي ===== */
+.top{position:relative}
+.topacts{display:flex;align-items:center;gap:4px;flex:none}
+.icobtn{position:relative;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:15px;color:var(--navy)}
+.icobtn:hover{background:var(--soft)}
+.icobtn.promo{color:var(--accent-ink)}
+.nbadge{position:absolute;top:-2px;inset-inline-start:-2px;background:var(--red);color:#fff;border-radius:999px;
+  font-size:9px;line-height:1;padding:2px 4px;font-weight:700;min-width:14px;text-align:center}
+.nbadge[hidden]{display:none}
+.msgwrap{position:relative;flex:1;display:flex;min-height:0}
+#msgs{flex:1;overflow-y:auto;padding:8px 12px;overscroll-behavior:contain;background:var(--surface)}
+#jumpBtn{position:absolute;inset-inline-start:14px;bottom:12px;background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;box-shadow:0 2px 10px rgba(1,40,50,.16);display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:12px;color:var(--navy);z-index:5}
+#jumpBtn .chv{font-size:14px;line-height:1}
+#jumpBtn span:first-child{background:var(--navy);color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700}
+.m{display:flex;align-items:flex-start;gap:8px;padding:5px 6px;border-radius:8px}
+.m:hover{background:var(--soft)}
+.m.mine{background:#eef8fb}
+.m .av{width:32px;height:32px;font-size:13px;margin-top:2px}
+.m .mflag{flex:none;font-size:11px;opacity:.85;margin-top:3px;order:3}
+.m .nm{order:1;white-space:nowrap}
+.m .tx{order:2;flex:1;min-width:0;font-size:14px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.m .mbody{display:flex;align-items:baseline;gap:7px;flex:1;min-width:0;flex-wrap:wrap}
+.m .mtime{order:4;font-size:10px;color:var(--muted);flex:none;margin-top:4px}
+.m .del{order:5}
+.m.cont{padding-top:1px}
+.m.cont .av{visibility:hidden;height:0;margin:0}
+.m .bd{font-size:10px;order:0}
+#send{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface)}
+.toolbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;color:var(--navy);flex:none}
+.toolbtn:hover{background:var(--soft)}
+.inputwrap{flex:1;min-width:0;display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:999px;padding:0 6px 0 0}
+.inputwrap:focus-within{border-color:var(--accent);background:#fff}
+#text{flex:1;min-width:0;background:transparent;border:0;padding:9px 12px;font:inherit;font-size:14px}
+#text:focus{outline:none}
+.emojibtn{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:16px;flex:none}
+.sendbtn{width:42px;height:42px;border-radius:50%;background:var(--green);color:#fff;font-size:17px;display:grid;place-items:center;flex:none}
+.sendbtn:hover{filter:brightness(.95)}
+.radio{display:flex;align-items:center;gap:8px;padding:5px 10px;border-top:1px solid var(--line);background:var(--surface)}
+.rtool{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
+.rplay{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:11px;flex:none}
+.rlab{font-size:11px;color:var(--muted)}
+.rlab b{color:var(--navy);font-size:12px}
+
 /* ===== الرسائل الخاصة ===== */
 .dmbox{width:min(920px,100%);height:min(660px,86vh);background:var(--surface);border:1px solid var(--line);border-radius:10px;
   display:flex;flex-direction:column;overflow:hidden;box-shadow:0 6px 24px rgba(1,40,50,.16)}
@@ -178,6 +223,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   #tabbar button{flex:1;padding:9px 4px;font-size:12px;color:var(--muted)}
   #tabbar button.on{color:var(--navy);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
   #setBtn{display:none}
+  body.adm .top .adm-only{display:none}
+  .top{gap:2px;padding:8px 10px}
   .top h1{font-size:14px}
   #uco{position:fixed;inset:0 0 0 auto;width:min(280px,84vw);z-index:15;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
   #uco.open{transform:none}
@@ -263,16 +310,38 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   <aside id="rc"><div class="ch"><span class="logo"><span class="dot"></span>شات عربي</span></div><div class="ct">الغرف</div><div class="list" id="rl"></div>
     <div class="me"><button class="mebtn" id="meBtn" aria-label="حسابي"></button><button class="lnk" id="outBtn">خروج</button></div></aside>
   <main>
-    <div class="top"><h1 id="rt"></h1>
+    <div class="top">
+      <h1 id="rt"></h1>
       <button class="chip adm-only" id="clr">مسح الغرفة</button>
-      <button class="chip" id="dmBtn" aria-label="الرسائل الخاصة">✉ <span id="dmBadge" class="badge" hidden></span></button>
-      <button class="chip" id="setBtn" aria-label="الإعدادات">⚙</button>
-      <button class="chip" id="optBtn" aria-label="قائمة الخيارات">⋮</button>
-      <button class="chip mob" id="su">المتصلون <b id="uc">0</b></button>
-      <button class="mob" id="meBtn2" aria-label="حسابي"></button>
+      <div class="topacts">
+        <button class="icobtn" id="setBtn" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg></button>
+        <button class="icobtn" id="notifBtn" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="nbadge" id="notifBadge">0</span></button>
+        <button class="icobtn" id="reqBtn" aria-label="طلبات الصداقة" title="طلبات الصداقة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span class="nbadge" id="reqBadge">0</span></button>
+        <button class="icobtn" id="dmBtn" aria-label="الرسائل الخاصة" title="الرسائل الخاصة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/></svg><span class="nbadge" id="dmBadge" hidden>0</span></button>
+        <button class="icobtn promo" id="subBtn" aria-label="الاشتراكات" title="الاشتراكات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-9-5 4-3-6-3 6-5-4z"/></svg><span class="nbadge" id="subBadge">0</span></button>
+        <button class="icobtn promo" id="adultsBtn" aria-label="غرفة الكبار" title="غرفة الكبار"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 7 6-7 12-7-12z"/></svg><span class="nbadge" id="adultsBadge">0</span></button>
+        <button class="icobtn" id="optBtn" aria-label="قائمة الخيارات" title="قائمة الخيارات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
+      </div>
     </div>
-    <div id="rb"></div><div id="msgs" aria-live="polite"></div>
-    <form id="send" autocomplete="off"><input id="text" maxlength="500" placeholder="اكتب رسالتك هنا..." aria-label="رسالتك"><button class="sbtn">إرسال</button></form>
+    <div id="rb"></div>
+    <div class="msgwrap">
+      <div id="msgs" aria-live="polite"></div>
+      <button id="jumpBtn" hidden aria-label="أحدث الرسائل"><span id="jumpCount">0</span><span class="chv">⌄</span></button>
+    </div>
+    <form id="send" autocomplete="off">
+      <button class="sendbtn" aria-label="إرسال" id="sendBtn"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/></svg></button>
+      <div class="inputwrap">
+        <input id="text" maxlength="500" placeholder="اكتب هنا..." aria-label="رسالتك">
+        <button type="button" class="emojibtn" id="emojiBtn" aria-label="إيموجي"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+      <button type="button" class="toolbtn" id="micBtn" aria-label="تسجيل صوتي"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
+      <button type="button" class="toolbtn" id="attachBtn" aria-label="إرفاق"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
+    <div class="radio">
+      <button type="button" class="rtool" id="radioCfg" aria-label="إعدادات الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg></button>
+      <button type="button" class="rplay" id="radioPlay" aria-label="تشغيل الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg></button>
+      <span class="rlab">راديو <b id="radioNum">0</b></span>
+    </div>
   </main>
   <aside id="uco"><div class="ch"><h2 id="uh">المتصلون</h2><button class="chip mob" id="cu">إغلاق</button></div><div class="list" id="ul"></div></aside>
 </div>
@@ -288,9 +357,11 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 </div>
 <aside id="frn"><div class="ch"><h2>الأصدقاء</h2><button class="chip" id="frClose">إغلاق</button></div><div class="list" id="frList"></div></aside>
 <nav id="tabbar" aria-label="التنقل الرئيسي">
-  <button type="button" data-view="rooms" class="on">الغرف</button>
-  <button type="button" data-view="online">المتصلون</button>
+  <button type="button" data-view="options">خيارات</button>
   <button type="button" data-view="friends">الأصدقاء</button>
+  <button type="button" data-view="online">المتصلون <b id="uc">0</b></button>
+  <button type="button" data-view="rooms" class="on">الغرف</button>
+  <button type="button" data-view="settings">الإعدادات</button>
 </nav>
 
 <script type="module">
@@ -491,7 +562,7 @@ async function doOut(){
 $("outBtn").onclick=doOut;$("pmOut").onclick=doOut;
 
 function drawMe(){
-  [$("meBtn"),$("meBtn2")].forEach((b,i)=>{
+  [$("meBtn"),$("meBtn2")].filter(Boolean).forEach((b,i)=>{
     b.textContent="";
     b.appendChild(avatar(me,i?"sm":""));
     if(!i){
@@ -521,7 +592,7 @@ function startApp(){
 }
 const rname=id=>(ROOMS.find(r=>r.id===id)||{}).name||id;
 const count=id=>Object.keys(presenceAll[id]||{}).length;
-function renderRooms(){[$("rl"),$("rb")].forEach(box=>{box.textContent="";ROOMS.forEach(r=>{const b=el("button","room");b.type="button";b.setAttribute("aria-current",String(r.id===room));
+function renderRooms(){$("adultsBadge").textContent=count("adults");[$("rl"),$("rb")].forEach(box=>{box.textContent="";ROOMS.forEach(r=>{const b=el("button","room");b.type="button";b.setAttribute("aria-current",String(r.id===room));
   b.append(el("span",null,r.name),el("span","cnt",count(r.id)));b.onclick=()=>{if(r.id!==room)enterRoom(r.id)};box.appendChild(b)})})}
 function renderUsers(){
   const list=$("ul");list.textContent="";const us=Object.entries(presenceAll[room]||{});
@@ -535,7 +606,7 @@ function renderUsers(){
 }
 async function enterRoom(id){
   if(room){try{const o=ref(db,`presence/${room}/${uid}`);await onDisconnect(o).cancel();await remove(o)}catch(e){}}
-  unsubs.forEach(f=>f());unsubs=[];room=id;$("rt").textContent=rname(id);$("msgs").textContent="";
+  unsubs.forEach(f=>f());unsubs=[];room=id;$("rt").textContent=rname(id);$("msgs").textContent="";lastMsgUid=null;lastMsgTs=0;jumpCount=0;$("jumpBtn").hidden=true;
   const s=el("div","sys","دخلت غرفة «"+rname(id)+"»");$("msgs").appendChild(s);renderRooms();renderUsers();
   const mine=ref(db,`presence/${id}/${uid}`);await set(mine,{name:me.name||"زائر",color:me.color||COLORS[0],country:me.country||"XX"}).catch(e=>console.warn("presence",e));onDisconnect(mine).remove();
   const q=query(ref(db,`rooms/${id}/messages`),limitToLast(100));
@@ -543,29 +614,34 @@ async function enterRoom(id){
   unsubs.push(onChildRemoved(q,sn=>{const e=document.querySelector(`[data-k="${sn.key}"]`);if(e)e.remove()}));
   $("uco").classList.remove("open");
 }
+let lastMsgUid=null,lastMsgTs=0,jumpCount=0;
 function addMsg(key,m){
-  if(!m||typeof m.text!=="string")return;const box=$("msgs");const near=box.scrollHeight-box.scrollTop-box.clientHeight<140;
-  const last=box.querySelector("[data-day]");
-  const dk=m.ts?dayKey(m.ts):"";
-  if(dk&&(!last||last.dataset.day!==dk)){const sep=el("div","sys");sep.dataset.day=dk;sep.textContent=dayLabel(m.ts);box.appendChild(sep)}
-  const d=el("div","m"+(m.uid===uid?" mine":""));d.dataset.k=key;
-  const a=avatar({name:m.name,color:m.color},"");const ab=el("button");ab.type="button";ab.appendChild(a);ab.onclick=()=>openView(m.uid);
-  const mb=el("div","mb"),mh=el("div","mh");const nm=el("button","nm",flag(m.country)+" "+String(m.name||"زائر").slice(0,24));nm.type="button";
-  nm.style.color=readable(m.color);nm.onclick=()=>openView(m.uid);
-  const bd=el("span","bd");const tm=el("span","tm",m.ts?hhmm(m.ts):"");mh.append(nm,bd,tm);
-  mb.append(mh,el("div","tx",m.text));const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
+  if(!m||typeof m.text!=="string")return;
+  const box=$("msgs");const near=box.scrollHeight-box.scrollTop-box.clientHeight<160;
+  const last=box.querySelector("[data-day]");const dk=m.ts?dayKey(m.ts):"";
+  if(dk&&(!last||last.dataset.day!==dk)){const sep=el("div","sys");sep.dataset.day=dk;sep.textContent=dayLabel(m.ts);box.appendChild(sep);lastMsgUid=null}
+  const cont=!!(m.uid===lastMsgUid&&m.ts&&lastMsgTs&&(m.ts-lastMsgTs)<5*60000);
+  const d=el("div","m"+(m.uid===uid?" mine":"")+(cont?" cont":""));d.dataset.k=key;
+  const a=avatar({name:m.name,color:m.color},"sm");const ab=el("button");ab.type="button";ab.appendChild(a);ab.onclick=()=>openView(m.uid);
+  const body=el("div","mbody");
+  const nm=el("button","nm",String(m.name||"زائر").slice(0,24));nm.type="button";nm.style.color=readable(m.color);nm.onclick=()=>openView(m.uid);
+  const bd=el("span","bd");
+  body.append(nm,bd,el("div","tx",m.text),el("span","mtime",m.ts?hhmm(m.ts):""));
+  const fl=el("span","mflag",flag(m.country));
+  const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
-  d.append(ab,mb,del);box.appendChild(d);
+  d.append(ab,body,fl,del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);const r=rankOf(p);
     if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
     else if(p.type==="google"){bd.textContent="عضو";bd.className="bd m"}
     else{bd.textContent="زائر";bd.className="bd"}});
   while(box.children.length>300)box.removeChild(box.firstChild);
-  if(near||m.uid===uid)box.scrollTop=box.scrollHeight;
+  lastMsgUid=m.uid;lastMsgTs=m.ts||0;
+  if(near||m.uid===uid){box.scrollTop=box.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true}
+  else{jumpCount++;$("jumpCount").textContent=jumpCount>99?"99+":String(jumpCount);$("jumpBtn").hidden=false}
 }
-let muteTimer=null;
-function muteLeft(){const s=Math.max(0,Math.ceil((muted-Date.now())/1000));return s>=60?Math.floor(s/60)+" د "+(s%60)+" ث":s+" ث"}
-function tickMute(){clearInterval(muteTimer);const upd=()=>{if(muted>Date.now()){$("text").placeholder="أنت مكتوم — باقي "+muteLeft()}else{clearInterval(muteTimer);muted=0;$("text").placeholder="اكتب رسالتك هنا..."}};upd();muteTimer=setInterval(upd,1000)}
+function notice(t){const box=$("msgs");const d=el("div","sys warn",t);box.appendChild(d);box.scrollTop=box.scrollHeight}
+
 function sysWarn(text,linkLabel,linkFn){
   const box=$("msgs");const d=el("div","sys warn");d.append(el("span",null,text));
   if(linkLabel){const a=el("a",null," "+linkLabel);a.href="#";a.onclick=ev=>{ev.preventDefault();linkFn()};d.appendChild(a)}
@@ -612,7 +688,8 @@ async function openView(u){
 }
 $("vClose").onclick=()=>$("vm").classList.remove("on");
 $("clr").onclick=()=>{if(confirm("مسح كل رسائل هذه الغرفة؟"))remove(ref(db,`rooms/${room}/messages`))};
-$("su").onclick=()=>$("uco").classList.add("open");$("cu").onclick=()=>$("uco").classList.remove("open");
+const suEl=$("su");if(suEl)suEl.onclick=()=>$("uco").classList.add("open");
+$("cu").onclick=()=>$("uco").classList.remove("open");
 
 /* ---------- التنقل: الشريط السفلي، قائمة الخيارات، الأصدقاء ---------- */
 function closePanels(){$("rc").classList.remove("open");$("uco").classList.remove("open");$("frn").classList.remove("open")}
@@ -632,6 +709,8 @@ document.querySelectorAll("#tabbar button").forEach(b=>{
     if(v==="rooms")$("rc").classList.add("open");
     if(v==="online")$("uco").classList.add("open");
     if(v==="friends"){renderFriends();$("frn").classList.add("open")}
+    if(v==="options"){document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x.dataset.view==="rooms"));$("optMenu").classList.add("on")}
+    if(v==="settings"){document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x.dataset.view==="rooms"));openEdit(false)}
   };
 });
 $("frClose").onclick=()=>$("frn").classList.remove("open");
@@ -639,6 +718,18 @@ $("optBtn").onclick=e=>{e.stopPropagation();$("optMenu").classList.toggle("on")}
 document.addEventListener("click",e=>{if(!$("optMenu").contains(e.target)&&e.target.id!=="optBtn")$("optMenu").classList.remove("on")});
 $("omProfile").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
 $("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
+/* ---------- أزرار الغرفة الجديدة ---------- */
+$("jumpBtn").onclick=()=>{const b=$("msgs");b.scrollTop=b.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true};
+$("notifBtn").onclick=()=>notice("الإشعارات: الشاشة موجودة، بس نظام الإشعارات لسه مش مفعّل — العدد هيفضل صفر لحد ما يتبني.");
+$("reqBtn").onclick=()=>notice("طلبات الصداقة: نظام الصداقة لسه مش مفعّل، فمفيش طلبات تتعرض.");
+$("subBtn").onclick=()=>notice("الاشتراكات: البريميوم والأونر لسه مش متاحين للشراء — الشارة بتقرا صفر.");
+$("adultsBtn").onclick=()=>{const r=ROOMS.find(x=>x.id==="adults");if(r){closePanels();enterRoom(r.id)}};
+$("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
+$("attachBtn").onclick=()=>notice("إرفاق صورة أو ملف: لسه مش متاح في النسخة دي.");
+$("micBtn").onclick=()=>notice("التسجيل الصوتي: لسه مش متاح في النسخة دي.");
+$("radioCfg").onclick=()=>notice("الراديو: قائمة المحطات لسه مش متظبطة، مفيش بث متصل.");
+$("radioPlay").onclick=()=>notice("الراديو: مفيش محطة متصلة دلوقتي.");
+
 $("omOut").onclick=()=>{$("optMenu").classList.remove("on");doOut()};
 $("setBtn").onclick=()=>openEdit(false);
 addEventListener("pagehide",()=>{if(db&&room&&uid)remove(ref(db,`presence/${room}/${uid}`))});
