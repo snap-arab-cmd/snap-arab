@@ -242,6 +242,14 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rchips button{border:1px solid #ccd6dd;background:#fff;color:var(--navy);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
 .rchips button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .rplay.on{background:#b42318;color:#fff}
+.mrow{display:flex;align-items:center;gap:8px;border-radius:12px;padding:7px 9px;margin-bottom:6px;cursor:pointer;box-shadow:0 1px 2px rgba(1,40,50,.10)}
+.mrow .av{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.mrow.mplain{background:transparent!important;box-shadow:none;border-bottom:1px solid #eef2f4;border-radius:0;margin-bottom:0}
+.mrow.mplain .av{box-shadow:none}
+.mmid{flex:1;min-width:0;text-align:start}
+.mname{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msub{font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rkico{font-size:15px;line-height:1;flex:none}
 .lk{opacity:.55;cursor:not-allowed}
 .prog{height:6px;background:var(--field);border-radius:999px;overflow:hidden;margin:6px 0 2px}
 .progfill{height:100%;background:var(--green)}
@@ -788,14 +796,44 @@ function renderRooms(){[$("rl")].filter(Boolean).forEach(box=>{box.textContent="
     }
     card.append(head,go);box.appendChild(card);
   })})}
+function hexLum(h){try{const c=h.replace("#","");const r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);return (0.299*r+0.587*g+0.114*b)/255}catch(e){return .2}}
+function shadeHex(h,amt){try{const c=h.replace("#","");let r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);
+  r=Math.max(0,Math.min(255,Math.round(r+(amt>0?255-r:r)*amt)));g=Math.max(0,Math.min(255,Math.round(g+(amt>0?255-g:g)*amt)));b=Math.max(0,Math.min(255,Math.round(b+(amt>0?255-b:b)*amt)));
+  return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return h}}
+function rankIconFor(u){const n=rankInfo(pointsOf(u)).n;const t=tierOf(n);
+  if(t==="ملكي")return "👑"; if(t==="ماسي"||t==="بلاتيني")return "⭐"; if(t==="ذهبي")return "🏅"; return ""}
+function isSubAccount(p){return !!rankOf(p)}
+function memberRow(u,p,subText){
+  const sub_=isSubAccount(p);
+  const ac=pzOf(u).ac||readable(p.color)||"#046b87";
+  const row=el("div","mrow"+(sub_?"":" mplain"));
+  if(sub_){row.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)"}
+  const light=sub_?hexLum(ac)>0.55:true;
+  const av=avatar(p,"sm");if(sub_)applyFrame(av,u);row.appendChild(av);
+  const mid=el("div","mmid");
+  const nm=el("div","mname",flag(p.country)+" "+p.name);
+  const nc=sub_?pzOf(u).nc:"";
+  if(nc&&nc.startsWith("grad:")){applyName(nm,u,"#fff")}
+  else if(nc){nm.style.color=nc}
+  else{nm.style.color=sub_?(light?shadeHex(readable(p.color)||"#0b1b2b",-0.25):"#fff"):"var(--navy)"}
+  const sub=el("div","msub",subText||"");
+  sub.style.color=light?"rgba(11,27,43,.72)":"rgba(255,255,255,.88)";
+  mid.append(nm,sub);
+  const ico=rankIconFor(u);
+  const ic=el("span","rkico",ico||"•");ic.style.color=light?"rgba(11,27,43,.45)":"rgba(255,255,255,.75)";
+  row.append(mid,ic);
+  row.onclick=()=>openView(u);
+  getP(u).then(f=>fillAv(av,f));
+  return row;
+}
 function renderUsers(){
   const list=$("ul");list.textContent="";const us=Object.entries(presenceAll[room]||{});
   us.forEach(([u,p])=>{
-    const b=el("div","urow");const a=avatar(p,"sm");const nb=el("button","t",flag(p.country)+" "+p.name);nb.type="button";
-    nb.style.color=readable(p.color);nb.style.textAlign="start";nb.style.background="none";nb.onclick=()=>openView(u);
-    b.append(a,nb);
-    if(DM_ENABLED){const dm=el("button","dmico","✉");dm.type="button";dm.setAttribute("aria-label","محادثة خاصة مع "+p.name);
-      dm.onclick=ev=>{ev.stopPropagation();openDM(u)};b.appendChild(dm)}getP(u).then(f=>fillAv(a,f));list.appendChild(b)});
+    const rk=rankInfo(pointsOf(u));
+    const row=memberRow(u,p,"رتبة "+rk.n+" · "+rk.title);
+    if(DM_ENABLED&&u!==uid){const dm=el("button","dmico","✉");dm.type="button";dm.setAttribute("aria-label","محادثة خاصة مع "+p.name);
+      dm.onclick=ev=>{ev.stopPropagation();openDM(u)};row.appendChild(dm)}
+    list.appendChild(row)});
   $("uc").textContent=us.length;$("uh").textContent="المتصلون ("+us.length+")";
 }
 async function enterRoom(id){
@@ -1113,12 +1151,14 @@ function renderFriends(){
     inner.append(el("div",null,"مفيش أصدقاء لسه."),el("div",null,"افتح كارت أي عضو من «المتصلون» واضغط «أضف صديق»."));
     d.appendChild(inner);box.appendChild(d);return}
   list.forEach(u=>{
-    const row=el("div","nrow");
-    const t=el("div","nt","عضو");getP(u).then(p=>{t.textContent=flag(p.country)+" "+p.name});
-    const dm=el("button","ok","محادثة");dm.type="button";dm.onclick=()=>{closePanels();if(typeof openDm==="function")openDm(u)};
-    const del=el("button","no","حذف");del.type="button";
-    del.onclick=async()=>{if(!confirm("تحذف الصداقة؟"))return;await update(ref(db),{["friends/"+uid+"/"+u]:null,["friends/"+u+"/"+uid]:null}).catch(()=>{});};
-    row.append(t,dm,del);box.appendChild(row);
+    getP(u).then(p=>{
+      const rk=rankInfo(pointsOf(u));
+      const row=memberRow(u,p,"صديق · رتبة "+rk.n);
+      const dm=el("button","ok","محادثة");dm.type="button";dm.onclick=ev=>{ev.stopPropagation();closePanels();openDM(u)};
+      const del=el("button","no","✕");del.type="button";del.setAttribute("aria-label","حذف الصداقة");
+      del.onclick=async ev=>{ev.stopPropagation();if(!confirm("تحذف الصداقة؟"))return;await update(ref(db),{["friends/"+uid+"/"+u]:null,["friends/"+u+"/"+uid]:null}).catch(()=>{});};
+      row.append(dm,del);box.appendChild(row);
+    });
   });
 }
 document.querySelectorAll("#tabbar button").forEach(b=>{
