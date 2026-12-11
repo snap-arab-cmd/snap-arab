@@ -564,6 +564,19 @@ const TIERS=[[1,25,"فضي"],[26,50,"ذهبي"],[51,75,"بلاتيني"],[76,99,
 function tierOf(n){const t=TIERS.find(t=>n>=t[0]&&n<=t[1])||TIERS[TIERS.length-1];return t[2]}
 const RANK={owner:{label:"ماستر أونر",badge:"👑 ماستر أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
+/* ---------- الاشتراكات الأربعة وصلاحيات كل واحدة ---------- */
+const PRIVS={
+  owner:  {mod:1,ban:1,reports:1,appoint:1,settings:1,radio:1,subs:1,points:1,style:1},
+  super:  {mod:1,ban:1,reports:1,appoint:1,settings:0,radio:0,subs:0,points:0,style:1},
+  admin:  {mod:1,ban:0,reports:1,appoint:0,settings:0,radio:0,subs:0,points:0,style:1},
+  premium:{mod:0,ban:0,reports:0,appoint:0,settings:0,radio:0,subs:0,points:0,style:1},
+  member: {mod:0,ban:0,reports:0,appoint:0,settings:0,radio:0,subs:0,points:0,style:0}
+};
+const TIER_LABEL={owner:"ماستر أونر",super:"سوبر أدمن",admin:"أدمن",premium:"بريميوم",member:"عضو عادي"};
+function tierOfUser(p){if(!p)return "member";const r=p.role;if(r==="owner"||r==="super"||r==="admin")return r;
+  try{if(typeof SUBS!=="undefined"&&SUBS&&SUBS[p.uid||p])return "premium"}catch(e){}return "member"}
+function can(p,priv){const t=PRIVS[tierOfUser(p)]||PRIVS.member;return !!t[priv]}
+const canMe=priv=>can(me,priv);
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
 const GUEST_BLOCK_MSG="عفواً لا يمكنك المشاركة العامة، يجب تسجيل حساب، بإمكانك الآن استخدام الدردشة الخاصة فقط!";
 /* ================================= */
@@ -894,7 +907,7 @@ function addMsg(key,m){
   const fl=el("span","mflag",flag(m.country));
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
-  d.append(ab,body,fl,del);box.appendChild(d);
+  d.append(ab,body,fl);if(canMe("mod"))d.append(del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
     if(isSubAccount(p)){const ac=pzOf(m.uid).ac||readable(p.color)||"#046b87";
       const pill=el("span","mpill");pill.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
@@ -1039,7 +1052,7 @@ async function openView(u){
       }catch(e){alert("التحويل اترفض.")}};
     wrap.append(inp,btn);
     body.appendChild(wrap);
-    if(rankOf(me)&&u!==uid){
+    if(canMe("points")&&u!==uid){
       const sel=document.createElement("select");sel.className="pvin";sel.style.marginTop="10px";
       for(let i=1;i<=10;i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
       const rb=el("button","pvedit","رفع رتبة العضو");rb.type="button";
@@ -1048,7 +1061,7 @@ async function openView(u){
       body.append(sel,rb);
     }
     const acts=el("div","acts");
-    if(rankOf(me)){const del=el("button","pvedit","منح نقاط");del.type="button";
+    if(canMe("points")){const del=el("button","pvedit","منح نقاط");del.type="button";
       del.onclick=async()=>{const v=prompt("كام نقطة تمنحها لـ"+p.name+"؟");if(v===null)return;
         const n=Math.floor(Number(v));if(!isFinite(n)){alert("رقم غير صحيح");return}
         try{await set(ref(db,"points/"+u),n);alert("تم")}catch(e){alert("تعذّر")}};acts.appendChild(del)}
@@ -1130,7 +1143,7 @@ function renderReports(){
         await update(ref(db,"reports/"+id),{status:"banned"});}catch(e){alert("تعذّر الحظر.")}};
     const kick=el("button",null,"طرد من الغرفة");kick.type="button";
     kick.onclick=async()=>{try{await set(ref(db,"bans/"+r.on),{type:"kick",until:Date.now()+5*60000,by:uid,name:r.onName||""});await update(ref(db,"reports/"+id),{status:"done"})}catch(e){alert("تعذّر الطرد.")}};
-    acts.append(done,kick,ban);row.appendChild(acts);
+    acts.append(done);if(canMe("mod"))acts.append(kick);if(canMe("ban"))acts.append(ban);row.appendChild(acts);
     box.appendChild(row);
   });
 }
@@ -1285,7 +1298,7 @@ async function openPz(){
   drawPz();$("pz").classList.add("on");
 }
 function drawPz(){
-  const hint=$("pzAdmHint"); if(hint)hint.hidden=!rankOf(me);
+  const hint=$("pzAdmHint"); if(hint)hint.hidden=!canMe("mod");
   const acc=$("pzAcc"); if(acc){acc.textContent="";
     const ACCS=["#000000","#111111","#1c1c1e","#3a3f44","#5a6570","#0b1f33","#12365c","#1d4ed8","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#2f855a","#4b1d6b"];
     ACCS.forEach(c=>{const b=el("button","pzsw"+(pzDraft.ac===c?" on":""));b.type="button";b.style.background=c;b.title=c;
@@ -1402,7 +1415,7 @@ function watchPoints(){
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"notifs/"+uid),s=>{NF=s.val()||{};renderNotifs();updateBadges()},e=>console.warn("nf",e));
-  if(rankOf(me)){const rb=$("repBtn");if(rb)rb.hidden=false;
+  if(canMe("reports")){const rb=$("repBtn");if(rb)rb.hidden=false;
     onValue(ref(db,"reports"),s=>{RP=s.val()||{};renderReports();updateBadges()},e=>console.warn("reports",e));}
 }
 function pointsOf(u){const v=pointsMap[u];return (typeof v==="number"?v:0)+giftsIn(u)}
@@ -1518,7 +1531,7 @@ document.addEventListener("click",e=>{
 });
 const rmStopAllEl=$("rmStopAll"); if(rmStopAllEl)rmStopAllEl.onclick=()=>{stopRadio();drawRadioChips();closeRadioMenu()};
 $("radioCfg").onclick=async()=>{
-  if(!rankOf(me)){notice("إعدادات الراديو للإدارة بس.");return}
+  if(!canMe("radio")){notice("إعدادات الراديو للمالك بس.");return}
   const cfg=radioCfgOf(radioCh);
   const v=prompt("لينك البث لقناة «"+cfg.label+"»",cfg.url);
   if(v===null)return;
