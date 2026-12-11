@@ -276,6 +276,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #dmGear .dgt.off{background:#fdecea;color:#b42318}
 #dmGear .dgb{background:#fdecea;color:#b42318}
 #blkList .pvrow{cursor:default}
+.dmform .dmplus{width:34px;height:34px;border-radius:50%;border:0;background:var(--field);color:var(--navy);font-size:19px;font-weight:800;cursor:pointer;flex:none;line-height:1}
+.bub img.dmimg{max-width:190px;border-radius:10px;display:block;margin-bottom:3px;cursor:zoom-in}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -566,7 +568,8 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
           <div class="dgrow"><span>حظر العضو</span><button type="button" id="dgBlock" class="dgt dgb">حظر</button></div>
         </div>
         <div class="dmmsgs" id="dmMsgs"><div class="dmempty">اختر محادثة لبدء المراسلة</div></div>
-        <form class="dmform" id="dmForm" autocomplete="off"><input id="dmText" maxlength="1000" placeholder="اكتب رسالة…" aria-label="رسالة خاصة"><button>إرسال</button></form>
+        <form class="dmform" id="dmForm" autocomplete="off"><button type="button" class="dmplus" id="dmPlus" aria-label="إرسال صورة">+</button><input id="dmText" maxlength="1000" placeholder="اكتب رسالة…" aria-label="رسالة خاصة"><button>إرسال</button></form>
+        <input type="file" id="dmImgFile" accept="image/*" hidden>
         <div class="dmnote" id="dmOffNote" hidden>عفواً هذا العضو قامَ بإغلاق الرسائل الخاصة.</div>
       </div>
     </div>
@@ -2417,11 +2420,17 @@ async function openThread(other){
   renderDMList();
 }
 function addBubble(m){
-  if(!m||typeof m.t!=="string")return;
+  if(!m||(typeof m.t!=="string"&&!m.img))return;
   const box=$("dmMsgs");const mine=m.u===uid;
   const last=box.querySelector("[data-day]");const dk=dayKey(m.ts||Date.now());
   if(!last||last.dataset.day!==dk){const sep=el("div","sys");sep.dataset.day=dk;sep.textContent=dayLabel(m.ts||Date.now());box.appendChild(sep)}
-  const b=el("div","bub "+(mine?"mine":"theirs"));b.dataset.ts=m.ts||0;b.textContent=m.t;
+  const b=el("div","bub "+(mine?"mine":"theirs"));b.dataset.ts=m.ts||0;
+  if(m.img&&String(m.img).startsWith("data:image/")){
+    const im=new Image();im.src=m.img;im.className="dmimg";im.loading="lazy";im.alt="صورة";
+    im.onclick=()=>{const w=window.open("","_blank");if(w)w.document.write('<img src="'+m.img+'" style="max-width:100%">')};
+    b.appendChild(im);
+  }
+  if(m.t)b.appendChild(document.createTextNode(m.t));
   const t=el("span","bt",hhmm(m.ts||Date.now()));b.appendChild(t);
   if(mine){const tk=el("span","tick","✓");tk.style.marginInlineStart="6px";t.appendChild(tk)}
   box.appendChild(b);box.scrollTop=box.scrollHeight;
@@ -2443,6 +2452,43 @@ $("dmForm").addEventListener("submit",async e=>{
     await notifyUser(other,"dm","رسالة خاصة جديدة من "+(me.name||"عضو"));
   }catch(err){console.error(err);$("dmText").value=t;$("dmOffNote").hidden=false;$("dmOffNote").textContent="تعذّر إرسال الرسالة. جرّب تاني."}
 });
+async function dmImgAllowed(){
+  if(!dmCur)return false;
+  try{const t=(await get(ref(db,"dmCfg/"+dmCur+"/"+uid))).val()||{};
+    if(t.blocked){notice("مش قادر تبعت — العضو حاظرك.");return false}
+    if(t.noImg){notice("العضو ده قافل استقبال الصور.");return false}
+    if(t.closed){notice("العضو ده قافل الرسائل الخاصة.");return false}
+  }catch(e){}
+  return true;
+}
+$("dmPlus").onclick=()=>{if(dmCur)$("dmImgFile").click()};
+$("dmImgFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f||!dmCur)return;
+  if(!(await dmImgAllowed()))return;
+  const i=new Image();
+  i.onload=async()=>{
+    let w=Math.min(900,i.width),h=Math.round(i.height*w/i.width);
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    c.getContext("2d").drawImage(i,0,0,w,h);
+    let q=.72,src=c.toDataURL("image/jpeg",q);
+    while(src.length>360000&&q>.4){q-=.12;src=c.toDataURL("image/jpeg",q)}
+    if(src.length>380000){notice("الصورة كبيرة أوي — جرّب صورة أصغر.");return}
+    const other=dmCur,tid=tidOf(uid,other),now=Date.now();
+    const prof={};prof[uid]={name:me.name,color:me.color,photo:me.photo||"",country:me.country||"XX"};
+    prof[other]={name:dmProf.name||"عضو",color:dmProf.color||"",photo:dmProf.photo||"",country:dmProf.country||"XX"};
+    try{
+      await update(ref(db,"threads/"+tid),{m:{[uid]:true,[other]:true},prof,last:{t:"[صورة]",u:uid,ts:now}});
+      await push(ref(db,`threads/${tid}/msgs`),{u:uid,t:"",img:src,ts:now});
+      await set(ref(db,"userThreads/"+uid+"/"+tid),true);
+      await set(ref(db,"userThreads/"+other+"/"+tid),true);
+      await runTransaction(ref(db,`threads/${tid}/unread/${other}`),v=>(v||0)+1);
+      await notifyUser(other,"dm","رسالة خاصة جديدة من "+(me.name||"عضو"));
+    }catch(err){console.error(err);notice("تعذّر إرسال الصورة.")}
+  };
+  i.onerror=()=>notice("مش عارف أقرا الصورة دي.");
+  i.src=URL.createObjectURL(f);
+};
 $("dmBtn").onclick=()=>openDM(null);
 $("dmClose").onclick=()=>{$("dm").classList.remove("on");dmCur=null};
 $("dmBack").onclick=()=>{$("dmBody").classList.remove("thread");dmCur=null};
