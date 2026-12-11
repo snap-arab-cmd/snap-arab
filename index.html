@@ -317,8 +317,8 @@ const getP=async u=>{
     try{
       const al=(await get(ref(db,"userAliases/"+u))).val();
       const real=al&&al.to?al.to:u;
-      const [a,b]=await Promise.all([get(ref(db,"users/"+real)),get(ref(db,"admins/"+real))]);
-      return {...(a.val()||{name:"زائر"}),uid:real,admin:b.exists()};
+      const [a,b,c]=await Promise.all([get(ref(db,"users/"+real)),get(ref(db,"admins/"+real)),get(ref(db,"prefs/"+real)).catch(()=>null)]);
+      return {...(a.val()||{name:"زائر"}),uid:real,admin:b.exists(),dmOff:!!((c&&c.val())||{}).dmOff};
     }catch(e){return {name:"زائر",uid:u}}
   })();
   cache[u]=p;return p;
@@ -338,7 +338,7 @@ $("gEnter").onclick=async()=>{
   if(!configured)return;
   busy=true;
   try{ init(); const c=await signInAnonymously(auth);uid=c.user.uid;
-    await set(ref(db,"users/"+uid),{name,country:$("gCountry").value,status:"",color:gColor,photo:"",type:"guest",dmOff:false,joined:serverTimestamp()});
+    await set(ref(db,"users/"+uid),{name,country:$("gCountry").value,status:"",color:gColor,photo:"",type:"guest",joined:serverTimestamp()});
     localStorage.setItem(GKEY,uid);
     busy=false;boot(c.user);
   }catch(e){busy=false;console.error(e);$("lErr").textContent="تعذّر الدخول دلوقتي. حاول تاني بعد شوية."}};
@@ -371,7 +371,7 @@ async function linkGuest(oldUid,newUid){
   await update(ref(db,"users/"+newUid),{
     name:cur.name||oldP.name||"عضو",country:cur.country||oldP.country||"XX",
     status:cur.status||oldP.status||"",color:cur.color||oldP.color||COLORS[0],
-    photo:cur.photo||oldP.photo||"",type:"google",dmOff:!!(cur.dmOff||oldP.dmOff),
+    photo:cur.photo||oldP.photo||"",type:"google",
     joined:cur.joined||oldP.joined||serverTimestamp()
   });
   await set(ref(db,"userAliases/"+oldUid),{to:newUid,at:Date.now()});
@@ -422,9 +422,10 @@ $("pmSave").onclick=async()=>{
   const name=$("pmName").value.trim().replace(/\s+/g," ");
   if(name.length<2){$("pmErr").textContent="اكتب اسم من حرفين على الأقل.";return}
   try{
-    await update(ref(db,"users/"+uid),{name,country:$("pmCountry").value,status:$("pmStatus").value.trim().slice(0,60),
-      color:draft.color,photo:draft.photo||"",type:draft.type,dmOff:$("pmDmOff").checked,
+    await set(ref(db,"users/"+uid),{name,country:$("pmCountry").value,status:$("pmStatus").value.trim().slice(0,60),
+      color:draft.color,photo:draft.photo||"",type:draft.type,
       joined:me.joined||serverTimestamp()});
+    try{await set(ref(db,"prefs/"+uid),{dmOff:$("pmDmOff").checked})}catch(e){console.warn("prefs",e)}
     delete cache[uid];me=await getP(uid);$("pm").classList.remove("on");
     if(!started)startApp();else{drawMe();if(room)set(ref(db,`presence/${room}/${uid}`),{name:me.name,color:me.color,country:me.country})}
   }catch(e){console.error(e);$("pmErr").textContent="تعذّر الحفظ. حاول مرة ثانية."}};
