@@ -598,6 +598,8 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
         <div class="dmmsgs" id="dmMsgs"><div class="dmempty">اختر محادثة لبدء المراسلة</div></div>
         <form class="dmform" id="dmForm" autocomplete="off"><button type="button" class="dmplus" id="dmPlus" aria-label="إرسال صورة">+</button><input id="dmText" maxlength="1000" placeholder="اكتب رسالة…" aria-label="رسالة خاصة"><button>إرسال</button></form>
         <input type="file" id="dmImgFile" accept="image/*" hidden>
+        <input type="file" id="stkImgFile" accept="image/*" hidden>
+        <input type="file" id="stkAudFile" accept="audio/*" hidden>
         <div class="dmnote" id="dmOffNote" hidden>عفواً هذا العضو قامَ بإغلاق الرسائل الخاصة.</div>
       </div>
     </div>
@@ -1405,23 +1407,32 @@ let _stkCache={};
 function stkData(st){if(_stkCache[st.id])return _stkCache[st.id];
   const d={img:stkImg(st.e,st.bg)};if(st.snd){d.aud=toneWav(st.snd);d.dur=st.snd==="tada"?1:0.5}
   _stkCache[st.id]=d;return d}
-let stkTab="aud";
+let myStickers={},stkTab="all";
+function loadMyStickers(){
+  try{onValue(ref(db,"stickers/"+uid),s=>{myStickers=s.val()||{};const pn=$("stkPanel");if(pn&&!pn.hidden)drawStkPanel()})}catch(e){}
+}
 function drawStkPanel(){
   const tabs=$("stkTabs"),grid=$("stkGrid");
   if(!tabs||!grid)return;
   if(!tabs.dataset.ready){tabs.dataset.ready="1";
-    [["aud","🔊 صوتية"],["img","🖼 عادية"]].forEach(([k,lab])=>{
+    [["all","كل ملصقاتي"],["aud","🔊 بصوت"],["img","🖼 صور"]].forEach(([k,lab])=>{
       const b=el("button","etab"+(k===stkTab?" on":""),lab);b.type="button";b.dataset.k=k;
       b.onclick=()=>{stkTab=k;tabs.querySelectorAll(".etab").forEach(x=>x.classList.toggle("on",x.dataset.k===k));drawStkPanel()};
       tabs.appendChild(b)})}
   grid.textContent="";
-  STICKERS.filter(st=>stkTab==="aud"?!!st.snd:!st.snd).forEach(st=>{
+  const all=Object.keys(myStickers).map(id=>({id,...myStickers[id]}));
+  const list=all.filter(st=>stkTab==="all"?true:(stkTab==="aud"?!!st.aud:!st.aud));
+  const add=document.createElement("button");add.type="button";add.style.minHeight="56px";add.textContent="＋ إضافة";
+  add.title="أضف ملصق من فونك";add.onclick=()=>$("stkImgFile").click();grid.appendChild(add);
+  list.forEach(st=>{
     const b=document.createElement("button");b.type="button";
-    const im=new Image();im.src=stkData(st).img;b.appendChild(im);
-    if(st.snd){const wv=el("span","stkwave","〜");b.appendChild(wv)}
-    b.onclick=()=>sendSticker(st);
+    const im=new Image();im.src=st.img;b.appendChild(im);
+    if(st.aud){const wv=el("span","stkwave","〜");b.appendChild(wv)}
+    b.title="ابعت الملصق";b.onclick=()=>sendSticker(st);
+    b.oncontextmenu=e=>{e.preventDefault();if(confirm("تحذف الملصق من حسابك؟"))remove(ref(db,"stickers/"+uid+"/"+st.id)).catch(()=>{})};
     grid.appendChild(b);
   });
+  if(!list.length){const h=el("div","pvhint","مفيش ملصقات لسه — دوس «إضافة» واختار صورة من فونك.");h.style.gridColumn="1/-1";grid.appendChild(h)}
 }
 function toggleStkPanel(){
   const p=$("stkPanel");if(!p)return;
@@ -1431,9 +1442,8 @@ function toggleStkPanel(){
   drawStkPanel();p.hidden=false;
 }
 async function sendSticker(st){
-  const d=stkData(st);
-  const payload={stk:{img:d.img}};
-  if(d.aud){payload.stk.aud=d.aud;payload.stk.dur=d.dur}
+  const payload={stk:{img:st.img}};
+  if(st.aud){payload.stk.aud=st.aud;payload.stk.dur=st.dur||1}
   if(typeof dmCur!=="undefined"&&dmCur&&$("dm")&&$("dm").classList.contains("on")&&$("dmBody").classList.contains("thread")){
     if(!(await dmCanSend(dmCur)))return;
     const other=dmCur,tid=tidOf(uid,other),now=Date.now();
@@ -1452,6 +1462,43 @@ async function sendSticker(st){
   $("stkPanel").hidden=true;
 }
 if($("amStk"))$("amStk").onclick=toggleStkPanel;
+$("stkImgFile").onchange=e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  const i=new Image();
+  i.onload=()=>{
+    let w=Math.min(220,i.width),h=Math.round(i.height*w/i.width);
+    const c=document.createElement("canvas");c.width=w;c.height=h;
+    c.getContext("2d").drawImage(i,0,0,w,h);
+    let q=.8,src=c.toDataURL("image/png");
+    if(src.length>180000)src=c.toDataURL("image/jpeg",.7);
+    while(src.length>300000&&q>.4){q-=.15;src=c.toDataURL("image/jpeg",q)}
+    if(src.length>340000){notice("الملصق كبير أوي — جرّب صورة أصغر.");return}
+    pendingStk={img:src};
+    $("stkAudFile").click();
+  };
+  i.onerror=()=>notice("مش عارف أقرا الصورة دي.");
+  i.src=URL.createObjectURL(f);
+};
+let pendingStk=null;
+$("stkAudFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!pendingStk)return;
+  const rec={img:pendingStk.img};
+  if(f){
+    if(f.size>300000){notice("الصوت كبير — هيتحفظ الملصق من غير صوت.");}
+    else{
+      const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result));fr.readAsDataURL(f)});
+      if(/^data:audio\//.test(src)){rec.aud=src;rec.dur=3}
+    }
+  }
+  pendingStk=null;
+  try{
+    await push(ref(db,"stickers/"+uid),rec);
+    notice("الملصق اتحفظ في حسابك.");
+  }catch(err){notice("تعذّر حفظ الملصق.")}
+};
+loadMyStickers();
 function buildStk(st){
   const wrap=el("div","mstk");
   const im=new Image();im.src=st.img;im.alt="ملصق";im.className="mstkimg";wrap.appendChild(im);
