@@ -690,7 +690,7 @@ function applyRoomLook(){
   if(!room)return;
   const c=rcfg(room);
   const hd=$("rt");if(hd)hd.style.color=c.icon||"";
-  const app=$("app");if(app){app.style.backgroundImage=c.bg?("url("+c.bg+")"):"";app.style.backgroundSize="cover";app.style.backgroundPosition="center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg);app.classList.remove("darkbg");
+  const app=$("app");if(app){app.style.backgroundImage=c.bg?("linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.55)),url("+c.bg+")"):"";app.style.backgroundSize="cover, 52% auto";app.style.backgroundRepeat="no-repeat, no-repeat";app.style.backgroundPosition="center, center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg);app.classList.remove("darkbg");
     if(c.bg){const im=new Image();im.onload=()=>{try{
       const cv=document.createElement("canvas");cv.width=20;cv.height=20;
       const g=cv.getContext("2d");g.drawImage(im,0,0,20,20);
