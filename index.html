@@ -531,7 +531,10 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <button class="btn alt" onclick="location.reload()">رجوع</button></div></section>
 
 <section class="screen ov" id="pm"><div class="box">
-  <h2 style="margin-bottom:14px;color:var(--navy)">حسابي</h2>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+    <h2 style="margin:0;color:var(--navy)">حسابي</h2>
+    <button type="button" class="chip" id="pmClose">إغلاق</button>
+  </div>
   <div class="prow"><span id="pmAv"></span>
     <div><button class="btn alt" style="padding:7px 13px;margin:0 0 6px;width:auto" id="pmPick">تغيير الصورة</button>
       <button class="lnk" id="pmDel">إزالة الصورة</button></div>
@@ -942,6 +945,7 @@ function openEdit(first){
   $("pmName").value=draft.name;$("pmCountry").value=draft.country;$("pmStatus").value=draft.status;
   $("pmErr").textContent="";
   $("pmCancel").style.display=first?"none":"block";
+  if($("pmClose"))$("pmClose").onclick=()=>$("pm").classList.remove("on");
   $("pmDmOff").checked=draft.dmOff;
   loadDmCfg().then(()=>renderBlocked());
   {const pol=(PZ[uid]||{}).dmPolicy||((PZ[uid]||{}).dmOff?"none":"members");
