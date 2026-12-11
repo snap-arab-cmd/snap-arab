@@ -251,6 +251,14 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #nf .ch,#rq .ch{padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
 #nf .list,#rq .list{overflow:auto;padding:8px}
 @media(min-width:901px){#nf,#rq{inset-inline:auto 14px;margin-inline:0}}
+#emojiPick{position:fixed;inset-inline-end:10px;bottom:64px;z-index:41;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px;width:min(340px,92vw);font-size:13px}
+#emojiPick[hidden]{display:none}
+#emojiPick .etabs{display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;border-bottom:1px solid var(--line)}
+#emojiPick .etab{border:0;background:var(--field);border-radius:9px;padding:5px 8px;font-size:15px;cursor:pointer;flex:none}
+#emojiPick .etab.on{background:var(--navy);color:#fff}
+#emojiPick .egrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:210px;overflow-y:auto;padding-top:6px}
+#emojiPick .egrid button{border:0;background:transparent;font-size:21px;line-height:1;padding:3px;cursor:pointer;border-radius:8px}
+#emojiPick .egrid button:hover{background:var(--field)}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -599,6 +607,10 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <a href="terms.html">شروط الاستخدام</a>
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="child-safety.html">سلامة الأطفال</a>
+</div>
+<div id="emojiPick" hidden>
+  <div class="etabs" id="eTabs"></div>
+  <div class="egrid" id="eGrid"></div>
 </div>
 <div id="attachMenu" role="menu" hidden>
   <div class="amh">لون خط رسايلك</div>
@@ -2002,7 +2014,33 @@ const qtBtnEl=$("qtBtn"); if(qtBtnEl)qtBtnEl.onclick=()=>{closePanels();renderQu
 const qtCloseEl=$("qtClose"); if(qtCloseEl)qtCloseEl.onclick=()=>$("qt").classList.remove("on");
 $("rqClose").onclick=()=>$("rq").classList.remove("on");
 
-$("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
+const EMOJI_CATS=[
+ {id:"smile",ic:"🙂",list:"😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥳 😏 😒 😞 😔 😟 😕 🙁 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👻 💀".split(" ")},
+ {id:"hands",ic:"👋",list:"👋 🤚 🖐 ✋ 🖖 👌 🤏 ✌ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 💪 🦾 🖕 ✍ 🤳 💅 🦵 🦶 👂 👃 🧠 👀 👁 👅 👄 💋 🫶".split(" ")},
+ {id:"hearts",ic:"❤️",list:"❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💌 💐 🌹 🌷 🌸 💮 🏵 🌺 🌻 🌼 🪷 🫀 ✨ ⭐ 🌟 💫 ⚡ 🔥 💥 💯".split(" ")},
+ {id:"party",ic:"🎉",list:"🎉 🎊 🎈 🎁 🎀 🎗 🎂 🍰 🧁 🕯 🎃 🎄 🎅 🤶 🧑‍🎄 🎆 🎇 ✨ 🪄 🎏 🎐 🎑 🏆 🥇 🥈 🥉 🎖 🏅 🎯 🎮 🕹 🎲 🧩 🎰 🎳 🎸 🥁 🎺 🎻 🎤 🎧 🎼 🎵 🎶 📣 📢 🔔 🪅".split(" ")},
+ {id:"food",ic:"🍕",list:"🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🍠 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🍗 🍖 🌭 🍔 🍟 🍕 🥪 🥙 🧆 🌮 🌯 🥗 🍿 🧂 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🍫 🍬 🍭 🍮 🍯 🥛 ☕ 🍵 🧃 🥤 🍺 🍻 🥂 🍷 🥃".split(" ")},
+ {id:"animals",ic:"🐶",list:"🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🪲 🦋 🐌 🐞 🐜 🕷 🦂 🐢 🐍 🦎 🐙 🦑 🦐 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🦍 🐘 🦏 🐪 🦒 🐄 🐖 🐑 🦙 🐐 🦌 🐕 🐈 🐓 🦃 🦚 🦜 🕊 🐇 🦝 🦔".split(" ")},
+ {id:"flags",ic:"🏳️",list:"🏳️ 🏴 🏴‍☠️ 🏁 🚩 🎌 🇪🇬 🇸🇦 🇦🇪 🇰🇼 🇶🇦 🇧🇭 🇴🇲 🇯🇴 🇱🇧 🇸🇾 🇮🇶 🇵🇸 🇾🇪 🇱🇾 🇹🇳 🇩🇿 🇲🇦 🇸🇩 🇲🇷 🇸🇴 🇩🇯 🇰🇲 🇺🇸 🇬🇧 🇫🇷 🇩🇪 🇮🇹 🇪🇸 🇹🇷 🇷🇺 🇨🇳 🇯🇵 🇰🇷 🇮🇳 🇧🇷 🇨🇦 🇦🇺".split(" ")},
+ {id:"misc",ic:"💡",list:"💡 🔦 🕯 🔑 🗝 🔒 🔓 🛡 ⚙ 🔧 🔨 ⚒ 🪛 🧰 🧲 ⚖ 🔗 📎 📌 📍 🗂 📁 📅 📆 🗓 📊 📈 📉 💰 💵 💳 🧾 ✉️ 📩 📨 📬 📮 🗳 ✏️ 🖊 🖋 📝 💼 🎓 📚 📖 🖥 💻 ⌨️ 🖨 📱 ☎️ 📞 📟 📠 📺 📷 📹 🎥 🔍 🔎 🕰 ⏰ ⏳ ⌛ 🧭 🗺 🚗 🚕 🚌 🚑 🚒 ✈️ 🚀 🛸 🚁 ⛵ 🚢 🏠 🏢 🏥 🏦 🕌 ⛪ 🕋 🗿 🌍 🌎 🌏 🌙 ☀️ ⛅ 🌧 ⛈ ❄️ 🌈 🌊 🏔 🌋 🏝 🌵 🌴 🍀".split(" ")}
+];
+function toggleEmojiPick(){
+  const p=$("emojiPick"); if(!p) return;
+  if(!p.hidden){p.hidden=true;return}
+  if(!$("eTabs").dataset.ready){$("eTabs").dataset.ready="1";
+    EMOJI_CATS.forEach((c,ix)=>{const b=el("button","etab"+(ix===0?" on":""),c.ic);b.type="button";b.dataset.ci=String(ix);
+      b.onclick=()=>{$("eTabs").querySelectorAll(".etab").forEach(x=>x.classList.remove("on"));b.classList.add("on");drawEmojiGrid(ix)};$("eTabs").appendChild(b)});
+    drawEmojiGrid(0);}
+  const m=$("attachMenu"); if(m) m.hidden=true;
+  p.hidden=false;
+}
+function drawEmojiGrid(ci){
+  const g=$("eGrid"); if(!g) return; g.textContent="";
+  EMOJI_CATS[ci].list.forEach(e=>{const b=document.createElement("button");b.type="button";b.textContent=e;
+    b.onclick=()=>{const i=$("text");const st=i.selectionStart??i.value.length,en=i.selectionEnd??i.value.length;
+      i.value=i.value.slice(0,st)+e+i.value.slice(en);i.selectionStart=i.selectionEnd=st+e.length;i.focus()};g.appendChild(b)});
+}
+$("emojiBtn").onclick=toggleEmojiPick;
 /* ===== لون خط الرسايل لكل عضو ===== */
 const TX_COLORS=["","#012832","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#2e9e4f","#f0b429","#0b6e99","#5a3b8c"];
 function myTextColor(){
