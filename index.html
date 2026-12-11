@@ -1216,10 +1216,10 @@ function addMsg(key,m){
     body.append(nm,bd,im);txEl.remove()}
   else body.append(nm,bd,txEl);
   body.append(el("span","mtime",m.ts?hhmm(m.ts):""));
-  const fl=el("span","mflag",flag(m.country));
+
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
-  d.append(ab,body,fl);
+  d.append(ab,body);
   const myTier=tierOfUser(me);
   if(canMe("mod")||canRoomMod(room)||(myTier==="premium"&&m.uid===uid&&room==="الصالة العامة"))d.append(del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
