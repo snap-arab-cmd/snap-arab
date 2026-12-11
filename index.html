@@ -2457,7 +2457,6 @@ async function dmPolicyOf(other){
   try{const v=(await get(ref(db,"prefs/"+other))).val()||{};
     return v.dmPolicy||(v.dmOff?"none":"members")}catch(e){return "members"}
 }
-const MASTER_UID="Uzs1c357pqPyh9r5VgH9cgYxYHn1";
 async function dmCanSend(other){
   if(other===MASTER_UID)return true;
   let mine={};
