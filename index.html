@@ -765,7 +765,7 @@ async function openView(u){
     const myRank=rankInfo(pointsOf(uid)).n;
     const g=el("button",myRank>=PRIV.points15?"":"lk","إهداء نقاط");
     g.type="button";
-    if(myRank>=PRIV.points15){g.onclick=()=>{alert("إهداء النقاط هيتفعّل في التحديث الجاي — القاعدة جاهزة والنقل لسه مش متاح.")}}
+    if(myRank>=PRIV.points15){g.onclick=()=>sendGift(p);}
     else{g.onclick=()=>alert("إهداء النقاط يفتح عند رتبة 15. أنت في رتبة "+myRank+".");g.title="مقفول"}
     acts.appendChild(g);
   }
@@ -880,6 +880,27 @@ $("pzSave").onclick=async()=>{
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
 };
 
+async function sendGift(p){
+  const base=typeof pointsMap[uid]==="number"?pointsMap[uid]:0;
+  const myRank=rankInfo(pointsOf(uid)).n;
+  if(myRank<PRIV.points15){alert("إهداء النقاط يفتح عند رتبة 15.");return}
+  if(base<=0){alert("مفيش نقاط في رصيدك تهديها. النقاط اللي وصلتك كهدايا مش بتتحوّل تاني.");return}
+  const raw=prompt("كام نقطة تحوّل لـ"+p.name+"؟ (رصيدك "+base+")");
+  if(raw===null)return;
+  const amount=Math.floor(Number(raw));
+  if(!isFinite(amount)||amount<1){alert("اكتب رقم صحيح أكبر من صفر.");return}
+  if(amount>base){alert("مش معاك غير "+base+" نقطة.");return}
+  if(!confirm("هتحوّل "+amount+" نقطة لـ"+p.name+". متأكد؟"))return;
+  const gid="g"+Date.now()+"_"+uid.slice(-4);
+  try{
+    await update(ref(db),{
+      ["points/"+uid]: base-amount,
+      ["inbox/"+p.uid+"/"+gid]: {from:uid,amount:amount,ts:Date.now()}
+    });
+    alert("تم التحويل. رصيدك بقى "+(base-amount)+" ونقاط "+p.name+" زادت "+amount+".");
+  }catch(e){console.error(e);alert("التحويل اترفض. تأكد إن رتبتك 15 أو أعلى وإن معاك نقاط كفاية.")}
+}
+
 /* ---------- كسب النقاط من المشاركة ---------- */
 const EARN={minChars:8,cooldownMs:15000,dailyCap:120,dedupe:5,perMessage:2,bonusLogin:10,bonusFirstMessage:10};
 let lastEarn=0,recentTexts=[],earnedToday=0,earnDay="";
@@ -907,13 +928,15 @@ async function bonusOnce(kind,amount){
 }
 
 /* ---------- النقاط ولوحة الكبار ---------- */
-let pointsMap={};
+let pointsMap={},giftMap={};
+function giftsIn(u){const g=giftMap[u]||{};return Object.values(g).reduce((a,x)=>a+(typeof x?.amount==="number"?x.amount:0),0)}
 function watchPoints(){
   onValue(ref(db,"points"),s=>{pointsMap=s.val()||{};renderLead();updateBadges()},e=>console.warn("points",e));
+  onValue(ref(db,"inbox"),s=>{giftMap=s.val()||{};renderLead()},e=>console.warn("inbox",e));
 }
-function pointsOf(u){const v=pointsMap[u];return typeof v==="number"?v:0}
+function pointsOf(u){const v=pointsMap[u];return (typeof v==="number"?v:0)+giftsIn(u)}
 function topTen(){
-  return Object.entries(pointsMap).filter(([u,v])=>typeof v==="number"&&v>0)
+  return Object.entries(pointsMap).map(([u])=>[u,pointsOf(u)]).filter(([u,v])=>v>0)
     .sort((a,b)=>b[1]-a[1]).slice(0,10);
 }
 async function renderLead(){
