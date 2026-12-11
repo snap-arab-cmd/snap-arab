@@ -296,6 +296,33 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .pzav{border:0;background:none;padding:0;cursor:pointer;border-radius:50%}
 .pzlab{font-size:13px;color:var(--muted);margin:14px 0 4px;font-weight:700}
 .pzbg{width:100%;height:96px;border-radius:12px;object-fit:cover;display:block;margin-top:8px}
+
+.pvh{position:relative;border-radius:16px 16px 0 0;padding:14px 12px 18px;color:#fff;text-align:center;overflow:hidden}
+.pvicons{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pvico{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;width:32px;height:32px;font-size:15px;cursor:pointer}
+.pvav{position:relative;width:96px;margin:6px auto 8px}
+.pvav .av{width:96px;height:96px;font-size:32px;box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+.pvdots{position:absolute;bottom:6px;left:6px;width:16px;height:16px;border-radius:50%;background:#22c55e;border:3px solid #fff}
+.pvdots.off{background:#94a3b8}
+.pvtick{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#22c55e;color:#fff;font-size:11px;margin-inline-end:5px;vertical-align:middle}
+.pvrank{font-size:13px;font-weight:700;opacity:.95;display:flex;justify-content:center;align-items:center;gap:2px}
+.pvname{font-size:20px;font-weight:800;margin-top:4px}
+.pvsub{font-size:12px;opacity:.85;margin-top:3px}
+.pvtabs{display:flex;background:#f1f5f7;border-radius:0 0 0 0}
+.pvtab{flex:1;background:none;border:0;padding:11px 6px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.pvtab.on{color:var(--navy);border-bottom-color:var(--green);background:#fff}
+.pvbody{padding:4px 0 10px}
+.pvrow{display:grid;grid-template-columns:1fr auto 34px;align-items:center;gap:8px;padding:11px 6px;border-bottom:1px solid #eef2f4}
+.pvrow.col{grid-template-columns:1fr 34px}
+.pvl{text-align:start;font-size:13px;color:var(--muted);font-weight:700}
+.pvv{text-align:end;font-size:13px;color:var(--navy)}
+.pvic{font-size:15px;opacity:.7;text-align:center}
+.pvex{grid-column:1 / -1;display:flex;gap:6px;justify-content:flex-start;margin-top:6px}
+.pvbio{grid-column:1 / -1;text-align:start;font-size:13px;line-height:1.7;color:var(--navy);margin-top:6px;white-space:pre-wrap}
+.pvedit{background:var(--field);border:0;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}
+.pvhint{padding:16px 8px;text-align:center;color:var(--muted);font-size:13px}
+.pvgift{padding:10px 6px;display:flex;flex-direction:column;gap:8px}
+.pvin{padding:10px;border-radius:10px;border:1px solid #ccd6dd;font-family:inherit;font-size:14px}
 </style>
 </head>
 <body>
@@ -466,6 +493,8 @@ function rankInfo(pts){
   return {n,title:band[2],next,need:next===null?0:next-p};
 }
 const PRIV={points15:15,youtube20:20,bg40:40};
+const TIERS=[[1,25,"فضي"],[26,50,"ذهبي"],[51,75,"بلاتيني"],[76,100,"ماسي"]];
+function tierOf(n){const t=TIERS.find(t=>n>=t[0]&&n<=t[1])||TIERS[3];return t[2]}
 const RANK={owner:{label:"أونر",badge:"👑 أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
@@ -558,6 +587,8 @@ async function boot(user){
     if(user.isAnonymous)localStorage.setItem(GKEY,uid);
     delete cache[uid];me=await getP(uid);
     bonusOnce("login",EARN.bonusLogin);
+    try{await update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}
+    addEventListener("pagehide",()=>{try{update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}});
     const b=(await get(ref(db,"bans/"+uid))).val();
     if(b&&b.type==="ban"&&b.until>Date.now()){showBan("ban");return}
     if(b&&b.type==="kick"&&b.until>Date.now()){showBan("kick");return}
@@ -632,7 +663,9 @@ $("pmSave").onclick=async()=>{
       joined:me.joined||serverTimestamp()});
     try{await update(ref(db,"prefs/"+uid),{dmOff:$("pmDmOff").checked})}catch(e){console.warn("prefs",e)}
     delete cache[uid];me=await getP(uid);
-    bonusOnce("login",EARN.bonusLogin);$("pm").classList.remove("on");
+    bonusOnce("login",EARN.bonusLogin);
+    try{await update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}
+    addEventListener("pagehide",()=>{try{update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}});$("pm").classList.remove("on");
     if(!started)startApp();else{drawMe();if(room)set(ref(db,`presence/${room}/${uid}`),{name:me.name,color:me.color,country:me.country})}
   }catch(e){console.error(e);$("pmErr").textContent="تعذّر الحفظ. حاول مرة ثانية."}};
 $("pmUpgrade").onclick=async()=>{
@@ -661,7 +694,7 @@ function drawMe(){
       b.appendChild(t);
       const r=rankOf(me);
       if(r){const bg=el("span","bd a",r.badge);bg.style.flex="none";b.appendChild(bg)}
-      else{const ri=rankInfo(pointsOf(uid));const bg=el("span","bd m",ri.title);bg.style.flex="none";bg.title="رتبة "+ri.n;b.appendChild(bg)}
+      else{const ri=rankInfo(pointsOf(uid));const bg=el("span","bd m","عضو "+tierOf(ri.n)+" "+ri.n);bg.style.flex="none";bg.title=ri.title;b.appendChild(bg)}
     }
   });
 }
@@ -784,77 +817,114 @@ $("send").addEventListener("submit",async e=>{
 /* ---------- كارت العضو ---------- */
 async function openView(u){
   const p=await getP(u),vb=$("vb");vb.textContent="";
-  const top=el("div","prow");top.appendChild(avatar(p,"xl"));const nn=el("div");
-  const n=el("div","vn",flag(p.country)+" "+p.name);applyName(n,u,readable(p.color));applyFrame(top.firstChild,u);
-  const rr=rankOf(p);
-  const rk2=rankInfo(pointsOf(u));
-  try{const pzs=await get(ref(db,"pz/"+u));const pzv=(pzs&&pzs.val())||{};
-    if(pzv.bg){const im=new Image();im.src=pzv.bg;im.className="pzbg";vb.appendChild(im)}
-    if(pzv.song){const au=document.createElement("audio");au.controls=true;au.src=pzv.song;au.style.width="100%";au.style.marginTop="8px";vb.appendChild(au)}
-  }catch(e){}
-  nn.append(n,el("div","vl",rr?rr.badge:rk2.title+" · رتبة "+rk2.n));top.appendChild(nn);vb.appendChild(top);
-  const where=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
-  const row=(k,v)=>{const d=el("div","vl",k+": ");d.appendChild(el("b",null,v));vb.appendChild(d)};
-  if(p.status)row("الحالة",p.status);row("البلد",cname(p.country));
-  const roomNow=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
-  row("الغرفة الحالية",roomNow?roomNow.name:"N/A");
   const rk=rankInfo(pointsOf(u));
-  row("النقاط",String(pointsOf(u)));
-  row("الرتبة",rk.title+" · رتبة "+rk.n+(rk.next!==null?" (الباقي "+rk.need+" نقطة للرتبة "+(rk.n+1)+")":" — أعلى رتبة"));
-  if(rk.next!==null){
-    const bar=el("div","prog");const fill=el("div","progfill");
-    const span=rk.next-RANK_POINTS[rk.n-1];const done=pointsOf(u)-RANK_POINTS[rk.n-1];
-    fill.style.width=Math.max(2,Math.min(100,Math.round(done/span*100)))+"%";
-    bar.appendChild(fill);vb.appendChild(bar);
-  }
-  if(p.joined)row("تاريخ الانضمام",new Date(p.joined).toLocaleDateString("ar-EG"));
+  const tier=tierOf(rk.n);
+  const roomNow=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
+  const online=!!roomNow;
+  const prefs=(PZ[u]||{});
+  let pzv={}; try{pzv=((await get(ref(db,"pz/"+u))).val())||{}}catch(e){}
 
-  const acts=el("div","acts");
-  if(rankOf(me)&&u!==uid){
-    const sel=document.createElement("select");sel.style.cssText="margin-top:10px;padding:8px;border-radius:10px;border:1px solid #ccd6dd;width:100%";
-    for(let i=1;i<=10;i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
-    vb.appendChild(sel);
-    const rb=el("button",null,"رفع الرتبة");rb.type="button";rb.style.marginTop="8px";
-    rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط نقاط "+p.name+" على "+RANK_POINTS[n-1]+" (رتبة "+n+")؟"))return;
-      try{await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر. جرّب تاني.")}};
-    vb.appendChild(rb);
+  /* الهيدر */
+  const hd=el("div","pvh");
+  hd.style.background="linear-gradient(160deg,"+(readable(p.color)||"#046b87")+" 0%,#012832 130%)";
+  if(pzv.bg){hd.style.backgroundImage="linear-gradient(160deg,rgba(1,40,50,.72),rgba(1,40,50,.86)),url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
+  const icons=el("div","pvicons");
+  const mkIco=(label,txt,fn)=>{const b=el("button","pvico",txt);b.type="button";b.setAttribute("aria-label",label);b.onclick=fn;return b};
+  icons.append(mkIco("إغلاق","✕",()=>$("vm").classList.remove("on")));
+  icons.append(mkIco("خيارات","☰",()=>{if(u===uid){$("vm").classList.remove("on");openEdit(false)}else{alert("خيارات العضو")}}));
+  icons.append(mkIco("إبلاغ","⚑",()=>{if(confirm("تبلّغ عن "+p.name+"؟"))notifyUser("Uzs1c357pqPyh9r5VgH9cgYxYHn1","report","بلاغ عن "+(p.name||"عضو")+" من "+(me.name||"عضو"))}));
+  icons.append(mkIco("محادثة","✉",()=>{if(DM_ENABLED&&u!==uid){$("vm").classList.remove("on");openDM(u)}}));
+  hd.appendChild(icons);
+
+  const avWrap=el("div","pvav");const av=avatar(p,"xl");avWrap.appendChild(av);applyFrame(av,u);
+  const dot=el("span","pvdots"+(online?"":" off"));avWrap.appendChild(dot);
+  hd.appendChild(avWrap);
+
+  const tick=el("div","pvtick","✔");
+  const rl=el("div","pvrank");
+  rl.append(tick,el("span",null,"عضو "+tier+" مرتبة "+rk.n));
+  hd.appendChild(rl);
+  const nm=el("div","pvname",flag(p.country)+" "+p.name);applyName(nm,u,"#fff");hd.appendChild(nm);
+  const sub=el("div","pvsub",(roomNow?("غرفة ‖ "+roomNow.name):(rk.title))+" · "+(online?"متصل دلوقتي":"غير متصل"));
+  hd.appendChild(sub);
+  vb.appendChild(hd);
+
+  /* التابات */
+  const tabs=el("div","pvtabs");
+  const b1=el("button","pvtab on","معلوماتي"),b2=el("button","pvtab","إهداء النقاط");
+  b1.type="button";b2.type="button";tabs.append(b1,b2);vb.appendChild(tabs);
+  const body=el("div","pvbody");vb.appendChild(body);
+
+  const row=(ic,label,val,extra)=>{const r=el("div","pvrow");
+    const l=el("div","pvl");l.append(el("span","pvlb",label));
+    const v=el("div","pvv");v.appendChild(el("b",null,val));
+    r.append(l,v,el("span","pvic",ic));
+    if(extra){const ex=el("div","pvex");ex.appendChild(extra);r.appendChild(ex)}
+    body.appendChild(r);return r};
+
+  function drawInfo(){
+    body.textContent="";
+    row("⚥","تحديد الجنس",prefs.gender||"مش محدد",(()=>{if(u!==uid)return null;
+      const b=el("button","pvedit","تعديل");b.type="button";b.onclick=async()=>{const v=prompt("الجنس (ذكر/أنثى/مش محدد)",prefs.gender||"");if(v===null)return;
+        try{await update(ref(db,"prefs/"+uid),{gender:String(v).slice(0,10)});prefs.gender=String(v).slice(0,10);drawInfo()}catch(e){alert("تعذّر الحفظ.")}};return b})());
+    row("🗓","تاريخ الإنضمام",p.joined?new Date(p.joined).toLocaleDateString("ar-EG"):"N/A");
+    row("🏠","الغرفة الحالية",roomNow?("غرفة ‖ "+roomNow.name):"N/A");
+    row("👁","آخر تواجد",online?"الآن":(prefs.lastSeen?new Date(prefs.lastSeen).toLocaleString("ar-EG"):"N/A"));
+    row("🪙","النقاط",String(pointsOf(u)));
+    row("📈","النقاط المطلوبة للمستوى التالي",rk.next===null?"— أعلى رتبة":(String(rk.next)+" (الباقي "+rk.need+")"));
+    const link=location.origin+location.pathname+"#u="+u;
+    const cp=el("button","pvedit","نسخ");cp.type="button";
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(link);cp.textContent="اتنسخ"}catch(e){prompt("انسخ اللينك:",link)}};
+    row("🔗","رابط الملف الشخصي",link,cp);
+    const bio=el("div","pvrow col");
+    const bl=el("div","pvl");bl.append(el("span","pvlb","معلوماتي"));
+    const bv=el("div","pvbio",prefs.bio||"مفيش وصف لسه.");
+    bio.append(bl,bv,el("span","pvic","📝"));
+    if(u===uid){const eb=el("button","pvedit","تعديل الوصف");eb.type="button";
+      eb.onclick=async()=>{const v=prompt("اكتب وصف قصير عنك (حتى 200 حرف)",prefs.bio||"");if(v===null)return;
+        try{await update(ref(db,"prefs/"+uid),{bio:String(v).slice(0,200)});prefs.bio=String(v).slice(0,200);drawInfo()}catch(e){alert("تعذّر الحفظ.")}};
+      bio.appendChild(eb)}
+    body.appendChild(bio);
+    if(pzv.song){const au=document.createElement("audio");au.controls=true;au.src=pzv.song;au.style.cssText="width:100%;margin-top:10px";body.appendChild(au)}
   }
-  if(p.uid!==uid){
+  function drawGift(){
+    body.textContent="";
     const myRank=rankInfo(pointsOf(uid)).n;
-    const g=el("button",myRank>=PRIV.points15?"":"lk","إهداء نقاط");
-    g.type="button";
-    if(myRank>=PRIV.points15){g.onclick=()=>sendGift(p);}
-    else{g.onclick=()=>alert("إهداء النقاط يفتح عند رتبة 15. أنت في رتبة "+myRank+".");g.title="مقفول"}
-    acts.appendChild(g);
+    if(u===uid){body.appendChild(el("div","pvhint","ده حسابك. تقدر تبعت نقاط لعضو تاني من كارته."));return}
+    if(myRank<PRIV.points15){body.appendChild(el("div","pvhint","إهداء النقاط يفتح عند رتبة 15. أنت في رتبة "+myRank+"."));return}
+    const wrap=el("div","pvgift");
+    wrap.appendChild(el("div","pvl","كام نقطة تحوّل لـ"+p.name+"؟"));
+    const inp=document.createElement("input");inp.type="number";inp.min="1";inp.placeholder="مثال: 50";inp.className="pvin";
+    const btn=el("button","go","إهداء");btn.type="button";
+    btn.onclick=async()=>{const amount=Math.floor(Number(inp.value));const base=typeof pointsMap[uid]==="number"?pointsMap[uid]:0;
+      if(!isFinite(amount)||amount<1){alert("اكتب رقم صحيح.");return}
+      if(amount>base){alert("مش معاك غير "+base+" نقطة.");return}
+      if(!confirm("هتحوّل "+amount+" نقطة لـ"+p.name+"؟"))return;
+      const gid="g"+Date.now()+"_"+uid.slice(-4);
+      try{await update(ref(db),{["points/"+uid]:base-amount,["inbox/"+p.uid+"/"+gid]:{from:uid,amount:amount,ts:Date.now()}});
+        await notifyUser(p.uid,"gift",(me.name||"عضو")+" حوّللك "+amount+" نقطة");
+        alert("تم. رصيدك بقى "+(base-amount)+".");
+      }catch(e){alert("التحويل اترفض.")}};
+    wrap.append(inp,btn);
+    body.appendChild(wrap);
+    if(rankOf(me)&&u!==uid){
+      const sel=document.createElement("select");sel.className="pvin";sel.style.marginTop="10px";
+      for(let i=1;i<=10;i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
+      const rb=el("button","pvedit","رفع رتبة العضو");rb.type="button";
+      rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط نقاط "+p.name+" على "+RANK_POINTS[n-1]+" (رتبة "+n+")؟"))return;
+        try{await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
+      body.append(sel,rb);
+    }
+    const acts=el("div","acts");
+    if(rankOf(me)){const del=el("button","pvedit","منح نقاط");del.type="button";
+      del.onclick=async()=>{const v=prompt("كام نقطة تمنحها لـ"+p.name+"؟");if(v===null)return;
+        const n=Math.floor(Number(v));if(!isFinite(n)){alert("رقم غير صحيح");return}
+        try{await set(ref(db,"points/"+u),n);alert("تم")}catch(e){alert("تعذّر")}};acts.appendChild(del)}
+    body.appendChild(acts);
   }
-  if(p.uid!==uid){
-    const fr=isFriend(p.uid);
-    const fb=el("button",fr?"lk":"","صديق ✓");
-    if(!fr){fb.textContent="أضف صديق";fb.onclick=()=>sendFriendReq(p)}
-    else{fb.onclick=()=>alert("أنتوا أصحاب بالفعل.")}
-    fb.type="button";acts.appendChild(fb);
-  }
-  if(DM_ENABLED&&p.uid!==uid){
-    const dmBtn=el("button","dm","محادثة خاصة");dmBtn.type="button";
-    dmBtn.onclick=()=>{$("vm").classList.remove("on");openDM(p.uid)};acts.appendChild(dmBtn);
-  }
-  if(isAdmin&&u!==uid&&!p.admin){
-    const sanc=(type,min)=>set(ref(db,"bans/"+u),{type,until:min?Date.now()+min*60000:4102444800000,by:uid,name:p.name}).then(()=>$("vm").classList.remove("on"));
-    const add=(l,f,c)=>{const b=el("button",c,l);b.type="button";b.onclick=f;acts.appendChild(b)};
-    add("كتم 10 دقائق",()=>sanc("mute",10));add("كتم ساعة",()=>sanc("mute",60));
-    add("طرد (5 دقايق)",async()=>{if(where)await remove(ref(db,`presence/${where.id}/${u}`));await set(ref(db,"bans/"+u),{type:"kick",until:Date.now()+5*60000,by:uid,name:p.name});await set(ref(db,"kicks/"+u),serverTimestamp());$("vm").classList.remove("on")});
-    add("حظر دائم",()=>sanc("ban",0),"d");add("رفع العقوبة",()=>remove(ref(db,"bans/"+u)).then(()=>$("vm").classList.remove("on")));
-    add("منح نقاط",async()=>{
-      const v=prompt("كام نقطة تمنحها لـ "+p.name+"؟ (رقم، أو سالب للخصم)","50");
-      if(v===null)return;const n=parseInt(v,10);
-      if(!Number.isFinite(n)||n===0){alert("رقم غير صالح.");return}
-      const next=Math.max(0,pointsOf(p.uid)+n);
-      try{await set(ref(db,"points/"+p.uid),next);$("vm").classList.remove("on")}
-      catch(e){console.error(e);alert("تعذّر منح النقاط. راجع الصلاحيات.")}
-    });
-  }
-  if(acts.children.length)vb.appendChild(acts);
-  $("vm").classList.add("on");
+  b1.onclick=()=>{b1.classList.add("on");b2.classList.remove("on");drawInfo()};
+  b2.onclick=()=>{b2.classList.add("on");b1.classList.remove("on");drawGift()};
+  drawInfo();
 }
 $("vClose").onclick=()=>$("vm").classList.remove("on");
 $("clr").onclick=()=>{if(confirm("مسح كل رسائل هذه الغرفة؟"))remove(ref(db,`rooms/${room}/messages`))};
