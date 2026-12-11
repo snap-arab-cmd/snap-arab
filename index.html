@@ -895,7 +895,7 @@ async function openView(u){
   hd.appendChild(sub);
   const frame=vb.parentElement;
   if(frame){frame.style.background=accCol;frame.style.borderRadius="18px";frame.style.padding="6px";frame.style.boxShadow="0 6px 22px rgba(1,40,50,.18)"}
-  vb.style.borderRadius="14px";vb.style.overflow="hidden";vb.style.background="#fff";
+  vb.style.borderRadius="14px";vb.style.overflow="hidden";vb.style.background="#fff";vb.style.boxShadow="0 0 0 1px rgba(255,255,255,.16)";
   vb.appendChild(hd);
 
   /* التابات */
@@ -1163,7 +1163,7 @@ async function openPz(){
 function drawPz(){
   const hint=$("pzAdmHint"); if(hint)hint.hidden=!rankOf(me);
   const acc=$("pzAcc"); if(acc){acc.textContent="";
-    const ACCS=["#012832","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#2f855a","#1d4ed8","#4b1d6b","#0f172a","#5c3b1e"];
+    const ACCS=["#000000","#111111","#012832","#0f172a","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#2f855a","#1d4ed8","#4b1d6b","#5c3b1e"];
     ACCS.forEach(c=>{const b=el("button","pzsw"+(pzDraft.ac===c?" on":""));b.type="button";b.style.background=c;b.title=c;
       b.onclick=()=>{pzDraft.ac=c;drawPz()};acc.appendChild(b)});
     const off=el("button","pzsw"+(pzDraft.ac?"":" on"));off.type="button";off.style.background="#fff";off.title="افتراضي";
