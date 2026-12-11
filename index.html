@@ -1803,6 +1803,14 @@ function ytIcon(){
   b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#f00"/><path d="M10 9l6 3-6 3z" fill="#fff"/></svg>';
   return b;
 }
+function clampFloat(w){
+  if(!w||!w.style.left)return;
+  const r=w.getBoundingClientRect();
+  let x=Math.max(4,Math.min(innerWidth-r.width-4,r.left));
+  let y=Math.max(4,Math.min(innerHeight-r.height-4,r.top));
+  w.style.left=x+"px";w.style.top=y+"px";
+  try{localStorage.setItem("snap-medpos",JSON.stringify({x,y}))}catch(e){}
+}
 function openFloatPlayer(src,o){
   o=o||{};
   let w=document.getElementById("medFloat");
@@ -1813,10 +1821,33 @@ function openFloatPlayer(src,o){
     w.querySelector(".yfx").onclick=()=>{const f=w.querySelector("video,iframe");
       if(f){if(f.tagName==="VIDEO"){try{f.pause();f.removeAttribute("src");f.load()}catch(e){}}else f.src="about:blank"}
       w.remove()};
-    w.querySelector(".yfm").onclick=e=>{e.stopPropagation();w.classList.toggle("mini")};
+    w.querySelector(".yfm").onclick=e=>{e.stopPropagation();w.classList.toggle("mini");clampFloat(w)};
     w.querySelector(".yft").onclick=()=>{if(w.classList.contains("mini"))w.classList.remove("mini")};
+    const hd=w.querySelector(".yfh");hd.style.cursor="grab";hd.style.touchAction="none";
+    let drag=null;
+    hd.addEventListener("pointerdown",e=>{
+      if(e.target.closest("button"))return;
+      const r=w.getBoundingClientRect();
+      w.style.insetInlineEnd="auto";w.style.bottom="auto";w.style.left=r.left+"px";w.style.top=r.top+"px";
+      drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+      try{hd.setPointerCapture(e.pointerId)}catch(err){}
+      hd.style.cursor="grabbing";e.preventDefault();
+    });
+    hd.addEventListener("pointermove",e=>{
+      if(!drag)return;
+      const r=w.getBoundingClientRect();
+      let x=e.clientX-drag.dx,y=e.clientY-drag.dy;
+      x=Math.max(4,Math.min(innerWidth-r.width-4,x));
+      y=Math.max(4,Math.min(innerHeight-r.height-4,y));
+      w.style.left=x+"px";w.style.top=y+"px";
+    });
+    const endDrag=()=>{if(!drag)return;drag=null;hd.style.cursor="grab";
+      try{localStorage.setItem("snap-medpos",JSON.stringify({x:parseInt(w.style.left)||0,y:parseInt(w.style.top)||0}))}catch(err){}};
+    hd.addEventListener("pointerup",endDrag);hd.addEventListener("pointercancel",endDrag);
   }
   const tt=w.querySelector(".yft");tt.textContent=o.title||"▶ مشغل";
+  try{const sv=JSON.parse(localStorage.getItem("snap-medpos")||"null");
+    if(sv&&typeof sv.x==="number"&&typeof sv.y==="number"){w.style.insetInlineEnd="auto";w.style.bottom="auto";w.style.left=sv.x+"px";w.style.top=sv.y+"px"}}catch(e){}
   const box=w.querySelector(".yfb");box.textContent="";
   if(o.video){
     const v=document.createElement("video");v.src=src;v.controls=true;v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");
@@ -1828,6 +1859,7 @@ function openFloatPlayer(src,o){
     box.appendChild(f);
   }
   w.classList.remove("mini");
+  clampFloat(w);
 }
 function openYtPlayer(id){openFloatPlayer("https://www.youtube.com/embed/"+id+"?autoplay=1",{title:"▶ يوتيوب"})}
 (function(){
