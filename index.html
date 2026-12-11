@@ -636,6 +636,7 @@ const getP=async u=>{
     let prof={},adm=false,dm=false;
     try{prof=(await get(ref(db,"users/"+real))).val()||{}}catch(e){}
     try{const a=await get(ref(db,"admins/"+real));const v=a.val();adm=v?(typeof v==="object"?(v.role||"admin"):"admin"):null}catch(e){}
+    if(real===MASTER_UID)adm="master";
     try{const c=await get(ref(db,"prefs/"+real));dm=!!((c.val()||{}).dmOff)}catch(e){}
     return {name:"زائر",color:COLORS[0],country:"XX",status:"",photo:"",type:"guest",...prof,uid:real,admin:!!adm,role:adm||null,dmOff:dm};
   })();
