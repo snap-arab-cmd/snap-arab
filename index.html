@@ -1683,7 +1683,7 @@ document.querySelectorAll("#tabbar button").forEach(b=>{
     if(v==="rooms")$("rc").classList.add("open");
     if(v==="online")$("uco").classList.add("open");
     if(v==="friends"){renderFriends();$("frn").classList.add("open")}
-    if(v==="options"){document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x.dataset.view==="rooms"));$("optMenu").classList.add("on")}
+    if(v==="options"){$("optMenu").classList.add("on")}
     if(v==="settings"){document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x.dataset.view==="rooms"));openEdit(false)}
     if(v==="radio"){openRadioScreen()}
   };
@@ -1692,7 +1692,7 @@ $("frClose").onclick=()=>$("frn").classList.remove("open");
 const radioCloseEl=$("radioClose"); if(radioCloseEl)radioCloseEl.onclick=()=>closeRadioScreen();
 const rcCloseEl=$("rcClose"); if(rcCloseEl)rcCloseEl.onclick=()=>$("rc").classList.remove("open");
 $("optBtn").onclick=e=>{e.stopPropagation();$("optMenu").classList.toggle("on")};
-document.addEventListener("click",e=>{if(!$("optMenu").contains(e.target)&&e.target.id!=="optBtn")$("optMenu").classList.remove("on")});
+document.addEventListener("click",e=>{const t=e.target;const inBar=t&&t.closest&&t.closest("#tabbar");if(inBar)return;if(!$("optMenu").contains(t)&&t.id!=="optBtn")$("optMenu").classList.remove("on")});
 document.addEventListener("click",e=>{const vm=$("vm");if(vm.classList.contains("on")&&e.target===vm){stopTune()}},true);
 /* أي إغلاق لكارت الحساب بيوقف النغمة: زرار الإغلاق، الخلفية، Esc، أو أي تغيير في الكلاس */
 (function(){const vm=$("vm");if(!vm)return;
