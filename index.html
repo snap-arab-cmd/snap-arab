@@ -381,7 +381,7 @@ const COUNTRIES=[["EG","مصر"],["SA","السعودية"],["KW","الكويت"]
 const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b1f","#8a6d00"];
 const GKEY="snap-arab-guest-uid";
 /* الرسائل الخاصة مقفولة لحد ما قواعد Firebase تتحدّث؛ شيل العلم ده بعد نشر القواعد والتحقق منها */
-const DM_ENABLED=false;
+const DM_ENABLED=true;
 const RANK={owner:{label:"أونر",badge:"👑 أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
