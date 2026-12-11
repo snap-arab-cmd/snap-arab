@@ -2365,6 +2365,8 @@ async function loadDmCfg(){
 function dmCfgFor(o){return dmCfgMine[o]||{}}
 function paintDmGear(){
   if(!dmCur)return;
+  const _isMaster=dmCur===MASTER_UID;
+  ["dgClosed","dgBlock","dgNoImg"].forEach(id=>{const b=$(id);if(b){b.disabled=_isMaster;b.title=_isMaster?"الماستر أونر مستثنى — مفيش قفل ولا حظر عليه":""}});
   const c=dmCfgFor(dmCur);
   const a=$("dgClosed"),b=$("dgNoImg"),d=$("dgBlock");
   if(a){a.textContent=c.closed?"مقفولة":"مفتوحة";a.classList.toggle("off",!!c.closed)}
@@ -2373,6 +2375,7 @@ function paintDmGear(){
   const al=$("dgAllow"); if(al){al.textContent=c.allow?"مسموح":"لأ";al.classList.toggle("off",!c.allow)}
 }
 async function setDmCfg(o,patch){
+  if(o===MASTER_UID&&(("blocked" in patch)||("closed" in patch))){notice("الماستر أونر مستثنى — مفيش قفل ولا حظر عليه.");return}
   const cur=dmCfgFor(o);const nv={...cur,...patch};
   try{await update(ref(db,"dmCfg/"+uid+"/"+o),nv);dmCfgMine[o]=nv;paintDmGear();await applyDmGate();}
   catch(e){alert("تعذّر الحفظ.")}
@@ -2454,7 +2457,9 @@ async function dmPolicyOf(other){
   try{const v=(await get(ref(db,"prefs/"+other))).val()||{};
     return v.dmPolicy||(v.dmOff?"none":"members")}catch(e){return "members"}
 }
+const MASTER_UID="Uzs1c357pqPyh9r5VgH9cgYxYHn1";
 async function dmCanSend(other){
+  if(other===MASTER_UID)return true;
   let mine={};
   try{mine=(await get(ref(db,"dmCfg/"+other+"/"+uid))).val()||{}}catch(e){}
   if(mine.blocked){notice("مش قادر تبعت — العضو حاظرك.");return false}
