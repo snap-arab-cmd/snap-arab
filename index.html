@@ -115,7 +115,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .bd.a{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
 .bd.m{background:#e6f6fb;color:var(--accent-ink);border-color:#c9e9f3}
 .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--text)}
-.del{display:none;color:var(--red);padding:2px 7px;font-size:12px}body.adm .del{display:block}
+.del{display:none;color:var(--red);padding:2px 7px;font-size:12px}
+.m.sel .del{display:inline-flex;align-items:center}
+.m.sel{background:#fdecea}
 .sys{text-align:center;color:var(--muted);font-size:12px;padding:6px}
 .sys.warn{background:#fff6e5;border:1px solid #f0d9a8;color:#6b4a00;border-radius:8px;padding:9px 11px;margin:6px 0;text-align:start;line-height:1.7}
 .sys.warn a{color:var(--accent-ink);font-weight:700}
@@ -247,6 +249,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rprow .rpacts button{border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:var(--field);color:var(--navy)}
 .rprow .rpacts .d{background:#b42318;color:#fff}
 /* الإشعارات وطلبات الصداقة: نافذة صغيرة فوق مش غطاء على الغرفة */
+#rp{display:none;position:fixed;inset-inline:8px;bottom:70px;margin-inline:auto;max-width:420px;max-height:min(58vh,420px);z-index:21;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 34px rgba(1,40,50,.24);overflow:hidden;flex-direction:column}
+#rp.on{display:flex}
+@media(min-width:901px){#rp{inset-inline:auto 14px;bottom:14px;margin-inline:0}}
 #nf,#rq{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);inset-inline:8px;margin-inline:auto;max-width:380px;height:auto;max-height:min(58vh,430px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 34px rgba(1,40,50,.24);overflow:hidden;flex-direction:column}
 #nf.on,#rq.on{display:flex}
 #nf .ch,#rq .ch{padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
@@ -1280,6 +1285,11 @@ function addMsg(key,m){
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
   d.append(ab,body);
+  let _lp=null;
+  const toggleSel=()=>{document.querySelectorAll("#msgs .m.sel").forEach(x=>{if(x!==d)x.classList.remove("sel")});d.classList.toggle("sel")};
+  d.addEventListener("contextmenu",ev=>{ev.preventDefault();toggleSel()});
+  d.addEventListener("touchstart",()=>{_lp=setTimeout(toggleSel,520)},{passive:true});
+  ["touchend","touchmove","touchcancel"].forEach(ev=>d.addEventListener(ev,()=>{if(_lp){clearTimeout(_lp);_lp=null}},{passive:true}));
   const myTier=tierOfUser(me);
   if(canMe("mod")||canRoomMod(room)||(myTier==="premium"&&m.uid===uid&&room==="الصالة العامة"))d.append(del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
