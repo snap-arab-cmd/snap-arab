@@ -95,7 +95,11 @@ aside{background:var(--surface);display:flex;flex-direction:column;min-height:0}
 .urow .dmico{color:var(--accent-ink);font-size:13px;padding:2px 4px;border-radius:4px;flex:none}
 .urow .dmico:hover{background:#e6f6fb}
 main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--surface)}
-.top{display:flex;align-items:center;gap:9px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.top{display:flex;align-items:center;gap:9px;padding:11px 16px;border-bottom:1px solid var(--line);background:var(--bar,var(--surface));color:var(--bar-ink,inherit)}
+.top h1{color:var(--bar-ink,var(--navy))}
+.top .icobtn{color:var(--bar-ink,var(--navy))}
+#tabbar{--tabink:var(--bar-ink,var(--muted))}
+#sendBtn{background:var(--bar,var(--green))}
 .top h1{flex:1;font-size:15px;font-weight:700;color:var(--navy);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{background:var(--field);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--text);position:relative}
 .chip:hover{background:#e9eef1}
@@ -288,10 +292,10 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   .nrow button{padding:5px 9px;font-size:12px;border-radius:8px}
   .ok{background:var(--green);color:#fff}
   .no{background:#fff;color:#b42318;border:1px solid #f3c4bf}
-  #tabbar{display:flex;position:fixed;inset-inline:0;bottom:0;height:40px;align-items:center;background:var(--surface);border-top:1px solid var(--line);z-index:16;
+  #tabbar{display:flex;position:fixed;inset-inline:0;bottom:0;height:40px;align-items:center;background:var(--bar,var(--surface));border-top:1px solid var(--line);z-index:16;
     padding-bottom:env(safe-area-inset-bottom)}
-  #tabbar button{flex:1;padding:9px 4px;font-size:12px;color:var(--muted)}
-  #tabbar button.on{color:var(--navy);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+  #tabbar button{flex:1;padding:9px 4px;font-size:12px;color:var(--bar-ink,var(--muted));opacity:.85}
+  #tabbar button.on{color:var(--bar-ink,var(--navy));font-weight:700;opacity:1;box-shadow:inset 0 3px 0 var(--bar-ink,var(--accent))}
   #setBtn{display:none}
   body.adm .top .adm-only{display:none}
   .top{gap:2px;padding:8px 10px}
@@ -447,6 +451,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <select class="fld" id="pmCountry" aria-label="البلد"></select>
   <input class="fld" id="pmStatus" maxlength="60" placeholder="حالتك (اختياري)" aria-label="الحالة">
   <div class="sws" id="pmSw" role="radiogroup" aria-label="لون الاسم"></div>
+  <div id="pmThemeWrap" hidden><div class="pzlab" style="text-align:start">لون الموقع (الشريط العلوي والسفلي وزرار الإرسال)</div><div class="pzrow" id="pmTheme"></div></div>
   <label class="age"><input type="checkbox" id="pmDmOff"><span>إيقاف الرسائل الخاصة (محدش يقدر يبعتلك خاص).</span></label>
   <button class="btn" id="pmSave">حفظ</button><button class="btn alt" id="pmPz" type="button" style="margin-bottom:10px">تخصيص حسابي (ألوان، إطار، خلفية، أغنية)</button>
   <button class="btn alt" id="pmCancel">إلغاء</button>
@@ -646,6 +651,23 @@ import {getDatabase,ref,push,set,get,remove,onValue,onChildAdded,onChildRemoved,
 
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+
+/* ===== ألوان الشريط (باليت جاهز) ===== */
+const THEMES=[
+ {id:"green",name:"أخضر",c:"#0b3b2e"},{id:"teal",name:"تركواز",c:"#0b4f5c"},
+ {id:"navy",name:"كحلي",c:"#0b1b2b"},{id:"blue",name:"أزرق",c:"#123a6b"},
+ {id:"purple",name:"موف",c:"#3b1e5c"},{id:"maroon",name:"نبيتي",c:"#5c1024"},
+ {id:"olive",name:"زيتي",c:"#3d4a12"},{id:"gold",name:"دهبي",c:"#6d520f"},
+ {id:"rose",name:"وردي",c:"#6b1f45"},{id:"black",name:"أسود",c:"#111418"}
+];
+let appTheme="",roomTheme="";
+const themeById=k=>THEMES.find(t=>t.id===k)||null;
+function applyTheme(){
+  const t=themeById(roomTheme)||themeById(appTheme);
+  const r=document.documentElement;
+  if(t){r.style.setProperty("--bar",t.c);r.style.setProperty("--bar-ink","#ffffff")}
+  else{r.style.removeProperty("--bar");r.style.removeProperty("--bar-ink")}
+}
 const flag=c=>{const k=String(c||"").toUpperCase();return /^[A-Z]{2}$/.test(k)&&k!=="XX"?String.fromCodePoint(...[...k].map(x=>127397+x.charCodeAt(0))):"🌍"};
 const cname=c=>(COUNTRIES.find(x=>x[0]===c)||[0,"غير محدد"])[1];
 const okPhoto=s=>/^(data:image\/|https:\/\/lh3\.googleusercontent\.com\/)/.test(s||"");
@@ -778,6 +800,15 @@ function openEdit(first){
   $("pmErr").textContent="";
   $("pmCancel").style.display=first?"none":"block";
   $("pmDmOff").checked=draft.dmOff;
+  const isMaster=tierOfUser(me)==="master";
+  $("pmThemeWrap").hidden=!isMaster;
+  if(isMaster){
+    const tw=$("pmTheme");tw.textContent="";
+    const d0=el("button","pzsw"+(appTheme?"":" on"));d0.type="button";d0.style.background="#fff";d0.title="الافتراضي";
+    d0.onclick=async()=>{try{await remove(ref(db,"appCfg/theme"));notice("تم")}catch(e){notice("تعذّر.")}};tw.appendChild(d0);
+    THEMES.forEach(t=>{const b=el("button","pzsw"+(appTheme===t.id?" on":""));b.type="button";b.style.background=t.c;b.title=t.name;
+      b.onclick=async()=>{try{await set(ref(db,"appCfg/theme"),t.id);notice("تم")}catch(e){notice("تعذّر.")}};tw.appendChild(b)});
+  }
   const guest=draft.type==="guest";
   $("pmUpgrade").hidden=!(guest&&!first);
   $("pmHint").textContent=first?"كمّل بياناتك عشان تدخل الدردشة.":(guest
@@ -965,11 +996,14 @@ function renderUsers(){
   $("uc").textContent=us.length;$("uh").textContent="المتصلون ("+us.length+")";
 }
 async function enterRoom(id){
+  if(!window.__appThemeSub){window.__appThemeSub=1;try{onValue(ref(db,"appCfg/theme"),sn=>{appTheme=sn.val()||"";applyTheme()})}catch(e){}}
   if(room){try{const o=ref(db,`presence/${room}/${uid}`);await onDisconnect(o).cancel();await remove(o)}catch(e){}}
   unsubs.forEach(f=>f());unsubs=[];room=id;try{localStorage.setItem("snap-last-room",id)}catch(e){}$("rt").textContent=rname(id);applyRoomLook();$("msgs").textContent="";lastMsgUid=null;lastMsgTs=0;jumpCount=0;$("jumpBtn").hidden=true;
   const s=el("div","sys","دخلت غرفة «"+rname(id)+"»");$("msgs").appendChild(s);renderRooms();renderUsers();
   const mine=ref(db,`presence/${id}/${uid}`);await set(mine,{name:me.name||"زائر",color:me.color||COLORS[0],country:me.country||"XX"}).catch(e=>console.warn("presence",e));onDisconnect(mine).remove();
   const q=query(ref(db,`rooms/${id}/messages`),limitToLast(100));
+  roomTheme="";
+  unsubs.push(onValue(ref(db,"roomCfg/"+id+"/theme"),sn=>{roomTheme=sn.val()||"";applyTheme()}));
   unsubs.push(onChildAdded(q,sn=>{if(room===id)addMsg(sn.key,sn.val())}));
   unsubs.push(onChildRemoved(q,sn=>{const e=document.querySelector(`[data-k="${sn.key}"]`);if(e)e.remove()}));
   $("uco").classList.remove("open");$("rc").classList.remove("open");
@@ -1643,6 +1677,14 @@ function renderRoomSet(){
   COLS.forEach(cc=>{const b=el("button","pzsw"+(c.icon===cc||(!c.icon&&!cc)?" on":""));b.type="button";b.style.background=cc||"#fff";b.title=cc||"افتراضي";
     b.onclick=async()=>{try{await set(ref(db,"roomCfg/"+room+"/icon"),cc);notice("تم")}catch(e){notice("تعذّر.")}};row.appendChild(b)});
   box.appendChild(row);
+  add("لون الشريط في الغرفة (يغلب لون الموقع)");
+  const trow=el("div","pzrow");
+  const dflt=el("button","pzsw"+(c.theme?"":" on"));dflt.type="button";dflt.style.background="#fff";dflt.title="زي لون الموقع";
+  dflt.onclick=async()=>{try{await remove(ref(db,"roomCfg/"+room+"/theme"));notice("تم")}catch(e){notice("تعذّر.")}};
+  trow.appendChild(dflt);
+  THEMES.forEach(t=>{const b=el("button","pzsw"+(c.theme===t.id?" on":""));b.type="button";b.style.background=t.c;b.title=t.name;
+    b.onclick=async()=>{try{await set(ref(db,"roomCfg/"+room+"/theme"),t.id);notice("تم")}catch(e){notice("تعذّر.")}};trow.appendChild(b)});
+  box.appendChild(trow);
   add("صورة خلفية الغرفة");
   const brow=el("div","pzrow");
   const up=el("button","btn alt","ارفع صورة");up.type="button";
