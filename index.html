@@ -223,6 +223,11 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rgrid .go.leave{background:#b42318}
 .rgrid .go .ic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#63c132;color:#fff}
 .rgrid .go.leave .ic{background:#fff;color:#b42318}
+.rprow{background:#fff;border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 1px 3px rgba(1,40,50,.08);font-size:13px;line-height:1.6}
+.rprow b{color:var(--navy)}
+.rprow .rpacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.rprow .rpacts button{border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:var(--field);color:var(--navy)}
+.rprow .rpacts .d{background:#b42318;color:#fff}
 .lk{opacity:.55;cursor:not-allowed}
 .prog{height:6px;background:var(--field);border-radius:999px;overflow:hidden;margin:6px 0 2px}
 .progfill{height:100%;background:var(--green)}
@@ -422,6 +427,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
       <h1 id="rt"></h1>
       <button class="chip adm-only" id="clr">مسح الغرفة</button>
       <div class="topacts">
+        <button class="icobtn" id="repBtn" aria-label="البلاغات" title="البلاغات" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4h11l-1.5 3L15 10H4"/><path d="M4 21h4"/></svg><span class="nbadge" id="repBadge">0</span></button>
         <button class="icobtn promo" id="subBtn" aria-label="الكبار" title="الكبار — أعلى النقاط"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-9-5 4-3-6-3 6-5-4z"/></svg><span class="nbadge" id="subBadge">0</span></button>
         <button class="icobtn promo" id="adultsBtn" aria-label="أعلى النقاط" title="أعلى النقاط"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 7 6-7 12-7-12z"/></svg><span class="nbadge" id="adultsBadge">0</span></button>
         <button class="icobtn" id="optBtn" aria-label="قائمة الخيارات" title="قائمة الخيارات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
@@ -461,6 +467,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 </div>
 <aside id="lead"><div class="ch"><h2>الكبار — أعلى النقاط</h2><button class="chip" id="ldClose">إغلاق</button></div>
   <div class="list" id="ldList"></div></aside>
+<aside id="rp"><div class="ch"><h2>البلاغات</h2><button class="chip" id="rpClose">إغلاق</button></div><div class="list" id="rpList"></div></aside>
 <aside id="rq"><div class="ch"><h2>طلبات الصداقة</h2><button class="chip" id="rqClose">إغلاق</button></div><div class="list" id="rqList"></div></aside>
 <aside id="nf"><div class="ch"><h2>الإشعارات</h2><button class="chip" id="nfClose">إغلاق</button></div><div class="list" id="nfList"></div></aside>
 <aside id="frn"><div class="ch"><h2>الأصدقاء</h2><button class="chip" id="frClose">إغلاق</button></div><div class="list" id="frList"></div></aside>
@@ -839,7 +846,7 @@ async function openView(u){
   const mkIco=(label,txt,fn)=>{const b=el("button","pvico",txt);b.type="button";b.setAttribute("aria-label",label);b.onclick=fn;return b};
   icons.append(mkIco("إغلاق","✕",()=>$("vm").classList.remove("on")));
   icons.append(mkIco("خيارات","☰",()=>{if(u===uid){$("vm").classList.remove("on");openEdit(false)}else{alert("خيارات العضو")}}));
-  icons.append(mkIco("إبلاغ","⚑",()=>{if(confirm("تبلّغ عن "+p.name+"؟"))notifyUser("Uzs1c357pqPyh9r5VgH9cgYxYHn1","report","بلاغ عن "+(p.name||"عضو")+" من "+(me.name||"عضو"))}));
+  icons.append(mkIco("إبلاغ","⚑",()=>sendReport(p)));
   icons.append(mkIco("محادثة","✉",()=>{if(DM_ENABLED&&u!==uid){$("vm").classList.remove("on");openDM(u)}}));
   hd.appendChild(icons);
 
@@ -977,6 +984,42 @@ function closePanels(){$("rc").classList.remove("open");$("uco").classList.remov
 async function notifyUser(to,type,text){
   if(!to||to===uid)return;
   try{await push(ref(db,"notifs/"+to),{type:type,text:String(text).slice(0,120),from:uid,ts:Date.now(),read:false})}catch(e){console.warn("notif",e)}
+}
+async function sendReport(p){
+  if(!p||p.uid===uid){alert("مش ينفع تبلّغ عن نفسك.");return}
+  const reason=prompt("اكتب سبب البلاغ عن "+p.name+" (مثال: سب، إعلانات، تحرش)");
+  if(reason===null)return;
+  const why=String(reason).trim().slice(0,200)||"بدون تفاصيل";
+  try{
+    await push(ref(db,"reports"),{by:uid,byName:(me.name||"عضو").slice(0,40),on:p.uid,onName:(p.name||"عضو").slice(0,40),
+      room:room||"",reason:why,ts:Date.now(),status:"new"});
+    alert("اتبعت البلاغ للإدارة. شكرًا.");
+  }catch(e){console.error(e);alert("تعذّر إرسال البلاغ.")}
+}
+function renderReports(){
+  const box=$("rpList");box.textContent="";
+  const list=Object.entries(RP||{});
+  if(!list.length){const d=el("div","dmempty");d.appendChild(el("div",null,"مفيش بلاغات."));box.appendChild(d);return}
+  list.sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).forEach(([id,r])=>{
+    const row=el("div","rprow");
+    row.append(el("div",null,"من: "),el("b",null,r.byName||r.by||"?"),el("br"));
+    row.append(el("div",null,"على: "),el("b",null,r.onName||r.on||"?"),el("br"));
+    if(r.room)row.append(el("div",null,"الغرفة: "),el("b",null,rname(r.room)),el("br"));
+    row.append(el("div",null,"السبب: "),el("b",null,r.reason||"—"),el("br"));
+    row.append(el("div",null,"الوقت: "),el("b",null,new Date(r.ts||Date.now()).toLocaleString("ar-EG")),el("br"));
+    if(r.status&&r.status!=="new")row.append(el("div",null,"الحالة: "),el("b",null,r.status==="done"?"تم التعامل":"محظور"));
+    const acts=el("div","rpacts");
+    const done=el("button",null,"تم التعامل");done.type="button";
+    done.onclick=async()=>{await update(ref(db,"reports/"+id),{status:"done"}).catch(()=>{})};
+    const ban=el("button","d","حظر العضو");ban.type="button";
+    ban.onclick=async()=>{if(!confirm("تحظر "+r.onName+"؟"))return;
+      try{await set(ref(db,"bans/"+r.on),{type:"ban",until:Date.now()+365*24*3600*1000,by:uid,name:r.onName||""});
+        await update(ref(db,"reports/"+id),{status:"banned"});}catch(e){alert("تعذّر الحظر.")}};
+    const kick=el("button",null,"طرد من الغرفة");kick.type="button";
+    kick.onclick=async()=>{try{await set(ref(db,"bans/"+r.on),{type:"kick",until:Date.now()+5*60000,by:uid,name:r.onName||""});await update(ref(db,"reports/"+id),{status:"done"})}catch(e){alert("تعذّر الطرد.")}};
+    acts.append(done,kick,ban);row.appendChild(acts);
+    box.appendChild(row);
+  });
 }
 function isFriend(u){return !!(FR[u])}
 function reqOut(u){return !!(REQ[u])}
@@ -1170,7 +1213,7 @@ async function bonusOnce(kind,amount){
 
 /* ---------- النقاط ولوحة الكبار ---------- */
 let pointsMap={},giftMap={};
-let REQ={},FR={},NF={},lastMyRank=0;
+let REQ={},FR={},NF={},RP={},lastMyRank=0;
 function tsAgo(ts){if(!ts)return "";const d=Math.floor((Date.now()-ts)/1000);if(d<60)return "دلوقتي";if(d<3600)return Math.floor(d/60)+" دقيقة";if(d<86400)return Math.floor(d/3600)+" ساعة";return Math.floor(d/86400)+" يوم"}
 function giftsIn(u){const g=giftMap[u]||{};return Object.values(g).reduce((a,x)=>a+(typeof x?.amount==="number"?x.amount:0),0)}
 function watchPoints(){
@@ -1179,6 +1222,8 @@ function watchPoints(){
   onValue(ref(db,"requests/"+uid),s=>{REQ=s.val()||{};renderReq();updateBadges();if($("rq").classList.contains("on"))renderReq()},e=>console.warn("req",e));
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
   onValue(ref(db,"notifs/"+uid),s=>{NF=s.val()||{};renderNotifs();updateBadges()},e=>console.warn("nf",e));
+  if(rankOf(me)){const rb=$("repBtn");if(rb)rb.hidden=false;
+    onValue(ref(db,"reports"),s=>{RP=s.val()||{};renderReports();updateBadges()},e=>console.warn("reports",e));}
 }
 function pointsOf(u){const v=pointsMap[u];return (typeof v==="number"?v:0)+giftsIn(u)}
 function topTen(){
@@ -1207,6 +1252,8 @@ function updateBadges(){
   const ab=$("adultsBtn").querySelector(".nbadge");if(ab)ab.hidden=true;
   const rc=Object.keys(REQ||{}).length; const rb=$("reqBadge");
   if(rb){if(rc>0){rb.textContent=String(rc);rb.hidden=false}else rb.hidden=true}
+  const rpc=Object.values(RP||{}).filter(x=>x&&x.status==="new").length; const rpb=$("repBadge");
+  if(rpb){if(rpc>0){rpb.textContent=String(rpc);rpb.hidden=false}else rpb.hidden=true}
   const nc=Object.values(NF||{}).filter(x=>!x.read).length; const nb=$("notifBadge");
   if(nb){if(nc>0){nb.textContent=nc>99?"99+":String(nc);nb.hidden=false}else nb.hidden=true}
 }
@@ -1224,6 +1271,8 @@ $("jumpBtn").onclick=()=>{const b=$("msgs");b.scrollTop=b.scrollHeight;jumpCount
 $("notifBtn").onclick=()=>{closePanels();renderNotifs();$("nf").classList.add("on")};
 $("reqBtn").onclick=()=>{closePanels();renderReq();$("rq").classList.add("on")};
 $("nfClose").onclick=()=>$("nf").classList.remove("on");
+$("rpClose").onclick=()=>$("rp").classList.remove("on");
+const repBtnEl=$("repBtn"); if(repBtnEl)repBtnEl.onclick=()=>{closePanels();renderReports();$("rp").classList.add("on")};
 $("rqClose").onclick=()=>$("rq").classList.remove("on");
 
 $("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
