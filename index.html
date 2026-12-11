@@ -854,8 +854,8 @@ async function openView(u){
   const hd=el("div","pvh"+(isAdm?" pvadm":""));
   const accCol=pzOf(u).ac||readable(p.color)||"#046b87";
   hd.style.background="linear-gradient(160deg,"+accCol+" 0%,#012832 130%)";
-  if(pzv.bg){const tint=pzOf(u).ac||"#012832";
-    hd.style.backgroundImage="linear-gradient(160deg,"+tint+"cc,"+tint+"f2),url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
+  if(pzv.bg){hd.style.backgroundImage="url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
+  hd.style.border="3px solid "+accCol;hd.style.borderRadius="18px";
   const icons=el("div","pvicons");
   const mkIco=(label,txt,fn)=>{const b=el("button","pvico",txt);b.type="button";b.setAttribute("aria-label",label);b.onclick=fn;return b};
   icons.append(mkIco("إغلاق","✕",()=>$("vm").classList.remove("on")));
@@ -870,11 +870,12 @@ async function openView(u){
 
   const tick=el("div","pvtick","✔");
   const rl=el("div","pvrank");
-  if(isAdm){rl.append(el("span","pvbadge",rankOf(p).label+" ⭐"),tick)}
+  if(isAdm){const bd2=el("span","pvbadge",rankOf(p).label+" ⭐");bd2.style.boxShadow="0 0 0 2px "+accCol;rl.append(bd2,tick)}
   else{rl.append(tick,el("span",null,"عضو "+tier+" مرتبة "+rk.n))}
   hd.appendChild(rl);
   const nm=el("div","pvname",flag(p.country)+" "+p.name);applyName(nm,u,"#fff");
-  if(!pzOf(u).nc&&pzOf(u).ac){nm.style.color="#fff"}
+  nm.style.textShadow="0 2px 10px "+accCol+"cc";
+  if(!pzOf(u).nc){nm.style.color=pzv.bg?"#fff":accCol}
   hd.appendChild(nm);
   const sub=el("div","pvsub",(isAdm?("عضو "+tier+" مرتبة "+rk.n+" · "):"")+(roomNow?("غرفة ‖ "+roomNow.name):"")+(online?" · متصل دلوقتي":" · غير متصل"));
   hd.appendChild(sub);
