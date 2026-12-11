@@ -148,16 +148,16 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .m{display:flex;align-items:flex-start;gap:7px;padding:2px 6px;border-radius:8px}
 .m:hover{background:var(--soft)}
 .m.mine{background:#eef8fb}
-.m .av{width:26px;height:26px;font-size:11px;margin-top:1px}
+.m .av{width:30px;height:30px;font-size:12px;margin-top:0}
 .m .mflag{flex:none;font-size:11px;opacity:.85;margin-top:1px;order:3}
-.m .nm{order:1;white-space:nowrap}
+.m .nm{order:1;white-space:nowrap;overflow:visible;max-width:100%}
 .m .tx{order:3;flex:0 0 100%;min-width:0;font-size:13.5px;line-height:1.35;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 .m .mtime{order:4;margin-inline-start:auto}
 .m .mbody{display:flex;align-items:baseline;gap:5px;row-gap:0;flex:1;min-width:0;flex-wrap:wrap}
 .m .mtime{order:2;font-size:10px;color:var(--muted);flex:none;margin:0 2px}
 .m .del{order:5}
 .m.cont{padding-top:0}
-.m.cont .av{visibility:hidden;height:0;margin:0}
+.m.cont .av{visibility:visible;height:auto}
 .m .bd{font-size:10px;order:0}
 #send{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface)}
 .toolbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;color:var(--navy);flex:none}
