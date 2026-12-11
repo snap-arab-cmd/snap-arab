@@ -138,9 +138,11 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   font-size:9px;line-height:1;padding:2px 4px;font-weight:700;min-width:14px;text-align:center}
 .nbadge[hidden]{display:none}
 .msgwrap{position:relative;flex:1;display:flex;min-height:0}
-#msgs{flex:1;overflow-y:auto;padding:8px 12px;overscroll-behavior:contain;background:var(--surface)}
+#msgs{flex:1;overflow-y:auto;padding:8px 12px;overscroll-behavior:contain;background:var(--surface);position:relative}
+#msgs:empty::after{content:"لسه مفيش رسايل هنا — ابدأ الكلام";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:20px}
 #jumpBtn{position:absolute;inset-inline-start:14px;bottom:12px;background:var(--surface);border:1px solid var(--line);
   border-radius:999px;box-shadow:0 2px 10px rgba(1,40,50,.16);display:flex;align-items:center;gap:6px;padding:5px 10px;font-size:12px;color:var(--navy);z-index:5}
+#jumpBtn[hidden]{display:none}
 #jumpBtn .chv{font-size:14px;line-height:1}
 #jumpBtn span:first-child{background:var(--navy);color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700}
 .m{display:flex;align-items:flex-start;gap:8px;padding:5px 6px;border-radius:8px}
@@ -335,6 +337,10 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   .rtool{min-width:38px;min-height:38px}
   #emojiBtn{min-width:38px;min-height:38px}
   #jumpBtn{min-height:36px}
+  #adultsBtn{display:none}
+  .top{gap:0;padding:8px 8px}
+  .icobtn{min-width:34px;min-height:38px}
+  .top h1{font-size:13.5px;min-width:44px}
   #outBtn{min-height:36px;padding:6px 8px}
   .chip{min-height:34px}
   #rc{width:100vw}
@@ -640,7 +646,7 @@ import {getDatabase,ref,push,set,get,remove,onValue,onChildAdded,onChildRemoved,
 
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const flag=c=>!c||c==="XX"?"🌍":String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)));
+const flag=c=>{const k=String(c||"").toUpperCase();return /^[A-Z]{2}$/.test(k)&&k!=="XX"?String.fromCodePoint(...[...k].map(x=>127397+x.charCodeAt(0))):"🌍"};
 const cname=c=>(COUNTRIES.find(x=>x[0]===c)||[0,"غير محدد"])[1];
 const okPhoto=s=>/^(data:image\/|https:\/\/lh3\.googleusercontent\.com\/)/.test(s||"");
 const hhmm=t=>new Date(t).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
