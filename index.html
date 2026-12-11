@@ -496,6 +496,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <button class="btn alt" id="pmCancel">إلغاء</button>
   <button class="btn alt" id="pmUpgrade" hidden>اربط بحساب جوجل واحفظ رسائلك</button>
   <button class="btn alt" id="pmOut" style="color:#b3261e">تسجيل الخروج</button>
+  <button class="btn alt" id="pmDel" style="color:#b3261e">حذف حسابي نهائي</button>
   <div class="err" id="pmErr" role="alert"></div>
   <p class="lnk" id="pmHint" style="margin-top:8px;line-height:1.7"></p>
 </div></section>
@@ -896,6 +897,7 @@ $("pmSave").onclick=async()=>{
     try{await update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}
     addEventListener("pagehide",()=>{try{update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}});$("pm").classList.remove("on");
     if(!started)startApp();else{drawMe();if(room)set(ref(db,`presence/${room}/${uid}`),{name:me.name,color:me.color,country:me.country})}
+    cancelDeleteIfAny(uid).catch(()=>{});setTimeout(()=>sweepDeletions().catch(()=>{}),2500);
   }catch(e){console.error(e);$("pmErr").textContent="تعذّر الحفظ. حاول مرة ثانية."}};
 $("pmUpgrade").onclick=async()=>{
   if(!confirm("هنفتح تسجيل دخول جوجل. رسائلك ومحادثاتك الحالية هتتنقل للحساب الجديد، وهتستخدمه من أي جهاز."))return;
@@ -904,12 +906,86 @@ $("pmUpgrade").onclick=async()=>{
   catch(e){ upgrading=false;localStorage.setItem(GKEY,uid);$("pmErr").textContent="تعذّر ربط الحساب. جرّب تاني."; }
 };
 async function doOut(){
-  if(!confirm("تسجيل الخروج؟ رسائلك محفوظة في حسابك وهتلاقيها لما تدخل تاني."))return;
+  const cu=auth.currentUser;
+  if(cu&&cu.isAnonymous){
+    if(!confirm("الحساب ده حساب زائر مربوط بالمتصفح ده بس. لو خرجت مش هتقدر ترجع له تاني وهتخسر نقاطك وبياناتك.\n\nلو عايز تحفظه، اربطه بجوجل الأول. تحب تخرج برضه؟"))return;
+  } else if(!confirm("تسجيل الخروج؟ رسائلك محفوظة في حسابك وهتلاقيها لما تدخل تاني."))return;
   try{ if(room&&uid)await remove(ref(db,`presence/${room}/${uid}`)) }catch(e){}
   try{ await signOut(auth) }catch(e){}
   localStorage.removeItem(GKEY);
   location.replace("./");
 }
+
+/* ---------- حذف الحساب: طلب العضو 30 يوم، وحذف الماستر فوري ---------- */
+const DEL_DAYS=30, DEL_MS=DEL_DAYS*864e5;
+async function requestDelete(){
+  if(!uid)return;
+  if(!confirm("حذف حسابك نهائي؟\n\nهيتسجّل طلب حذف، وحسابك هيتشال بعد 30 يوم. لو دخلت تاني في المدة دي الطلب بيتلغي وحسابك يرجع زي ما هو."))return;
+  if(!confirm("تأكيد أخير: بياناتك ورسائلك ونقاطك هتتشال بعد 30 يوم. متأكد؟"))return;
+  try{
+    await set(ref(db,"del/"+uid),{at:Date.now(),purgeAt:Date.now()+DEL_MS,by:"self"});
+  }catch(e){console.error(e);$("pmErr").textContent="تعذّر تسجيل الطلب. جرّب تاني.";return}
+  alert("طلب الحذف اتسجل. عندك 30 يوم ترجع فيه لحسابك. لو دخلت تاني في المدة دي الحساب بيرجع تلقائي.");
+  try{ if(room)await remove(ref(db,`presence/${room}/${uid}`)) }catch(e){}
+  try{ await signOut(auth) }catch(e){}
+  localStorage.removeItem(GKEY);
+  location.replace("./");
+}
+async function cancelDeleteIfAny(u){
+  try{
+    const sn=await get(ref(db,"del/"+u));
+    const v=sn&&sn.val();
+    if(!v)return false;
+    if(v.by==="self"&&(v.purgeAt||0)>Date.now()){
+      await remove(ref(db,"del/"+u));
+      setTimeout(()=>notice("حسابك رجع زي ما هو — طلب الحذف اتلغى."),1200);
+      return true;
+    }
+  }catch(e){console.warn("del",e)}
+  return false;
+}
+async function purgeUser(u){
+  const jobs=[];
+  jobs.push(remove(ref(db,"users/"+u)).catch(()=>{}));
+  jobs.push(remove(ref(db,"prefs/"+u)).catch(()=>{}));
+  jobs.push(remove(ref(db,"points/"+u)).catch(()=>{}));
+  jobs.push(remove(ref(db,"subs/"+u)).catch(()=>{}));
+  jobs.push(remove(ref(db,"pz/"+u)).catch(()=>{}));
+  jobs.push(remove(ref(db,"userAliases/"+u)).catch(()=>{}));
+  jobs.push(remove(ref(db,"notifs/"+u)).catch(()=>{}));
+  jobs.push(remove(ref(db,"inbox/"+u)).catch(()=>{}));
+  ROOMS.forEach(r=>jobs.push(remove(ref(db,`presence/${r.id}/${u}`)).catch(()=>{})));
+  try{
+    const ms=(await get(ref(db,"rooms"))).val()||{};
+    Object.keys(ms).forEach(r=>{const mm=ms[r]&&ms[r].messages;if(!mm)return;
+      Object.keys(mm).forEach(id=>{if(mm[id]&&mm[id].uid===u)jobs.push(remove(ref(db,`rooms/${r}/messages/${id}`)).catch(()=>{}))})});
+  }catch(e){}
+  await Promise.all(jobs);
+  await remove(ref(db,"del/"+u)).catch(()=>{});
+}
+async function sweepDeletions(){
+  if(!canMe("mod"))return;
+  try{
+    const sn=await get(ref(db,"del"));
+    const v=(sn&&sn.val())||{};
+    const now=Date.now();
+    for(const u of Object.keys(v)){
+      const e=v[u]||{};
+      if((e.purgeAt||0)<=now)await purgeUser(u);
+    }
+  }catch(e){console.warn("sweep",e)}
+}
+async function masterDelete(u){
+  if(tierOfUser(me)!=="master"){alert("الحذف النهائي للماستر بس.");return}
+  if(!confirm("حذف نهائي فوري للحساب ده؟ مش بيرجع ومفيش 30 يوم."))return;
+  if(!confirm("تأكيد أخير: كل بيانات "+((await getP(u)).name||"العضو")+" هتتشال دلوقتي."))return;
+  try{await set(ref(db,"del/"+u),{at:Date.now(),purgeAt:Date.now()-1,by:"master"})}catch(e){}
+  await purgeUser(u);
+  $("vm").classList.remove("on");
+  alert("اتحذف نهائي.");
+}
+$("pmDel").onclick=requestDelete;
+
 $("outBtn").onclick=doOut;$("pmOut").onclick=doOut;
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#meBtn,#meBtn2");if(b&&uid){e.preventDefault();openView(uid)}},true);
 
@@ -1148,6 +1224,7 @@ async function openView(u){
   icons.append(mkIco("إبلاغ","⚑",()=>sendReport(p)));
   if(canMe("quota")||canMe("distribute"))icons.append(mkIco("رصيد الاشتراكات","💳",()=>{$("vm").classList.remove("on");closePanels();renderQuota();$("qt").classList.add("on")}));
   icons.append(mkIco("محادثة","✉",()=>{if(DM_ENABLED&&u!==uid){$("vm").classList.remove("on");openDM(u)}}));
+  if(tierOfUser(me)==="master"&&u!==uid)icons.append(mkIco("حذف نهائي","🗑",()=>masterDelete(u)));
   hd.appendChild(icons);
 
   const avWrap=el("div","pvav");const av=avatar(p,"xl");avWrap.appendChild(av);applyFrame(av,u);
@@ -1330,6 +1407,30 @@ async function openView(u){
       }else if(myGrant){
         mkBtn("سحب الاشتراك اللي منحته",async()=>{if(!confirm("تسحب اشتراك "+p.name+"؟"))return;
           try{await remove(ref(db,"admins/"+u));await remove(ref(db,"subs/"+u));await remove(ref(db,"grants/"+u));notice("تم")}catch(e){notice("تعذّر — مش منحك.")}});
+      }
+    }
+    if(canMe("mod")&&u!==uid){
+      const roomNow2=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
+      mkBtn("تحذير",async()=>{
+        const why=prompt("سبب التحذير (هيوصل للعضو):","");
+        if(why===null)return;
+        try{await set(ref(db,"notifs/"+u+"/w"+Date.now()),{type:"warn",text:(why||"تحذير من الإدارة").slice(0,140),from:uid,ts:Date.now(),read:false});notice("اتبعت التحذير")}catch(e){notice("تعذّر.")}});
+      mkBtn("كتم في الغرفة",async()=>{
+        if(!roomNow2){notice("العضو مش في غرفة دلوقتي.");return}
+        const mins=prompt("مدة الكتم بالدقايق:","10");if(mins===null)return;
+        const mm=Math.max(1,Math.min(10080,Math.floor(Number(mins)||10)));
+        try{await set(ref(db,"roomCfg/"+roomNow2.id+"/mutes/"+u),Date.now()+mm*60000);notice("اتكتم "+mm+" دقيقة")}catch(e){notice("تعذّر.")}});
+      mkBtn("طرد من الموقع",async()=>{if(!confirm("طرد "+p.name+" من الموقع 5 دقايق؟"))return;
+        try{await set(ref(db,"bans/"+u),{type:"kick",until:Date.now()+5*60000,by:uid,name:p.name||""});notice("اتطرد")}catch(e){notice("تعذّر.")}});
+      mkBtn("حجب من الموقع",async()=>{if(!confirm("حجب "+p.name+" من الموقع سنة؟"))return;
+        try{await set(ref(db,"bans/"+u),{type:"ban",until:Date.now()+365*24*3600*1000,by:uid,name:p.name||""});notice("اتحجب")}catch(e){notice("تعذّر.")}});
+      if(tierOfUser(me)==="master"&&(isStaffTier(p)||SUBS[u])){
+        mkBtn("إزالة الاشتراك",async()=>{if(!confirm("تشيل اشتراك "+p.name+" خالص؟"))return;
+          try{await remove(ref(db,"admins/"+u)).catch(()=>{});await remove(ref(db,"subs/"+u)).catch(()=>{});await remove(ref(db,"grants/"+u)).catch(()=>{});
+            p.role=null;notice("اتشال الاشتراك")}catch(e){notice("تعذّر.")}});
+      }
+      if(SUBS[u]||isStaffTier(p)){
+        mkBtn("إضافة اشتراك بريميوم",async()=>{try{await set(ref(db,"subs/"+u),true);notice("اتضاف بريميوم")}catch(e){notice("تعذّر.")}});
       }
     }
     if(canMe("quota")&&tNow==="owner"){
