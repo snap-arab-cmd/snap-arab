@@ -527,6 +527,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 <aside id="rp"><div class="ch"><h2>البلاغات</h2><button class="chip" id="rpClose">إغلاق</button></div><div class="list" id="rpList"></div></aside>
 <aside id="rq"><div class="ch"><h2>طلبات الصداقة</h2><button class="chip" id="rqClose">إغلاق</button></div><div class="list" id="rqList"></div></aside>
 <aside id="nf"><div class="ch"><h2>الإشعارات</h2><button class="chip" id="nfClose">إغلاق</button></div><div class="list" id="nfList"></div></aside>
+<section class="screen ov" id="qt"><div class="box"><h2 style="margin:2px 0 8px">رصيد الاشتراكات</h2>
+  <div id="qtList" style="max-height:62vh;overflow:auto;text-align:start"></div>
+  <button class="btn" id="qtClose" type="button" style="margin-top:10px">إغلاق</button></div></section>
 <aside id="frn"><div class="ch"><h2>الأصدقاء</h2><button class="chip" id="frClose">إغلاق</button></div><div class="list" id="frList"></div></aside>
 <nav id="tabbar" aria-label="التنقل الرئيسي">
   <button type="button" data-view="options">خيارات</button>
@@ -564,21 +567,27 @@ function rankInfo(pts){
 const PRIV={points15:15,youtube20:20,bg40:40};
 const TIERS=[[1,25,"فضي"],[26,50,"ذهبي"],[51,75,"بلاتيني"],[76,99,"ماسي"],[100,100,"ملكي"]];
 function tierOf(n){const t=TIERS.find(t=>n>=t[0]&&n<=t[1])||TIERS[TIERS.length-1];return t[2]}
-const RANK={owner:{label:"ماستر أونر",badge:"👑 ماستر أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
+const MASTER_UID="Uzs1c357pqPyh9r5VgH9cgYxYHn1";
+const RANK={master:{label:"ماستر أونر",badge:"👑 ماستر أونر",color:"#8a6d00"},owner:{label:"أونر",badge:"💠 أونر",color:"#0b6e4f"},super:{label:"سوبر أدمن",badge:"⭐ سوبر أدمن",color:"#b8860b"},admin:{label:"أدمن",badge:"🛡️ أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
 /* ---------- الاشتراكات الأربعة وصلاحيات كل واحدة ---------- */
 const PRIVS={
-  owner:  {mod:1,ban:1,reports:1,appoint:1,settings:1,radio:1,subs:1,points:1,style:1},
-  super:  {mod:1,ban:1,reports:1,appoint:1,settings:0,radio:0,subs:0,points:0,style:1},
-  admin:  {mod:1,ban:0,reports:1,appoint:0,settings:0,radio:0,subs:0,points:0,style:1},
-  premium:{mod:0,ban:0,reports:0,appoint:0,settings:0,radio:0,subs:0,points:0,style:1},
-  member: {mod:0,ban:0,reports:0,appoint:0,settings:0,radio:0,subs:0,points:0,style:0}
+  master: {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:1,radio:1,subs:1,quota:1,rankCap:100,style:1},
+  owner:  {mod:1,ban:1,warn:1,reports:1,appoint:0,settings:0,radio:0,subs:0,quota:0,distribute:1,rankCap:15,style:1},
+  super:  {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:0,radio:0,subs:0,quota:0,rankCap:10,style:1},
+  admin:  {mod:1,ban:1,warn:1,reports:1,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:7,style:1},
+  premium:{mod:0,ban:0,warn:0,reports:0,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:0,style:1,delOwn:1},
+  member: {mod:0,ban:0,warn:0,reports:0,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:0,style:0}
 };
-const TIER_LABEL={owner:"ماستر أونر",super:"سوبر أدمن",admin:"أدمن",premium:"بريميوم",member:"عضو عادي"};
-function tierOfUser(p){if(!p)return "member";const r=p.role;if(r==="owner"||r==="super"||r==="admin")return r;
+const TIER_LABEL={master:"ماستر أونر",owner:"أونر",super:"سوبر أدمن",admin:"أدمن",premium:"بريميوم",member:"عضو عادي"};
+function tierOfUser(p){if(!p)return "member";const r=p.role;
+  if(p.uid===MASTER_UID||r==="master")return "master";
+  if(r==="owner"||r==="super"||r==="admin")return r;
   try{if(typeof SUBS!=="undefined"&&SUBS&&SUBS[p.uid||p])return "premium"}catch(e){}return "member"}
 function can(p,priv){const t=PRIVS[tierOfUser(p)]||PRIVS.member;return !!t[priv]}
 const canMe=priv=>can(me,priv);
+const rankCapOf=p=>{const t=PRIVS[tierOfUser(p)]||PRIVS.member;return t.rankCap||0};
+const isStaffTier=p=>{const t=tierOfUser(p);return t==="master"||t==="owner"||t==="super"||t==="admin"};
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
 const GUEST_BLOCK_MSG="عفواً لا يمكنك المشاركة العامة، يجب تسجيل حساب، بإمكانك الآن استخدام الدردشة الخاصة فقط!";
 /* ================================= */
@@ -909,7 +918,9 @@ function addMsg(key,m){
   const fl=el("span","mflag",flag(m.country));
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
-  d.append(ab,body,fl);if(canMe("mod"))d.append(del);box.appendChild(d);
+  d.append(ab,body,fl);
+  const myTier=tierOfUser(me);
+  if(canMe("mod")||(myTier==="premium"&&m.uid===uid&&room==="الصالة العامة"))d.append(del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
     if(isSubAccount(p)){const ac=pzOf(m.uid).ac||readable(p.color)||"#046b87";
       const pill=el("span","mpill");pill.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
@@ -967,6 +978,7 @@ async function openView(u){
   icons.append(mkIco("إغلاق","✕",()=>$("vm").classList.remove("on")));
   icons.append(mkIco("خيارات","☰",()=>{if(u===uid){$("vm").classList.remove("on");openEdit(false)}else{alert("خيارات العضو")}}));
   icons.append(mkIco("إبلاغ","⚑",()=>sendReport(p)));
+  if(canMe("quota")||canMe("distribute"))icons.append(mkIco("رصيد الاشتراكات","💳",()=>{$("vm").classList.remove("on");closePanels();renderQuota();$("qt").classList.add("on")}));
   icons.append(mkIco("محادثة","✉",()=>{if(DM_ENABLED&&u!==uid){$("vm").classList.remove("on");openDM(u)}}));
   hd.appendChild(icons);
 
@@ -1054,16 +1066,17 @@ async function openView(u){
       }catch(e){alert("التحويل اترفض.")}};
     wrap.append(inp,btn);
     body.appendChild(wrap);
-    if(canMe("points")&&u!==uid){
+    const cap=rankCapOf(me);
+    if(cap>0&&u!==uid){
       const sel=document.createElement("select");sel.className="pvin";sel.style.marginTop="10px";
-      for(let i=1;i<=10;i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
+      for(let i=1;i<=Math.min(cap,100);i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
       const rb=el("button","pvedit","رفع رتبة العضو");rb.type="button";
       rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط نقاط "+p.name+" على "+RANK_POINTS[n-1]+" (رتبة "+n+")؟"))return;
         try{await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
       body.append(sel,rb);
     }
     const acts=el("div","acts");
-    if(canMe("points")){const del=el("button","pvedit","منح نقاط");del.type="button";
+    if(cap>0){const del=el("button","pvedit","منح نقاط");del.type="button";
       del.onclick=async()=>{const v=prompt("كام نقطة تمنحها لـ"+p.name+"؟");if(v===null)return;
         const n=Math.floor(Number(v));if(!isFinite(n)){alert("رقم غير صحيح");return}
         try{await set(ref(db,"points/"+u),n);alert("تم")}catch(e){alert("تعذّر")}};acts.appendChild(del)}
@@ -1092,25 +1105,47 @@ async function openView(u){
   b1.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b1.classList.add("on");drawInfo()};
   b2.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b2.classList.add("on");drawGift()};
   drawInfo();
-  if(u!==uid&&(canMe("appoint")||canMe("subs"))){
+  if(u!==uid&&(canMe("appoint")||canMe("subs")||canMe("distribute"))){
     const tNow=tierOfUser(p);
+    const myTier=tierOfUser(me);
     const mg=el("div","pvmgmt");
     mg.appendChild(el("div","pvmg","الاشتراك الحالي: "+TIER_LABEL[tNow]));
-    if(canMe("appoint")&&tNow!=="owner"&&(tNow!=="super"||tierOfUser(me)==="owner")){
-      const isStaff=(tNow==="admin"||tNow==="super");
-      const bA=el("button","pvedit",isStaff?"إزالة من الإدارة":"تعيين أدمن");bA.type="button";
-      bA.onclick=async()=>{
-        if(!confirm((isStaff?"إزالة ":"تعيين ")+p.name+(isStaff?" من الإدارة؟":" أدمن؟")))return;
-        try{if(isStaff){await remove(ref(db,"admins/"+u))}else{await set(ref(db,"admins/"+u),{role:"admin"})}
-          p.role=isStaff?null:"admin";mg.remove();alert("تم")}catch(e){alert("تعذّر — تأكد من صلاحيتك.")}};
-      mg.appendChild(bA);
+    const mkBtn=(label,fn)=>{const b=el("button","pvedit",label);b.type="button";b.onclick=fn;mg.appendChild(b)};
+    if(canMe("appoint")&&tNow!=="master"){
+      const order={owner:4,super:3,admin:2,premium:1,member:0};
+      const staff=tNow==="admin"||tNow==="super"||tNow==="owner";
+      if(!staff){
+        mkBtn("تعيين أدمن",async()=>{if(!confirm("تعيين "+p.name+" أدمن؟"))return;
+          try{await set(ref(db,"admins/"+u),{role:"admin"});p.role="admin";mg.remove();notice("تم")}catch(e){notice("تعذّر — راجع صلاحيتك.")}});
+        if(myTier==="master"){
+          mkBtn("تعيين سوبر أدمن",async()=>{if(!confirm("تعيين "+p.name+" سوبر أدمن؟"))return;
+            try{await set(ref(db,"admins/"+u),{role:"super"});p.role="super";mg.remove();notice("تم")}catch(e){notice("تعذّر.")}});
+          mkBtn("تعيين أونر",async()=>{if(!confirm("تعيين "+p.name+" أونر؟"))return;
+            try{await set(ref(db,"admins/"+u),{role:"owner"});p.role="owner";mg.remove();notice("تم")}catch(e){notice("تعذّر.")}});
+        }
+      }else if(myTier==="master"||(myTier==="super"&&tNow==="admin")){
+        mkBtn("إزالة من الإدارة",async()=>{if(!confirm("إزالة "+p.name+" من الإدارة؟"))return;
+          try{await remove(ref(db,"admins/"+u));p.role=null;mg.remove();notice("تم")}catch(e){notice("تعذّر.")}});
+      }
     }
     if(canMe("subs")){
       const has=!!(SUBS&&SUBS[u]);
-      const bP=el("button","pvedit",has?"إلغاء بريميوم":"تفعيل بريميوم");bP.type="button";
-      bP.onclick=async()=>{if(!confirm((has?"تلغي":"تفعّل")+" بريميوم لـ"+p.name+"؟"))return;
-        try{if(has){await remove(ref(db,"subs/"+u))}else{await set(ref(db,"subs/"+u),true)}alert("تم")}catch(e){alert("تعذّر.")}};
-      mg.appendChild(bP);
+      mkBtn(has?"إلغاء بريميوم":"تفعيل بريميوم",async()=>{if(!confirm((has?"تلغي":"تفعّل")+" بريميوم لـ"+p.name+"؟"))return;
+        try{if(has){await remove(ref(db,"subs/"+u))}else{await set(ref(db,"subs/"+u),true)}notice("تم")}catch(e){notice("تعذّر.")}});
+    }
+    if(canMe("distribute")&&!SUBS[u]){
+      const left=Number(QUOTA[uid]||0);
+      if(left>0)mkBtn("منح بريميوم من رصيدك ("+left+")",async()=>{if(!confirm("تمنح بريميوم لـ"+p.name+" وتخصم من رصيدك؟"))return;
+        try{await set(ref(db,"subs/"+u),true);await set(ref(db,"quotas/"+uid),Math.max(0,left-1));notice("تم — باقي "+Math.max(0,left-1))}catch(e){notice("تعذّر — راجع رصيدك.")}});
+      else mg.appendChild(el("div","pvmg","رصيدك خلص — اطلب من الماستر أونر."));
+    }
+    if(canMe("quota")&&tNow==="owner"){
+      const cur=Number(QUOTA[u]||0);
+      const inp=document.createElement("input");inp.type="number";inp.min="0";inp.value=String(cur);inp.className="pvin";inp.style.maxWidth="90px";
+      const b=el("button","pvedit","حفظ الرصيد");b.type="button";
+      b.onclick=async()=>{const n=Math.max(0,Math.floor(Number(inp.value)||0));
+        try{await set(ref(db,"quotas/"+u),n);notice("الرصيد بقى "+n)}catch(e){notice("تعذّر.")}};
+      mg.append(el("span","pvmg","رصيد الاشتراكات:"),inp,b);
     }
     vb.appendChild(mg);
   }
@@ -1429,7 +1464,7 @@ async function bonusOnce(kind,amount){
 
 /* ---------- النقاط ولوحة الكبار ---------- */
 let pointsMap={},giftMap={};
-let REQ={},FR={},NF={},RP={},SUBS={},lastMyRank=0;
+let REQ={},FR={},NF={},RP={},SUBS={},QUOTA={},lastMyRank=0;
 function tsAgo(ts){if(!ts)return "";const d=Math.floor((Date.now()-ts)/1000);if(d<60)return "دلوقتي";if(d<3600)return Math.floor(d/60)+" دقيقة";if(d<86400)return Math.floor(d/3600)+" ساعة";return Math.floor(d/86400)+" يوم"}
 function giftsIn(u){const g=giftMap[u]||{};return Object.values(g).reduce((a,x)=>a+(typeof x?.amount==="number"?x.amount:0),0)}
 function watchPoints(){
@@ -1438,6 +1473,7 @@ function watchPoints(){
   onValue(ref(db,"requests/"+uid),s=>{REQ=s.val()||{};renderReq();updateBadges();if($("rq").classList.contains("on"))renderReq()},e=>console.warn("req",e));
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
+  onValue(ref(db,"quotas"),s=>{QUOTA=s.val()||{};const q=$("qt");if(q&&q.classList.contains("open"))renderQuota()},e=>console.warn("quotas",e));
   onValue(ref(db,"notifs/"+uid),s=>{NF=s.val()||{};renderNotifs();updateBadges()},e=>console.warn("nf",e));
   if(canMe("reports")){const rb=$("repBtn");if(rb)rb.hidden=false;
     onValue(ref(db,"reports"),s=>{RP=s.val()||{};renderReports();updateBadges()},e=>console.warn("reports",e));}
@@ -1490,6 +1526,43 @@ $("reqBtn").onclick=()=>{closePanels();renderReq();$("rq").classList.add("on")};
 $("nfClose").onclick=()=>$("nf").classList.remove("on");
 $("rpClose").onclick=()=>$("rp").classList.remove("on");
 const repBtnEl=$("repBtn"); if(repBtnEl)repBtnEl.onclick=()=>{closePanels();renderReports();$("rp").classList.add("on")};
+function renderQuota(){
+  const box=$("qtList");box.textContent="";
+  const myTier=tierOfUser(me);
+  const mine=Number(QUOTA[uid]||0);
+  const head=el("div","rprow");
+  head.append(el("div",null,"نوع حسابك: "),el("b",null,TIER_LABEL[myTier]),el("br"));
+  if(myTier==="owner")head.append(el("div",null,"رصيدك المتبقي: "),el("b",null,String(mine)+" اشتراك"),el("br"));
+  if(myTier==="master"){
+    const tot=Object.keys(QUOTA).length;
+    head.append(el("div",null,"عدد الموزعين: "),el("b",null,String(tot)),el("br"));
+    Object.keys(QUOTA).forEach(o=>{head.append(el("div",null,"رصيد "+(o===uid?"أنت":o)+": "),el("b",null,String(QUOTA[o]||0)),el("br"))});
+  }
+  box.appendChild(head);
+  const rows=el("div","rprow");
+  rows.appendChild(el("div",null,"منح بريميوم لعضو:"));
+  const ids=[...new Set([...Object.keys(presenceAll).flatMap(r=>Object.keys(presenceAll[r]||{})),...Object.keys(SUBS||{})])].filter(x=>x!==uid&&!SUBS[x]);
+  if(!ids.length)rows.appendChild(el("div",null,"مفيش أعضاء متاحين دلوقتي."));
+  ids.slice(0,40).forEach(mu=>{
+    const b=el("button",null,"منح");b.type="button";b.style.marginInlineStart="8px";
+    b.onclick=async()=>{
+      if(myTier==="owner"&&mine<=0){notice("رصيدك خلص — اطلب من الماستر أونر.");return}
+      if(!confirm("تمنح بريميوم؟"))return;
+      try{
+        if(myTier==="owner"){
+          await set(ref(db,"subs/"+mu),true);
+          await set(ref(db,"quotas/"+uid),Math.max(0,mine-1));
+        }else{await set(ref(db,"subs/"+mu),true)}
+        notice("تم");renderQuota();
+      }catch(e){notice("تعذّر — راجع صلاحيتك أو رصيدك.")}
+    };
+    const nmTxt=el("span",null," "+(mu.slice(0,6)+"…"));
+    const line=el("div",null,"");line.append(b,nmTxt);rows.appendChild(line);
+  });
+  box.appendChild(rows);
+}
+const qtBtnEl=$("qtBtn"); if(qtBtnEl)qtBtnEl.onclick=()=>{closePanels();renderQuota();$("qt").classList.add("on")};
+const qtCloseEl=$("qtClose"); if(qtCloseEl)qtCloseEl.onclick=()=>$("qt").classList.remove("on");
 $("rqClose").onclick=()=>$("rq").classList.remove("on");
 
 $("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
