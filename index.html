@@ -1252,7 +1252,6 @@ async function enterRoom(id){
   roomTheme="";
   unsubs.push(onValue(ref(db,"roomCfg/"+id+"/theme"),sn=>{roomTheme=sn.val()||"";applyTheme()}));
   unsubs.push(onChildAdded(q,sn=>{if(room===id)addMsg(sn.key,sn.val())}));
-  startRoomReads();
   unsubs.push(onChildRemoved(q,sn=>{const e=document.querySelector(`[data-k="${sn.key}"]`);if(e)e.remove()}));
   $("uco").classList.remove("open");$("rc").classList.remove("open");
 }
@@ -1281,7 +1280,7 @@ function addMsg(key,m){
     body.append(nm,bd,im);txEl.remove()}
   else body.append(nm,bd,txEl);
   body.append(el("span","mtime",m.ts?hhmm(m.ts):""));
-  if(m.uid===uid){const rt=el("span","tick","✓");rt.dataset.ts=String(m.ts||0);body.appendChild(rt)}
+
 
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
