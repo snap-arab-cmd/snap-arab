@@ -160,8 +160,25 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .av img{width:100%;height:100%;object-fit:cover}
 .av.sm{width:28px;height:28px;font-size:12px}.av.xl{width:84px;height:84px;font-size:28px}
 .prow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#tabbar{display:none}
+#optMenu{position:absolute;top:46px;inset-inline-end:10px;background:var(--surface);border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 6px 24px rgba(1,40,50,.16);z-index:40;min-width:180px;display:none;overflow:hidden}
+#optMenu.on{display:block}
+#optMenu button,#optMenu a{display:block;width:100%;text-align:start;padding:10px 14px;font-size:13px;color:var(--text);text-decoration:none}
+#optMenu button:hover,#optMenu a:hover{background:var(--soft)}
+#optMenu .sep{height:1px;background:var(--line);margin:4px 0}
 @media(max-width:900px){
-  #app{grid-template-columns:1fr}#rc{display:none}
+  #app{grid-template-columns:1fr;padding-bottom:54px}
+  #rc{display:flex;position:fixed;inset:0 0 0 auto;width:min(280px,84vw);z-index:15;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
+  #rc.open{transform:none}
+  #frn{display:flex;position:fixed;inset:0 0 0 auto;width:min(280px,84vw);z-index:15;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
+  #frn.open{transform:none}
+  #tabbar{display:flex;position:fixed;inset-inline:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:16;
+    padding-bottom:env(safe-area-inset-bottom)}
+  #tabbar button{flex:1;padding:9px 4px;font-size:12px;color:var(--muted)}
+  #tabbar button.on{color:var(--navy);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+  #setBtn{display:none}
+  .top h1{font-size:14px}
   #uco{position:fixed;inset:0 0 0 auto;width:min(280px,84vw);z-index:15;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
   #uco.open{transform:none}
   .mob{display:block}
@@ -249,6 +266,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
     <div class="top"><h1 id="rt"></h1>
       <button class="chip adm-only" id="clr">مسح الغرفة</button>
       <button class="chip" id="dmBtn" aria-label="الرسائل الخاصة">✉ <span id="dmBadge" class="badge" hidden></span></button>
+      <button class="chip" id="setBtn" aria-label="الإعدادات">⚙</button>
+      <button class="chip" id="optBtn" aria-label="قائمة الخيارات">⋮</button>
       <button class="chip mob" id="su">المتصلون <b id="uc">0</b></button>
       <button class="mob" id="meBtn2" aria-label="حسابي"></button>
     </div>
@@ -257,6 +276,22 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   </main>
   <aside id="uco"><div class="ch"><h2 id="uh">المتصلون</h2><button class="chip mob" id="cu">إغلاق</button></div><div class="list" id="ul"></div></aside>
 </div>
+
+<div id="optMenu" role="menu">
+  <button id="omProfile" type="button">حسابي</button>
+  <button id="omSettings" type="button">الإعدادات</button>
+  <button id="omOut" type="button">تسجيل الخروج</button>
+  <div class="sep"></div>
+  <a href="terms.html">شروط الاستخدام</a>
+  <a href="privacy.html">سياسة الخصوصية</a>
+  <a href="child-safety.html">سلامة الأطفال</a>
+</div>
+<aside id="frn"><div class="ch"><h2>الأصدقاء</h2><button class="chip" id="frClose">إغلاق</button></div><div class="list" id="frList"></div></aside>
+<nav id="tabbar" aria-label="التنقل الرئيسي">
+  <button type="button" data-view="rooms" class="on">الغرف</button>
+  <button type="button" data-view="online">المتصلون</button>
+  <button type="button" data-view="friends">الأصدقاء</button>
+</nav>
 
 <script type="module">
 /* ===== 1) إعدادات Firebase ===== */
@@ -267,7 +302,7 @@ const firebaseConfig = {
   projectId: "snap-arab",
   appId: "1:139760408468:web:8ce92ca16443ad3aaee181"
 };
-const ROOMS=[{id:"lobby",name:"الصالة العامة"},{id:"egypt",name:"مصر"},{id:"gulf",name:"الخليج"},{id:"levant",name:"الشام"},{id:"maghreb",name:"المغرب العربي"},{id:"meet",name:"تعارف"},{id:"games",name:"ألعاب"}];
+const ROOMS=[{id:"lobby",name:"الصالة العامة"},{id:"egypt",name:"مصر"},{id:"gulf",name:"الخليج"},{id:"levant",name:"الشام"},{id:"maghreb",name:"المغرب العربي"},{id:"meet",name:"تعارف"},{id:"adults",name:"الكبار 18+"},{id:"games",name:"ألعاب"}];
 const COUNTRIES=[["EG","مصر"],["SA","السعودية"],["KW","الكويت"],["AE","الإمارات"],["QA","قطر"],["BH","البحرين"],["OM","عمان"],["IQ","العراق"],["SY","سوريا"],["LB","لبنان"],["JO","الأردن"],["PS","فلسطين"],["YE","اليمن"],["SD","السودان"],["LY","ليبيا"],["TN","تونس"],["DZ","الجزائر"],["MA","المغرب"],["MR","موريتانيا"],["SO","الصومال"],["DJ","جيبوتي"],["KM","جزر القمر"],["XX","أخرى"]];
 /* ألوان أغمق من الأول عشان تبان على خلفية بيضاء */
 const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b1f","#8a6d00"];
@@ -578,6 +613,34 @@ async function openView(u){
 $("vClose").onclick=()=>$("vm").classList.remove("on");
 $("clr").onclick=()=>{if(confirm("مسح كل رسائل هذه الغرفة؟"))remove(ref(db,`rooms/${room}/messages`))};
 $("su").onclick=()=>$("uco").classList.add("open");$("cu").onclick=()=>$("uco").classList.remove("open");
+
+/* ---------- التنقل: الشريط السفلي، قائمة الخيارات، الأصدقاء ---------- */
+function closePanels(){$("rc").classList.remove("open");$("uco").classList.remove("open");$("frn").classList.remove("open")}
+function renderFriends(){
+  const box=$("frList");box.textContent="";
+  const online=Object.values(presenceAll[room]||{}).length;
+  const d=el("div","dmempty");
+  const inner=el("div");
+  inner.append(el("div",null,"مفيش أصدقاء في القائمة لسه."),
+    el("div",null,"نظام الصداقة لسه مش مفعّل. تقدر تشوف المتواجدين دلوقتي ("+online+") من «المتصلون»."));
+  d.appendChild(inner);box.appendChild(d);
+}
+document.querySelectorAll("#tabbar button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x===b));
+    const v=b.dataset.view;closePanels();
+    if(v==="rooms")$("rc").classList.add("open");
+    if(v==="online")$("uco").classList.add("open");
+    if(v==="friends"){renderFriends();$("frn").classList.add("open")}
+  };
+});
+$("frClose").onclick=()=>$("frn").classList.remove("open");
+$("optBtn").onclick=e=>{e.stopPropagation();$("optMenu").classList.toggle("on")};
+document.addEventListener("click",e=>{if(!$("optMenu").contains(e.target)&&e.target.id!=="optBtn")$("optMenu").classList.remove("on")});
+$("omProfile").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
+$("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
+$("omOut").onclick=()=>{$("optMenu").classList.remove("on");doOut()};
+$("setBtn").onclick=()=>openEdit(false);
 addEventListener("pagehide",()=>{if(db&&room&&uid)remove(ref(db,`presence/${room}/${uid}`))});
 
 /* ---------- الرسائل الخاصة ---------- */
