@@ -1334,6 +1334,13 @@ async function openView(u){
     row("🗓","تاريخ الإنضمام",p.joined?new Date(p.joined).toLocaleDateString("ar-EG"):"N/A");
     row("🏠","الغرفة الحالية",roomNow?("غرفة ‖ "+roomNow.name):"N/A");
     row("👁","آخر تواجد",online?"الآن":(prefs.lastSeen?new Date(prefs.lastSeen).toLocaleString("ar-EG"):"N/A"));
+    if(u===uid){
+      const _hf=!!((PZ[uid]||{}).hideFriends);
+      const fb=el("button","pvedit",_hf?"الأصدقاء مخفيين":"الأصدقاء ظاهرين");fb.type="button";
+      fb.onclick=async()=>{const nv=!((PZ[uid]||{}).hideFriends);
+        try{await update(ref(db,"prefs/"+uid),{hideFriends:nv});if(!PZ[uid])PZ[uid]={};PZ[uid].hideFriends=nv;notice(nv?"قائمة الأصدقاء اتخفت":"قائمة الأصدقاء بانت");drawInfo()}catch(e){alert("تعذّر الحفظ.")}};
+      row("👥","قائمة الأصدقاء",_hf?"مخفية":"ظاهرة",fb);
+    }
     const _hp=!!((PZ[u]||{}).hidePts);
     if(u===uid){
       const tb=el("button","pvedit",_hp?"النقاط مخفية":"النقاط ظاهرة");tb.type="button";
@@ -1397,6 +1404,7 @@ async function openView(u){
   }
   function drawFriendsTab(){
     body.textContent="";
+    if(u!==uid&&!!((PZ[u]||{}).hideFriends)){body.appendChild(el("div","pvhint","قائمة الأصدقاء مخفية — صاحب الحساب قافلها."));return}
     get(ref(db,"friends/"+u)).then(sn=>{
       const ids=Object.keys(sn.val()||{});
       if(!ids.length){body.appendChild(el("div","pvhint","مفيش أصدقاء ظاهرين."));return}
