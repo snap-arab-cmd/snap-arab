@@ -1558,7 +1558,9 @@ function renderQuota(){
       }catch(e){notice("تعذّر — راجع صلاحيتك أو رصيدك.")}
     };
     const nmTxt=el("span",null," "+(mu.slice(0,6)+"…"));
-    const line=el("div",null,"");line.append(b,nmTxt);rows.appendChild(line);
+    getP(mu).then(pp=>{nmTxt.textContent=" "+flag(pp.country)+" "+pp.name}).catch(()=>{});
+    const line=el("div",null,"");line.style.cssText="display:flex;align-items:center;gap:8px;padding:4px 0";
+    line.append(b,nmTxt);rows.appendChild(line);
   });
   box.appendChild(rows);
 }
