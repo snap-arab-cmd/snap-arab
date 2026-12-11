@@ -272,6 +272,8 @@ const COUNTRIES=[["EG","مصر"],["SA","السعودية"],["KW","الكويت"]
 /* ألوان أغمق من الأول عشان تبان على خلفية بيضاء */
 const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b1f","#8a6d00"];
 const GKEY="snap-arab-guest-uid";
+/* الرسائل الخاصة مقفولة لحد ما قواعد Firebase تتحدّث؛ شيل العلم ده بعد نشر القواعد والتحقق منها */
+const DM_ENABLED=false;
 const GUEST_BLOCK_MSG="عفواً لا يمكنك المشاركة العامة، يجب تسجيل حساب، بإمكانك الآن استخدام الدردشة الخاصة فقط!";
 /* ================================= */
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -454,13 +456,14 @@ function drawMe(){
 function startApp(){
   if(started)return;started=true;
   ["login","pm","vm","dm"].forEach(i=>$(i).classList.remove("on"));$("app").classList.add("on");drawMe();
+  if(!DM_ENABLED)$("dmBtn").hidden=true;
   onValue(ref(db,"presence"),s=>{presenceAll=s.val()||{};renderRooms();renderUsers()});
   onValue(ref(db,"admins/"+uid),s=>{isAdmin=s.exists();document.body.classList.toggle("adm",isAdmin)});
   onValue(ref(db,"bans/"+uid),s=>{const b=s.val();
     if(b&&b.until>Date.now()){if(b.type==="ban"){showBan("ban");return}muted=b.until;$("text").placeholder="أنت مكتوم حتى "+hhmm(b.until)}
     else{muted=0;$("text").placeholder="اكتب رسالتك هنا..."}});
   let first=true;onValue(ref(db,"kicks/"+uid),s=>{if(first){first=false;return}if(s.exists())showBan("kick")});
-  watchThreads();
+  if(DM_ENABLED)watchThreads();
   enterRoom(ROOMS[0].id);
 }
 const rname=id=>(ROOMS.find(r=>r.id===id)||{}).name||id;
@@ -472,9 +475,9 @@ function renderUsers(){
   us.forEach(([u,p])=>{
     const b=el("div","urow");const a=avatar(p,"sm");const nb=el("button","t",flag(p.country)+" "+p.name);nb.type="button";
     nb.style.color=readable(p.color);nb.style.textAlign="start";nb.style.background="none";nb.onclick=()=>openView(u);
-    const dm=el("button","dmico","✉");dm.type="button";dm.setAttribute("aria-label","محادثة خاصة مع "+p.name);
-    dm.onclick=ev=>{ev.stopPropagation();openDM(u)};
-    b.append(a,nb,dm);getP(u).then(f=>fillAv(a,f));list.appendChild(b)});
+    b.append(a,nb);
+    if(DM_ENABLED){const dm=el("button","dmico","✉");dm.type="button";dm.setAttribute("aria-label","محادثة خاصة مع "+p.name);
+      dm.onclick=ev=>{ev.stopPropagation();openDM(u)};b.appendChild(dm)}getP(u).then(f=>fillAv(a,f));list.appendChild(b)});
   $("uc").textContent=us.length;$("uh").textContent="المتصلون ("+us.length+")";
 }
 async function enterRoom(id){
@@ -533,7 +536,7 @@ async function openView(u){
   if(p.joined)row("تاريخ الانضمام",new Date(p.joined).toLocaleDateString("ar-EG"));
   row("الغرفة الحالية",where?where.name:"غير متصل");
   const acts=el("div","acts");
-  if(p.uid!==uid){
+  if(DM_ENABLED&&p.uid!==uid){
     const dmBtn=el("button","dm","محادثة خاصة");dmBtn.type="button";
     dmBtn.onclick=()=>{$("vm").classList.remove("on");openDM(p.uid)};acts.appendChild(dmBtn);
   }
@@ -587,6 +590,7 @@ function renderDMList(){
   updateBadge(total);
 }
 function openDM(otherUid){
+  if(!DM_ENABLED)return;
   $("dm").classList.add("on");
   $("dm").classList.toggle("dmfull",innerWidth<=900);
   if(otherUid)openThread(otherUid);

@@ -64,7 +64,8 @@
         <input type="checkbox" id="delOk" style="margin-top:5px">
         <span>أنا فاهم إن الحذف نهائي ومش بيترجع، وطلبت حذف حسابي وبياناتي.</span>
       </label>
-      <button class="btn" id="delBtn" type="button">أرسل طلب حذف الحساب</button>
+      <a class="btn" id="delBtn" href="mailto:snaparab.site@gmail.com?subject=%D8%B7%D9%84%D8%A8%20%D8%AD%D8%B0%D9%81%20%D8%AD%D8%B3%D8%A7%D8%A8">أرسل طلب حذف الحساب</a>
+      <p style="font-size:12px;color:#6b7280;margin:10px 0 0">هيتفتح برنامج البريد عندك برسالة جاهزة، ابعتها من نفس بريد الحساب عشان نتحقق.</p>
       <p class="err" id="delErr" role="alert"></p>
       <p class="ok" id="delOkMsg"></p>
     </div>
@@ -91,7 +92,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, set, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDO_WLyRmNNaDVPvXCs0z1xQMcuZsAFGvc",
@@ -119,32 +120,13 @@ onAuthStateChanged(auth, async (u) => {
     name = (snap.val() || {}).name || u.displayName || "";
   } catch (e) { /* القراءة ممكن ترفض، منكملش بيها */ }
   $("delState").textContent = "الحساب الحالي: " + (name || u.email || u.uid);
+  const body = "أطلب حذف حسابي وبياناتي من شات عربي.\n\nالاسم: " + (name || "-") +
+    "\nمعرّف الحساب: " + u.uid + (u.email ? "\nالبريد: " + u.email : "") + "\n\nأفهم أن الحذف نهائي.";
+  $("delBtn").href = "mailto:snaparab.site@gmail.com?subject=" + encodeURIComponent("طلب حذف حساب - شات عربي") +
+    "&body=" + encodeURIComponent(body);
   $("delForm").hidden = false;
 });
 
-$("delBtn").onclick = async () => {
-  const u = auth.currentUser;
-  if (!u) return;
-  $("delErr").textContent = "";
-  if (!$("delOk").checked) { $("delErr").textContent = "لازم تأكد إنك فاهم إن الحذف نهائي."; return; }
-  $("delBtn").disabled = true;
-  try {
-    await set(ref(db, "deletionRequests/" + u.uid), {
-      uid: u.uid,
-      email: u.email || "",
-      name: (await get(ref(db, "users/" + u.uid))).val()?.name || "",
-      requestedAt: serverTimestamp(),
-      status: "pending"
-    });
-    $("delForm").hidden = true;
-    $("delOkMsg").textContent = "تم تسجيل طلب الحذف. حسابك هيتحذف نهائيًا في خلال 7 أيام.";
-    $("delState").textContent = "طلبك مسجّل.";
-  } catch (e) {
-    console.error(e);
-    $("delBtn").disabled = false;
-    $("delErr").textContent = "تعذّر إرسال الطلب دلوقتي. جرّب تاني، أو اكتب على بريد الإدارة.";
-  }
-};
 </script>
 </body>
 </html>
