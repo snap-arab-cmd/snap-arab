@@ -433,7 +433,6 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
         <button class="icobtn" id="optBtn" aria-label="قائمة الخيارات" title="قائمة الخيارات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
       </div>
     </div>
-    <div id="rb"></div>
     <div class="msgwrap">
       <div id="msgs" aria-live="polite"></div>
       <button id="jumpBtn" hidden aria-label="أحدث الرسائل"><span id="jumpCount">0</span><span class="chv">⌄</span></button>
@@ -741,7 +740,7 @@ async function leaveRoom(){
   $("msgs").textContent="";$("rt").textContent="الغرف";$("text").value="";
   renderRooms();renderUsers();$("rc").classList.add("open");
 }
-function renderRooms(){[$("rl"),$("rb")].forEach(box=>{box.textContent="";box.classList.add("rgrid");
+function renderRooms(){[$("rl")].filter(Boolean).forEach(box=>{box.textContent="";box.classList.add("rgrid");
   ROOMS.forEach(r=>{
     const card=el("div","card");
     const head=el("div","rhead");
