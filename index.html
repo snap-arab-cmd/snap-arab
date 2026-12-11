@@ -681,6 +681,7 @@ function startApp(){
 }
 const rname=id=>(ROOMS.find(r=>r.id===id)||{}).name||id;
 const count=id=>Object.keys(presenceAll[id]||{}).length;
+const LEAVE_ROOM_ENABLED=false;
 const PEOPLE_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 19c0-3.3 2.9-5.4 6.5-5.4s6.5 2.1 6.5 5.4z"/><circle cx="17" cy="9" r="2.4"/><path d="M15.4 13.9c3 .3 5.1 2.1 5.1 5.1h-4.3c0-2-.6-3.7-1.8-5z"/></svg>';
 const ENTER_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>';
 function roomFlag(id){const r=ROOMS.find(x=>x.id===id)||{};return r.flag||"🌍"}
@@ -700,10 +701,18 @@ function renderRooms(){[$("rl"),$("rb")].forEach(box=>{box.textContent="";box.cl
     const cnt=el("span","cnt");cnt.innerHTML=PEOPLE_SVG;cnt.appendChild(document.createTextNode(String(count(r.id))));
     head.append(el("span","fl",roomFlag(r.id)),el("span",null,"غرفة ‖ "+roomLabel(r.id)),el("span",null,"|"),cnt);
     const joined=r.id===room;
-    const go=el("button","go"+(joined?" leave":""));go.type="button";
+    const go=el("button","go"+(joined&&LEAVE_ROOM_ENABLED?" leave":""));go.type="button";
     const ic=el("span","ic");ic.innerHTML=ENTER_SVG;go.appendChild(ic);
-    go.appendChild(document.createTextNode(joined?"خروج من الغرفة":"دخول الغرفة"));
-    go.onclick=()=>{if(joined)leaveRoom();else enterRoom(r.id)};
+    if(joined&&LEAVE_ROOM_ENABLED){
+      go.appendChild(document.createTextNode("خروج من الغرفة"));
+      go.onclick=()=>leaveRoom();
+    }else if(joined){
+      go.appendChild(document.createTextNode("أنت في الغرفة"));
+      go.setAttribute("aria-disabled","true");go.style.opacity=".75";go.onclick=()=>$("rc").classList.remove("open");
+    }else{
+      go.appendChild(document.createTextNode("دخول الغرفة"));
+      go.onclick=()=>enterRoom(r.id);
+    }
     card.append(head,go);box.appendChild(card);
   })})}
 function renderUsers(){
