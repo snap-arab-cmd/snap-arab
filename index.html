@@ -916,7 +916,12 @@ function openEdit(first){
   $("pmDmOff").checked=draft.dmOff;
   loadDmCfg().then(()=>renderBlocked());
   {const pol=(PZ[uid]||{}).dmPolicy||((PZ[uid]||{}).dmOff?"none":"members");
-   const sel=$("pmDmPolicy"); if(sel){sel.value=pol;
+   const sel=$("pmDmPolicy"); if(sel){
+     if(uid===MASTER_UID){
+       sel.value="members";sel.disabled=true;sel.title="الماستر أونر استقباله مفتوح من الأعضاء كلهم — مفيش قفل";
+       if(pol!=="members"){update(ref(db,"prefs/"+uid),{dmPolicy:"members",dmOff:false}).then(()=>{if(!PZ[uid])PZ[uid]={};PZ[uid].dmPolicy="members";PZ[uid].dmOff=false}).catch(()=>{})}
+     }else{sel.disabled=false}
+     sel.value=uid===MASTER_UID?"members":pol;
      sel.onchange=async()=>{const v=sel.value;
        try{await update(ref(db,"prefs/"+uid),{dmPolicy:v,dmOff:v==="none"});if(!PZ[uid])PZ[uid]={};PZ[uid].dmPolicy=v;PZ[uid].dmOff=(v==="none");notice("اتحفظ")}
        catch(e){alert("تعذّر الحفظ.")}}}}
