@@ -323,6 +323,10 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .pvhint{padding:16px 8px;text-align:center;color:var(--muted);font-size:13px}
 .pvgift{padding:10px 6px;display:flex;flex-direction:column;gap:8px}
 .pvin{padding:10px;border-radius:10px;border:1px solid #ccd6dd;font-family:inherit;font-size:14px}
+
+.pvh.pvadm{background:linear-gradient(160deg,#0b1220 0%,#1b2a44 60%,#0b1220 100%)}
+.pvh.pvadm .pvname{font-size:22px;letter-spacing:.5px;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+.pvbadge{background:linear-gradient(90deg,#f5c451,#ffe9a8);color:#3a2a00;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;margin-inline-end:6px}
 </style>
 </head>
 <body>
@@ -372,6 +376,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 
 <section class="screen ov" id="pz"><div class="box">
   <div class="pzh">تخصيص حسابي</div>
+  <div class="pzlab" id="pzAdmHint" hidden>الشكل ده بيطبق على كارت الأدمن/الأونر.</div>
   <div class="pzlab">لون الاسم</div>
   <div class="pzrow" id="pzCols"></div>
   <div class="pzlab">إطار الصورة</div>
@@ -495,7 +500,7 @@ function rankInfo(pts){
 const PRIV={points15:15,youtube20:20,bg40:40};
 const TIERS=[[1,25,"فضي"],[26,50,"ذهبي"],[51,75,"بلاتيني"],[76,100,"ماسي"]];
 function tierOf(n){const t=TIERS.find(t=>n>=t[0]&&n<=t[1])||TIERS[3];return t[2]}
-const RANK={owner:{label:"أونر",badge:"👑 أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
+const RANK={owner:{label:"ماستر أونر",badge:"👑 ماستر أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
 const GUEST_BLOCK_MSG="عفواً لا يمكنك المشاركة العامة، يجب تسجيل حساب، بإمكانك الآن استخدام الدردشة الخاصة فقط!";
@@ -826,7 +831,8 @@ async function openView(u){
   let pzv={}; try{pzv=((await get(ref(db,"pz/"+u))).val())||{}}catch(e){}
 
   /* الهيدر */
-  const hd=el("div","pvh");
+  const isAdm=!!rankOf(p);
+  const hd=el("div","pvh"+(isAdm?" pvadm":""));
   hd.style.background="linear-gradient(160deg,"+(readable(p.color)||"#046b87")+" 0%,#012832 130%)";
   if(pzv.bg){hd.style.backgroundImage="linear-gradient(160deg,rgba(1,40,50,.72),rgba(1,40,50,.86)),url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
   const icons=el("div","pvicons");
@@ -843,7 +849,8 @@ async function openView(u){
 
   const tick=el("div","pvtick","✔");
   const rl=el("div","pvrank");
-  rl.append(tick,el("span",null,"عضو "+tier+" مرتبة "+rk.n));
+  if(isAdm){rl.append(el("span","pvbadge",rankOf(p).label+" ⭐"),tick)}
+  else{rl.append(tick,el("span",null,"عضو "+tier+" مرتبة "+rk.n))}
   hd.appendChild(rl);
   const nm=el("div","pvname",flag(p.country)+" "+p.name);applyName(nm,u,"#fff");hd.appendChild(nm);
   const sub=el("div","pvsub",(roomNow?("غرفة ‖ "+roomNow.name):(rk.title))+" · "+(online?"متصل دلوقتي":"غير متصل"));
@@ -853,7 +860,10 @@ async function openView(u){
   /* التابات */
   const tabs=el("div","pvtabs");
   const b1=el("button","pvtab on","معلوماتي"),b2=el("button","pvtab","إهداء النقاط");
-  b1.type="button";b2.type="button";tabs.append(b1,b2);vb.appendChild(tabs);
+  b1.type="button";b2.type="button";tabs.append(b1,b2);
+  let b3=null,b4=null;
+  if(isAdm){b3=el("button","pvtab","الأصدقاء");b3.type="button";b4=el("button","pvtab","معلومات");b4.type="button";tabs.append(b3,b4)}
+  vb.appendChild(tabs);
   const body=el("div","pvbody");vb.appendChild(body);
 
   const row=(ic,label,val,extra)=>{const r=el("div","pvrow");
@@ -886,7 +896,7 @@ async function openView(u){
         try{await update(ref(db,"prefs/"+uid),{bio:String(v).slice(0,200)});prefs.bio=String(v).slice(0,200);drawInfo()}catch(e){alert("تعذّر الحفظ.")}};
       bio.appendChild(eb)}
     body.appendChild(bio);
-    if(pzv.song){const au=document.createElement("audio");au.controls=true;au.src=pzv.song;au.style.cssText="width:100%;margin-top:10px";body.appendChild(au)}
+
   }
   function drawGift(){
     body.textContent="";
@@ -923,9 +933,39 @@ async function openView(u){
         try{await set(ref(db,"points/"+u),n);alert("تم")}catch(e){alert("تعذّر")}};acts.appendChild(del)}
     body.appendChild(acts);
   }
-  b1.onclick=()=>{b1.classList.add("on");b2.classList.remove("on");drawInfo()};
-  b2.onclick=()=>{b2.classList.add("on");b1.classList.remove("on");drawGift()};
+  function drawFriendsTab(){
+    body.textContent="";
+    get(ref(db,"friends/"+u)).then(sn=>{
+      const ids=Object.keys(sn.val()||{});
+      if(!ids.length){body.appendChild(el("div","pvhint","مفيش أصدقاء ظاهرين."));return}
+      ids.forEach(fu=>{const r=el("div","pvrow");const l=el("div","pvl","");getP(fu).then(fp=>{l.textContent=flag(fp.country)+" "+fp.name});
+        const v=el("div","pvv","");r.append(l,v,el("span","pvic","👤"));
+        r.onclick=()=>openView(fu);body.appendChild(r)});
+    }).catch(()=>body.appendChild(el("div","pvhint","مش قادر أجيب القائمة.")));
+  }
+  function drawAbout(){
+    body.textContent="";
+    const add=(k,v)=>{const r=el("div","pvrow");r.append(el("div","pvl",k),el("div","pvv",v),el("span","pvic","ℹ"));body.appendChild(r)};
+    add("النوع","حساب "+rankOf(p).label);
+    add("الصلاحيات","إدارة الغرف والأعضاء"+(rankOf(p).label==="ماستر أونر"?" — كل الصلاحيات":""));
+    add("الغرفة الحالية",roomNow?roomNow.name:"N/A");
+    if(prefs.bio)body.appendChild(el("div","pvbio",prefs.bio));
+  }
+  if(b3)b3.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b3.classList.add("on");drawFriendsTab()};
+  if(b4)b4.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b4.classList.add("on");drawAbout()};
+  b1.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b1.classList.add("on");drawInfo()};
+  b2.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b2.classList.add("on");drawGift()};
   drawInfo();
+  if(pzv.song){
+    try{
+      const au=new Audio(pzv.song);au.volume=.7;
+      const tryPlay=()=>{au.play().catch(()=>{})};
+      if(userTouched)tryPlay();else addEventListener("pointerdown",()=>{if($("vm").classList.contains("on"))tryPlay()},{once:true});
+      const stop=()=>{try{au.pause();au.currentTime=0}catch(e){}};
+      $("vClose").addEventListener("click",stop,{once:true});
+      $("vm").addEventListener("click",e=>{if(e.target.id==="vm")stop()},{once:true});
+    }catch(e){}
+  }
 }
 $("vClose").onclick=()=>$("vm").classList.remove("on");
 $("clr").onclick=()=>{if(confirm("مسح كل رسائل هذه الغرفة؟"))remove(ref(db,`rooms/${room}/messages`))};
@@ -1024,6 +1064,8 @@ $("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)
 /* ===== تخصيص الحساب: ألوان وأغنية وخلفية وإطارات ===== */
 const NC_PLAIN=["#0b1b2b","#046b87","#0b6e4f","#7b3fe4","#c2185b","#e5484d","#f0b429","#8a6d00","#2f855a","#1d4ed8","#6b21a8","#111827"];
 const NC_ANIM=[["linear-gradient(90deg,#ff5f6d,#ffc371,#ff5f6d)"],["linear-gradient(90deg,#00c6ff,#0072ff,#00c6ff)"],["linear-gradient(90deg,#f857a6,#ff5858,#f857a6)"],["linear-gradient(90deg,#43e97b,#38f9d7,#43e97b)"]];
+let userTouched=false;
+["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{userTouched=true},{once:true,passive:true}));
 let PZ={},pzDraft={nc:"",frame:0,bg:"",song:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
 function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0}}
@@ -1040,6 +1082,7 @@ async function openPz(){
   drawPz();$("pz").classList.add("on");
 }
 function drawPz(){
+  const hint=$("pzAdmHint"); if(hint)hint.hidden=!rankOf(me);
   const cols=$("pzCols");cols.textContent="";
   NC_PLAIN.forEach(c=>{const b=el("button","pzsw"+(pzDraft.nc===c?" on":""));b.type="button";b.style.background=c;b.onclick=()=>{pzDraft.nc=c;drawPz()};cols.appendChild(b)});
   NC_ANIM.forEach((g,i)=>{const key="grad:"+i;const b=el("button","pzsw"+(pzDraft.nc===key?" on":""));b.type="button";b.style.background=g[0];b.title="لون متحرك";b.onclick=()=>{pzDraft.nc=key;drawPz()};cols.appendChild(b)});
