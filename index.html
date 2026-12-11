@@ -243,6 +243,12 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rprow .rpacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .rprow .rpacts button{border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:var(--field);color:var(--navy)}
 .rprow .rpacts .d{background:#b42318;color:#fff}
+/* الإشعارات وطلبات الصداقة: نافذة صغيرة فوق مش غطاء على الغرفة */
+#nf,#rq{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);inset-inline:8px;margin-inline:auto;max-width:380px;height:auto;max-height:min(58vh,430px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 34px rgba(1,40,50,.24);overflow:hidden;flex-direction:column}
+#nf.on,#rq.on{display:flex}
+#nf .ch,#rq .ch{padding:8px 12px;border-bottom:1px solid var(--line);flex:none}
+#nf .list,#rq .list{overflow:auto;padding:8px}
+@media(min-width:901px){#nf,#rq{inset-inline:auto 14px;margin-inline:0}}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -251,7 +257,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #attachMenu .amsw button.on{box-shadow:0 0 0 2px var(--navy)}
 #attachMenu .amb{width:100%;border:0;background:var(--field);border-radius:10px;padding:9px;font-weight:800;color:var(--navy);cursor:pointer;font-size:12px}
 #msgs .m .tx[data-tc]{font-weight:600}
-#app.roombg.darkbg #msgs .m .tx{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 8px rgba(0,0,0,.5)}
+#app.roombg.darkbg #msgs .m .tx:not([data-tc]){color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 8px rgba(0,0,0,.5)}
 #app.roombg.darkbg #msgs .m .nm,#app.roombg.darkbg #msgs .m .mtime,#app.roombg.darkbg #msgs .m .mflag{text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #app.roombg.darkbg #msgs .sys{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #radioList .rr{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:var(--field);margin-bottom:8px}
@@ -311,8 +317,6 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   #rc.open{transform:none}
   #frn{display:flex;position:fixed;inset:0 0 0 auto;width:min(320px,86vw);z-index:15;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
   #frn.open{transform:none}
-  #rq,#nf{display:flex;position:fixed;inset:0 0 0 auto;width:min(300px,86vw);z-index:16;transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
-  #rq.open,#nf.open{transform:none}
   .nrow{display:flex;gap:8px;align-items:center;padding:9px;border-radius:10px;background:var(--field);margin-bottom:6px}
   .nrow.unread{background:#e8f6ef}
   .nrow .nt{flex:1;font-size:13px;line-height:1.5}
@@ -379,7 +383,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   #outBtn{min-height:36px;padding:6px 8px}
   .chip{min-height:34px}
   #rc{width:100vw}
-  #uco,#lead,#rp,#rq,#nf,#frn{width:min(100vw,340px)}
+  #uco,#lead,#rp,#frn{width:min(100vw,340px)}
   .m .del{min-width:34px;min-height:34px}
   .pvtabs .pvtab{padding:10px 6px;font-size:12px}
   .frg{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
@@ -1423,8 +1427,8 @@ function renderReq(){
   list.sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).forEach(([u,v])=>{
     const row=el("div","nrow unread");
     const t=el("div","nt",v.name||"عضو");t.appendChild(el("small",null,tsAgo(v.ts)));
-    const ok=el("button","ok","قبول");ok.type="button";ok.onclick=()=>acceptReq(u);
-    const no=el("button","no","رفض");no.type="button";no.onclick=()=>declineReq(u);
+    const ok=el("button","ok","✓");ok.type="button";ok.title="قبول";ok.setAttribute("aria-label","قبول الطلب");ok.onclick=()=>acceptReq(u);
+    const no=el("button","no","✕");no.type="button";no.title="رفض";no.setAttribute("aria-label","رفض الطلب");no.onclick=()=>declineReq(u);
     row.append(t,ok,no);box.appendChild(row);
   });
 }
