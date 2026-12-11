@@ -280,6 +280,17 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .bub img.dmimg{max-width:190px;border-radius:10px;display:block;margin-bottom:3px;cursor:zoom-in}
 .tick{font-size:11px;color:#8a9aa5;letter-spacing:-1px}
 .tick.read{color:#1a9be0}
+.vaud{display:flex;align-items:center;gap:7px;margin-top:3px;max-width:250px}
+.vaud .vplay{width:30px;height:30px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:13px;cursor:pointer;flex:none;display:grid;place-items:center}
+.vaud .vwave{display:flex;align-items:center;gap:2px;height:26px;flex:1;min-width:90px;cursor:pointer}
+.vaud .vbar{width:3px;border-radius:2px;background:#c7d3d9;flex:none}
+.vaud .vbar.on{background:var(--green)}
+.vaud .vtime{font-size:11px;color:var(--muted);font-weight:700;flex:none;min-width:32px;text-align:center}
+#recBar{position:fixed;inset-inline:10px;bottom:120px;z-index:43;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:9px 12px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;color:var(--navy)}
+#recBar[hidden]{display:none}
+#recBar .dot{width:11px;height:11px;border-radius:50%;background:#d33;animation:recpulse 1s infinite;flex:none}
+#recBar .tmr{font-variant-numeric:tabular-nums}
+#recBar .stop{margin-inline-start:auto;border:0;border-radius:10px;padding:8px 14px;background:#fdecea;color:#b42318;font-weight:800;cursor:pointer;font-size:12px}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -620,6 +631,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
       <button type="button" class="toolbtn" id="micBtn" aria-label="تسجيل صوتي"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button>
       <button type="button" class="toolbtn" id="attachBtn" aria-label="إرفاق"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
+    <div id="recBar" hidden><span class="dot"></span><span>جاري التسجيل</span><span class="tmr" id="recTmr">0:00</span><button type="button" class="stop" id="recStop">إيقاف</button></div>
     <div id="voicePrev" hidden>
       <audio id="vpAudio" controls preload="metadata"></audio>
       <span id="vpLen" class="vpl"></span>
@@ -1229,9 +1241,7 @@ function addMsg(key,m){
     fr.setAttribute("allowfullscreen","");fr.allow="accelerometer;autoplay;encrypted-media;gyroscope;picture-in-picture";fr.loading="lazy";fr.title="يوتيوب";
     body.append(nm,bd,fr);txEl.remove()}
   else if(m.aud&&String(m.aud).startsWith("data:audio/")){
-    const wrap=el("div","maud");const au=document.createElement("audio");au.controls=true;au.preload="metadata";au.src=m.aud;
-    const lab=el("span","maudl","🎤 "+(m.dur?Math.round(m.dur)+" ث":"رسالة صوتية"));
-    wrap.append(au,lab);body.append(nm,bd,wrap);txEl.remove()}
+    body.append(nm,bd,buildVoice(m.aud,m.dur||0));txEl.remove()}
   else if(m.img&&String(m.img).startsWith("data:image/")){const im=new Image();im.src=m.img;im.className="mimg";im.loading="lazy";im.alt="صورة";
     im.onclick=()=>{const w=window.open("","_blank");if(w)w.document.write('<img src="'+m.img+'" style="max-width:100%">')};
     body.append(nm,bd,im);txEl.remove()}
@@ -1285,6 +1295,56 @@ function stopRoomReads(){
   if(roomReadTimer){clearInterval(roomReadTimer);roomReadTimer=null}
   if(roomReadUnsub){try{roomReadUnsub()}catch(e){}roomReadUnsub=null}
   roomReads={};
+}
+let _vAudio=null,_vBtn=null,_vWrap=null,_vPeaks={};
+function vfmt(sec){sec=Math.max(0,Math.round(sec||0));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}
+function vPeaksFor(src,cb){
+  if(_vPeaks[src])return cb(_vPeaks[src]);
+  try{
+    const bin=atob(src.split(",")[1]||"");const u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return cb(null);
+    const ac=new AC();ac.decodeAudioData(u8.buffer.slice(0)).then(buf=>{
+      const d=buf.getChannelData(0),N=26,step=Math.floor(d.length/N),out=[];
+      for(let i=0;i<N;i++){let m2=0;for(let j=0;j<step;j+=8){const v=Math.abs(d[i*step+j]||0);if(v>m2)m2=v}out.push(m2)}
+      const mx=Math.max(...out)||1;_vPeaks[src]=out.map(v=>Math.max(.18,v/mx));ac.close();cb(_vPeaks[src]);
+    }).catch(()=>{ac.close();cb(null)});
+  }catch(e){cb(null)}
+}
+function buildVoice(src,dur){
+  const wrap=el("div","vaud");
+  const play=el("button","vplay","▶");play.type="button";play.setAttribute("aria-label","تشغيل");
+  const wave=el("div","vwave");const time=el("span","vtime",vfmt(dur));
+  wrap.append(play,wave,time);
+  const draw=(peaks)=>{
+    wave.textContent="";
+    (peaks||Array.from({length:26},(_,i)=>0.3+0.5*Math.abs(Math.sin(i*1.7)))).forEach(h=>{
+      const b=el("div","vbar");b.style.height=Math.round(4+h*20)+"px";wave.appendChild(b);
+    });
+  };
+  draw(null);vPeaksFor(src,p=>draw(p));
+  const paint=(ratio)=>{const bars=wave.children;for(let i=0;i<bars.length;i++)bars[i].classList.toggle("on",i/bars.length<ratio)};
+  const reset=()=>{play.textContent="▶";paint(0);time.textContent=vfmt(dur)};
+  play.onclick=()=>{
+    if(_vAudio&&_vWrap===wrap&&!_vAudio.paused){_vAudio.pause();play.textContent="▶";return}
+    if(!_vAudio){_vAudio=new Audio()}
+    if(_vWrap!==wrap||_vAudio.dataset.src!==src){
+      if(_vBtn)_vBtn.textContent="▶";
+      _vAudio.src=src;_vAudio.dataset.src=src;_vWrap=wrap;_vBtn=play;
+      _vAudio.onended=()=>{reset()};
+      _vAudio.ontimeupdate=()=>{const d=_vAudio.duration||dur||1;paint(_vAudio.currentTime/d);time.textContent=vfmt(_vAudio.currentTime)};
+    }
+    _vAudio.play().then(()=>{play.textContent="⏸"}).catch(()=>{play.textContent="▶"});
+  };
+  wave.onclick=e=>{
+    const r=wave.getBoundingClientRect();const ratio=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+    if(_vWrap!==wrap||!_vAudio||_vAudio.dataset.src!==src){_vAudio=new Audio();_vAudio.src=src;_vAudio.dataset.src=src;_vWrap=wrap;_vBtn=play;
+      _vAudio.ontimeupdate=()=>{const d=_vAudio.duration||dur||1;paint(_vAudio.currentTime/d);time.textContent=vfmt(_vAudio.currentTime)};
+      _vAudio.onended=()=>reset()}
+    const d=_vAudio.duration||dur||0;
+    if(d){_vAudio.currentTime=ratio*d;paint(ratio);time.textContent=vfmt(ratio*d)}
+  };
+  return wrap;
 }
 function notice(t){const box=$("msgs");const d=el("div","sys warn",t);box.appendChild(d);box.scrollTop=box.scrollHeight}
 
@@ -2170,6 +2230,7 @@ document.addEventListener("click",e=>{
   closeAttachMenu();
 });
 let _rec=null,_recChunks=[],_recStart=0,_recTimer=null,_pendingVoice=null;
+if($("recStop"))$("recStop").onclick=()=>{if(_rec&&_rec.state==="recording")_rec.stop()};
 function showVoicePreview(src,secs){
   _pendingVoice={src:src,secs:secs};
   const p=$("voicePrev"); if(!p)return;
@@ -2195,6 +2256,7 @@ $("micBtn").onclick=async()=>{
     _rec.ondataavailable=e=>{if(e.data&&e.data.size)_recChunks.push(e.data)};
     _rec.onstop=async()=>{
       clearInterval(_recTimer);btn.classList.remove("rec");btn.style.color="";
+      const _rb=$("recBar");if(_rb)_rb.hidden=true;
       const secs=Math.max(1,Math.round((Date.now()-_recStart)/1000));
       stream.getTracks().forEach(t=>t.stop());
       const blob=new Blob(_recChunks,{type:_rec.mimeType||"audio/webm"});
@@ -2209,8 +2271,13 @@ $("micBtn").onclick=async()=>{
       fr.readAsDataURL(blob);
     };
     _rec.start();btn.classList.add("rec");btn.style.color="#d33";
-    notice("جاري التسجيل… دوس المايك تاني عشان توقف (دقيقة كحد أقصى).");
-    _recTimer=setInterval(()=>{if(Date.now()-_recStart>60000&&_rec&&_rec.state==="recording")_rec.stop()},1000);
+    const rb=$("recBar"),tm=$("recTmr");
+    if(rb){rb.hidden=false;if(tm)tm.textContent="0:00"}
+    _recTimer=setInterval(()=>{
+      const el2=Math.floor((Date.now()-_recStart)/1000);
+      if(tm)tm.textContent=Math.floor(el2/60)+":"+String(el2%60).padStart(2,"0");
+      if(el2>=60&&_rec&&_rec.state==="recording")_rec.stop();
+    },250);
   }catch(e){sysWarn("مش قادر أوصل للمايك — اسمح للموقع بالميكروفون وجرّب تاني.")}
 };
 /* ===== الراديو: 3 قنوات بث حقيقية ===== */
