@@ -545,7 +545,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
 <div id="optMenu" role="menu">
   <button id="omProfile" type="button">حسابي</button>
   <button id="omSettings" type="button">الإعدادات</button>
-  <button id="omLeave" type="button">تسجيل خروج من الغرف</button>
+  <button id="omNotif" type="button">الإشعارات</button>
   <button id="omOut" type="button">تسجيل خروج نهائي (من الحساب)</button>
   <div class="sep"></div>
   <a href="terms.html">شروط الاستخدام</a>
@@ -1398,6 +1398,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTune()}
 addEventListener("pagehide",()=>stopTune());
 $("omProfile").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
 $("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
+const omNotifEl=$("omNotif"); if(omNotifEl)omNotifEl.onclick=()=>{$("optMenu").classList.remove("on");closePanels();renderNotifs();$("nf").classList.add("on")};
 const omLeaveEl=$("omLeave"); if(omLeaveEl)omLeaveEl.onclick=async()=>{$("optMenu").classList.remove("on");await leaveRoom()};
 
 /* ===== تخصيص الحساب: ألوان وأغنية وخلفية وإطارات ===== */
