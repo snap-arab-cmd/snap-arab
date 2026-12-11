@@ -1838,6 +1838,7 @@ function drawRadioScreen(){
     const sb=el("button","rb rbs","■");sb.type="button";sb.setAttribute("aria-label","إيقاف "+r.label);sb.disabled=!on;
     sb.onclick=()=>{stopRadio();drawRadioChips();drawRadioScreen()};
     row.append(nm);
+    row.append(pb,sb);
     if(canMe("radio")){
       const eb=el("button","rb","✎");eb.type="button";eb.setAttribute("aria-label","تعديل لينك "+r.label);
       eb.style.background="var(--field)";eb.style.color="var(--navy)";
@@ -1850,7 +1851,7 @@ function drawRadioScreen(){
       };
       row.appendChild(eb);
     }
-    row.append(pb,sb);list.appendChild(row);
+    list.appendChild(row);
   });
 }
 function openRadioScreen(){drawRadioScreen();$("radio").classList.add("on")}
