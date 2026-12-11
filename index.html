@@ -259,6 +259,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #emojiPick .egrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:210px;overflow-y:auto;padding-top:6px}
 #emojiPick .egrid button{border:0;background:transparent;font-size:21px;line-height:1;padding:3px;cursor:pointer;border-radius:8px}
 #emojiPick .egrid button:hover{background:var(--field)}
+.maud{display:flex;flex-direction:column;gap:3px;margin-top:3px}.maud audio{max-width:230px;height:34px}.maudl{font-size:11px;opacity:.75}.toolbtn.rec{animation:recpulse 1s infinite}
+@keyframes recpulse{50%{opacity:.45}}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -702,7 +704,7 @@ function applyRoomLook(){
   if(!room)return;
   const c=rcfg(room);
   const hd=$("rt");if(hd)hd.style.color=c.icon||"";
-  const app=$("app");if(app){app.style.backgroundImage=c.bg?("linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),url("+c.bg+")"):"";app.style.backgroundSize="cover, 36% auto";app.style.backgroundRepeat="no-repeat, no-repeat";app.style.backgroundPosition="center, center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg);app.classList.remove("darkbg");
+  const app=$("app");if(app){app.style.backgroundImage=c.bg?("linear-gradient(rgba(255,255,255,.58),rgba(255,255,255,.58)),url("+c.bg+")"):"";app.style.backgroundSize="cover, cover";app.style.backgroundRepeat="no-repeat, no-repeat";app.style.backgroundPosition="center, center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg);app.classList.remove("darkbg");
     if(c.bg){const im=new Image();im.onload=()=>{try{
       const cv=document.createElement("canvas");cv.width=20;cv.height=20;
       const g=cv.getContext("2d");g.drawImage(im,0,0,20,20);
@@ -1173,6 +1175,10 @@ function addMsg(key,m){
   if(m.yt&&/^[A-Za-z0-9_-]{11}$/.test(m.yt)){const fr=el("iframe","myt");fr.src="https://www.youtube.com/embed/"+m.yt;
     fr.setAttribute("allowfullscreen","");fr.allow="accelerometer;autoplay;encrypted-media;gyroscope;picture-in-picture";fr.loading="lazy";fr.title="يوتيوب";
     body.append(nm,bd,fr);txEl.remove()}
+  else if(m.aud&&String(m.aud).startsWith("data:audio/")){
+    const wrap=el("div","maud");const au=document.createElement("audio");au.controls=true;au.preload="metadata";au.src=m.aud;
+    const lab=el("span","maudl","🎤 "+(m.dur?Math.round(m.dur)+" ث":"رسالة صوتية"));
+    wrap.append(au,lab);body.append(nm,bd,wrap);txEl.remove()}
   else if(m.img&&String(m.img).startsWith("data:image/")){const im=new Image();im.src=m.img;im.className="mimg";im.loading="lazy";im.alt="صورة";
     im.onclick=()=>{const w=window.open("","_blank");if(w)w.document.write('<img src="'+m.img+'" style="max-width:100%">')};
     body.append(nm,bd,im);txEl.remove()}
@@ -2075,7 +2081,37 @@ document.addEventListener("click",e=>{
   if(e.target.closest&&e.target.closest("#attachBtn"))return;
   closeAttachMenu();
 });
-$("micBtn").onclick=()=>notice("التسجيل الصوتي: لسه مش متاح في النسخة دي.");
+let _rec=null,_recChunks=[],_recStart=0,_recTimer=null;
+$("micBtn").onclick=async()=>{
+  const btn=$("micBtn");
+  if(_rec&&_rec.state==="recording"){_rec.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){sysWarn("المتصفح ده مش بيدعم التسجيل الصوتي.");return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4",""].find(t=>!t||(window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)))||"";
+    _rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+    _recChunks=[];_recStart=Date.now();
+    _rec.ondataavailable=e=>{if(e.data&&e.data.size)_recChunks.push(e.data)};
+    _rec.onstop=async()=>{
+      clearInterval(_recTimer);btn.classList.remove("rec");btn.style.color="";
+      const secs=Math.max(1,Math.round((Date.now()-_recStart)/1000));
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(_recChunks,{type:_rec.mimeType||"audio/webm"});
+      _rec=null;_recChunks=[];
+      if(secs>60){sysWarn("التسجيل أطول من دقيقة — جرّب أقصر.");return}
+      const fr=new FileReader();
+      fr.onload=async()=>{
+        let src=String(fr.result);
+        if(src.length>700000){sysWarn("التسجيل كبير أوي — جرّب أقصر.");return}
+        await pushMedia({aud:src,dur:secs},"[فويس]");
+      };
+      fr.readAsDataURL(blob);
+    };
+    _rec.start();btn.classList.add("rec");btn.style.color="#d33";
+    notice("جاري التسجيل… دوس المايك تاني عشان توقف (دقيقة كحد أقصى).");
+    _recTimer=setInterval(()=>{if(Date.now()-_recStart>60000&&_rec&&_rec.state==="recording")_rec.stop()},1000);
+  }catch(e){sysWarn("مش قادر أوصل للمايك — اسمح للموقع بالميكروفون وجرّب تاني.")}
+};
 /* ===== الراديو: 3 قنوات بث حقيقية ===== */
 const RADIO_DEFAULT=[
   {id:"music",label:"أغاني عربية",url:"https://stream.zeno.fm/qb1zvsykm98uv"},
