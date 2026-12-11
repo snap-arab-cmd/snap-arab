@@ -1590,9 +1590,10 @@ async function sendSticker(st){
       await update(ref(db,"threads/"+tid),{m:{[uid]:true,[other]:true},prof,last:{t:"[ملصق]",u:uid,ts:now}});
       await push(ref(db,`threads/${tid}/msgs`),{u:uid,t:"",stk:payload.stk,ts:now});
       await set(ref(db,"userThreads/"+uid+"/"+tid),true);
-      await set(ref(db,"userThreads/"+other+"/"+tid),true);
-      await runTransaction(ref(db,`threads/${tid}/unread/${other}`),v=>(v||0)+1);
-    }catch(e){notice("تعذّر إرسال الملصق.")}
+      try{await set(ref(db,"userThreads/"+other+"/"+tid),true)}catch(e){}
+      try{await runTransaction(ref(db,`threads/${tid}/unread/${other}`),v=>(v||0)+1)}catch(e){}
+      try{await notifyUser(other,"dm","رسالة خاصة جديدة من "+(me.name||"عضو"))}catch(e){}
+    }catch(e){console.error(e);notice("تعذّر إرسال الملصق.")}
     $("stkPanel").hidden=true;return;
   }
   pushMedia(payload,"[ملصق]");
@@ -3145,9 +3146,9 @@ $("dmImgFile").onchange=async e=>{
       await update(ref(db,"threads/"+tid),{m:{[uid]:true,[other]:true},prof,last:{t:"[صورة]",u:uid,ts:now}});
       await push(ref(db,`threads/${tid}/msgs`),{u:uid,t:"",img:src,ts:now});
       await set(ref(db,"userThreads/"+uid+"/"+tid),true);
-      await set(ref(db,"userThreads/"+other+"/"+tid),true);
-      await runTransaction(ref(db,`threads/${tid}/unread/${other}`),v=>(v||0)+1);
-      await notifyUser(other,"dm","رسالة خاصة جديدة من "+(me.name||"عضو"));
+      try{await set(ref(db,"userThreads/"+other+"/"+tid),true)}catch(e){}
+      try{await runTransaction(ref(db,`threads/${tid}/unread/${other}`),v=>(v||0)+1)}catch(e){}
+      try{await notifyUser(other,"dm","رسالة خاصة جديدة من "+(me.name||"عضو"))}catch(e){}
     }catch(err){console.error(err);notice("تعذّر إرسال الصورة.")}
   };
   i.onerror=()=>notice("مش عارف أقرا الصورة دي.");
