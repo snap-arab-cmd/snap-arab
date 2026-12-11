@@ -918,7 +918,7 @@ const okPhoto=s=>/^(data:image\/|https:\/\/lh3\.googleusercontent\.com\/)/.test(
 const hhmm=t=>new Date(t).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
 const dayKey=t=>new Date(t).toDateString();
 const MONTHS_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-function dayText(t){const d=new Date(t||Date.now());const base=d.getDate()+" "+MONTHS_AR[d.getMonth()];return d.getFullYear()===new Date().getFullYear()?base:base+" "+d.getFullYear()}
+function dayText(t){const d=new Date(t||Date.now());const base=d.toLocaleDateString("ar-EG",{day:"numeric",month:"long"});return d.getFullYear()===new Date().getFullYear()?base:base+" "+d.getFullYear()}
 function msgStamp(t){const ts=t||Date.now();return hhmm(ts)+" · "+dayText(ts)}
 function onlyTime(t){return hhmm(t||Date.now())}
 const dayLabel=t=>{const d=new Date(t),n=new Date();const one=864e5;
