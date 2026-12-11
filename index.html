@@ -1175,6 +1175,7 @@ function startApp(){
     if(muted>Date.now())tickMute();});
   let first=true;onValue(ref(db,"kicks/"+uid),s=>{if(first){first=false;return}if(s.exists())showBan("kick")});
   if(DM_ENABLED)watchThreads();
+  loadMyStickers();
   watchPoints();
   const lastRoom=localStorage.getItem("snap-last-room");
   if(lastRoom&&ROOMS.some(r=>r.id===lastRoom)){enterRoom(lastRoom)}
@@ -1476,7 +1477,9 @@ function stkData(st){if(_stkCache[st.id])return _stkCache[st.id];
   _stkCache[st.id]=d;return d}
 const READY_STICKERS=[{id:"r1",src:"stk/r1.webp"},{id:"r2",src:"stk/r2.webp"},{id:"b1",src:"stk/b1.webp"},{id:"b2",src:"stk/b2.webp"},{id:"b3",src:"stk/b3.webp"},{id:"b4",src:"stk/b4.webp"}];
 let myStickers={},stkTab="ready";
+let _stkLoaded=false;
 function loadMyStickers(){
+  if(_stkLoaded||!uid)return;_stkLoaded=true;
   try{onValue(ref(db,"stickers/"+uid),s=>{myStickers=s.val()||{};const pn=$("stkPanel");if(pn&&!pn.hidden)drawStkPanel()})}catch(e){}
 }
 function drawStkPanel(){
