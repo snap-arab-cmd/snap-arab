@@ -848,7 +848,8 @@ async function openView(u){
   const hd=el("div","pvh"+(isAdm?" pvadm":""));
   const accCol=pzOf(u).ac||readable(p.color)||"#046b87";
   hd.style.background="linear-gradient(160deg,"+accCol+" 0%,#012832 130%)";
-  if(pzv.bg){hd.style.backgroundImage="linear-gradient(160deg,rgba(1,40,50,.72),rgba(1,40,50,.86)),url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
+  if(pzv.bg){const tint=pzOf(u).ac||"#012832";
+    hd.style.backgroundImage="linear-gradient(160deg,"+tint+"cc,"+tint+"f2),url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
   const icons=el("div","pvicons");
   const mkIco=(label,txt,fn)=>{const b=el("button","pvico",txt);b.type="button";b.setAttribute("aria-label",label);b.onclick=fn;return b};
   icons.append(mkIco("إغلاق","✕",()=>$("vm").classList.remove("on")));
