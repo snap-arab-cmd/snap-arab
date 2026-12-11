@@ -268,6 +268,14 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #voicePrev .vpb{border:0;border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:12px;flex:none}
 #voicePrev .vps{background:var(--green);color:#fff}
 #voicePrev .vpc{background:#fdecea;color:#b42318}
+.dmthead .dmgear{margin-inline-start:auto;border:0;background:var(--field);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:15px;color:var(--navy)}
+#dmGear{background:var(--field);border-radius:12px;padding:8px;margin:6px 10px 0;font-size:13px}
+#dmGear[hidden]{display:none}
+#dmGear .dgrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px}
+#dmGear .dgt{border:0;border-radius:9px;padding:6px 10px;font-weight:800;font-size:12px;cursor:pointer;background:#e8f6ef;color:#0b6b3a}
+#dmGear .dgt.off{background:#fdecea;color:#b42318}
+#dmGear .dgb{background:#fdecea;color:#b42318}
+#blkList .pvrow{cursor:default}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -511,6 +519,8 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="sws" id="pmSw" role="radiogroup" aria-label="لون الاسم"></div>
   <div id="pmThemeWrap" hidden><div class="pzlab" style="text-align:start">لون الموقع (الشريط العلوي والسفلي وزرار الإرسال)</div><div class="pzrow" id="pmTheme"></div></div>
   <label class="age"><input type="checkbox" id="pmDmOff"><span>إيقاف الرسائل الخاصة (محدش يقدر يبعتلك خاص).</span></label>
+  <div class="pzlab" style="margin-top:12px">المحظورون</div>
+  <div id="blkList"><div class="pvhint" id="blkEmpty">مفيش حد محظور.</div></div>
   <button class="btn" id="pmSave">حفظ</button><button class="btn alt" id="pmPz" type="button" style="margin-bottom:10px">تخصيص حسابي (ألوان، إطار، خلفية، أغنية)</button>
   <button class="btn alt" id="pmCancel">إلغاء</button>
   <button class="btn alt" id="pmUpgrade" hidden>اربط بحساب جوجل واحفظ رسائلك</button>
@@ -549,7 +559,12 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
     <div class="dmbody" id="dmBody">
       <div class="dmlist" id="dmList"></div>
       <div class="dmthread" id="dmThread">
-        <div class="dmthead"><button class="dmback" id="dmBack">‹ رجوع</button><span class="n" id="dmWho">المحادثة</span></div>
+        <div class="dmthead"><button class="dmback" id="dmBack">‹ رجوع</button><span class="n" id="dmWho">المحادثة</span><button type="button" class="dmgear" id="dmGearBtn" aria-label="إعدادات المحادثة">⚙</button></div>
+        <div id="dmGear" hidden>
+          <div class="dgrow"><span>المحادثة مع هذا العضو</span><button type="button" id="dgClosed" class="dgt">مفتوحة</button></div>
+          <div class="dgrow"><span>استقبال صور منه</span><button type="button" id="dgNoImg" class="dgt">مسموحة</button></div>
+          <div class="dgrow"><span>حظر العضو</span><button type="button" id="dgBlock" class="dgt dgb">حظر</button></div>
+        </div>
         <div class="dmmsgs" id="dmMsgs"><div class="dmempty">اختر محادثة لبدء المراسلة</div></div>
         <form class="dmform" id="dmForm" autocomplete="off"><input id="dmText" maxlength="1000" placeholder="اكتب رسالة…" aria-label="رسالة خاصة"><button>إرسال</button></form>
         <div class="dmnote" id="dmOffNote" hidden>عفواً هذا العضو قامَ بإغلاق الرسائل الخاصة.</div>
@@ -888,6 +903,7 @@ function openEdit(first){
   $("pmErr").textContent="";
   $("pmCancel").style.display=first?"none":"block";
   $("pmDmOff").checked=draft.dmOff;
+  loadDmCfg().then(()=>renderBlocked());
   const isMaster=tierOfUser(me)==="master";
   $("pmThemeWrap").hidden=!isMaster;
   if(isMaster){
@@ -2326,6 +2342,55 @@ function openDM(otherUid){
   }
   renderDMList();
 }
+let dmCfgMine={};
+async function loadDmCfg(){
+  try{dmCfgMine=(await get(ref(db,"dmCfg/"+uid))).val()||{}}catch(e){dmCfgMine={}}
+}
+function dmCfgFor(o){return dmCfgMine[o]||{}}
+function paintDmGear(){
+  if(!dmCur)return;
+  const c=dmCfgFor(dmCur);
+  const a=$("dgClosed"),b=$("dgNoImg"),d=$("dgBlock");
+  if(a){a.textContent=c.closed?"مقفولة":"مفتوحة";a.classList.toggle("off",!!c.closed)}
+  if(b){b.textContent=c.noImg?"ممنوعة":"مسموحة";b.classList.toggle("off",!!c.noImg)}
+  if(d){d.textContent=c.blocked?"محظور":"حظر";d.classList.toggle("off",!!c.blocked)}
+}
+async function setDmCfg(o,patch){
+  const cur=dmCfgFor(o);const nv={...cur,...patch};
+  try{await update(ref(db,"dmCfg/"+uid+"/"+o),nv);dmCfgMine[o]=nv;paintDmGear();await applyDmGate();}
+  catch(e){alert("تعذّر الحفظ.")}
+}
+async function applyDmGate(){
+  if(!dmCur)return;
+  let theirs={};
+  try{theirs=(await get(ref(db,"dmCfg/"+dmCur+"/"+uid))).val()||{}}catch(e){}
+  const blockedMe=!!theirs.blocked, closedMe=!!theirs.closed;
+  const note=$("dmOffNote"),form=$("dmForm");
+  if(blockedMe){note.textContent="مش قادر تبعت — العضو حاظرك.";note.hidden=false;form.style.display="none"}
+  else if(closedMe){note.textContent="عفواً هذا العضو قامَ بإغلاق الرسائل الخاصة.";note.hidden=false;form.style.display="none"}
+  else if(dmOff){note.textContent="عفواً هذا العضو قامَ بإغلاق الرسائل الخاصة.";note.hidden=false;form.style.display="none"}
+  else{note.hidden=true;form.style.display="flex"}
+}
+function renderBlocked(){
+  const box=$("blkList"); if(!box)return;
+  box.textContent="";
+  const ids=Object.keys(dmCfgMine).filter(k=>dmCfgMine[k]&&dmCfgMine[k].blocked);
+  if(!ids.length){box.appendChild(el("div","pvhint","مفيش حد محظور."));return}
+  ids.forEach(bu=>{
+    const r=el("div","pvrow");const l=el("div","pvl","");getP(bu).then(fp=>{l.textContent=flag(fp.country)+" "+fp.name});
+    const ub=el("button","pvedit","فك الحظر");ub.type="button";
+    ub.onclick=async()=>{try{await update(ref(db,"dmCfg/"+uid+"/"+bu),{blocked:false});dmCfgMine[bu]={...dmCfgFor(bu),blocked:false};renderBlocked()}catch(e){alert("تعذّر.")}};
+    r.append(l,ub);box.appendChild(r);
+  });
+}
+if($("dmGearBtn"))$("dmGearBtn").onclick=()=>{const g=$("dmGear");if(g)g.hidden=!g.hidden;paintDmGear()};
+if($("dgClosed"))$("dgClosed").onclick=()=>setDmCfg(dmCur,{closed:!dmCfgFor(dmCur).closed});
+if($("dgNoImg"))$("dgNoImg").onclick=()=>setDmCfg(dmCur,{noImg:!dmCfgFor(dmCur).noImg});
+if($("dgBlock"))$("dgBlock").onclick=async()=>{
+  const on=!dmCfgFor(dmCur).blocked;
+  await setDmCfg(dmCur,{blocked:on});
+  if(on)notice("اتحظر — مش هيقدر يبعتلك خاص.");
+};
 async function openThread(other){
   if(!other)return;
   dmCur=other;
@@ -2333,8 +2398,8 @@ async function openThread(other){
   const p=await getP(other);dmProf=p;
   $("dmWho").textContent=p.name||"عضو";
   dmOff=!!p.dmOff;
-  $("dmOffNote").hidden=!dmOff;
-  $("dmForm").style.display=dmOff?"none":"flex";
+  await loadDmCfg(); paintDmGear(); const _g=$("dmGear"); if(_g)_g.hidden=true;
+  await applyDmGate();
   const tid=tidOf(uid,other);
   const box=$("dmMsgs");box.textContent="";
   if(dmMsgUnsub){try{dmMsgUnsub()}catch(e){}dmMsgUnsub=null}
