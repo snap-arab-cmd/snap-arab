@@ -146,7 +146,9 @@ body.ismaster .del{display:inline-flex;align-items:center}
 .msgwrap{position:relative;flex:1;display:flex;min-height:0}
 #msgs{flex:1;overflow-y:auto;padding:4px 10px;overscroll-behavior:contain;background:var(--surface);position:relative}
 @media(min-width:901px){.m:hover .myt{width:100%;max-width:260px;aspect-ratio:16/9;border:0;border-radius:10px;margin:4px 0;display:block;background:#000}
-.mimg{max-width:104px;max-height:104px;border-radius:10px;margin:4px 0;display:block;cursor:zoom-in}
+.mfile{position:relative;display:inline-block;width:46px;height:46px;margin:4px 0;border-radius:9px;overflow:hidden;cursor:zoom-in;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3)}
+.mfile .mimg{width:100%;height:100%;object-fit:cover;display:block;margin:0;opacity:.6}
+.mfile .mfilei{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
 .mtime{display:inline}}
 /* خلفية الغرفة تبان تحت الرسايل من غير ما تغطيها */
 #app.roombg main,#app.roombg .msgwrap,#app.roombg #msgs{background:transparent}
@@ -328,6 +330,7 @@ body.ismaster .del{display:inline-flex;align-items:center}
 #imgZoom[hidden]{display:none}
 #imgZoom img{max-width:86vw;max-height:76vh;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 #imgZoom .zx{position:absolute;top:12px;inset-inline-end:12px;border:0;background:rgba(255,255,255,.92);color:#122;border-radius:50%;width:36px;height:36px;font-size:16px;font-weight:800;cursor:pointer}
+#imgZoom .zdl{position:absolute;top:12px;inset-inline-start:12px;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:20px;background:rgba(255,255,255,.94);color:#122;font-weight:800;font-size:13px;text-decoration:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
 #attachMenu[hidden]{display:none}
 #attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
@@ -1320,9 +1323,12 @@ function addMsg(key,m){
   else if(m.aud&&String(m.aud).startsWith("data:audio/")){
     body.append(nm,bd,buildVoice(m.aud,m.dur||0));txEl.remove()}
   else if(m.stk&&m.stk.img){body.append(nm,bd,buildStk(m.stk));txEl.remove()}
-  else if(m.img&&String(m.img).startsWith("data:image/")){const im=new Image();im.src=m.img;im.className="mimg";im.loading="lazy";im.alt="صورة";
-    im.onclick=()=>openImg(m.img);
-    body.append(nm,bd,im);txEl.remove()}
+  else if(m.img&&String(m.img).startsWith("data:image/")){
+    const box=el("div","mfile");box.title="صورة — اضغط للتكبير";
+    const im=new Image();im.src=m.img;im.className="mimg";im.loading="lazy";im.alt="صورة";
+    const badge=el("span","mfilei","🖼");badge.setAttribute("aria-hidden","true");
+    box.append(im,badge);box.onclick=()=>openImg(m.img);
+    body.append(nm,bd,box);txEl.remove()}
   else body.append(nm,bd,txEl);
   body.append(el("span","mtime",m.ts?hhmm(m.ts):""));
 
@@ -1660,9 +1666,12 @@ function openImg(src){
   ov.textContent="";
   const im=new Image();im.src=src;im.alt="صورة";
   const x=document.createElement("button");x.type="button";x.className="zx";x.textContent="✕";
-  ov.appendChild(im);ov.appendChild(x);
+  const dl=document.createElement("a");dl.className="zdl";dl.textContent="⬇ تحميل الصورة";
+  const ext=(String(src).match(/^data:image\/([a-z0-9.+-]+)/i)||[])[1]||"jpg";
+  dl.href=src;dl.setAttribute("download","snap-image."+(ext==="jpeg"?"jpg":ext));
+  ov.appendChild(im);ov.appendChild(x);ov.appendChild(dl);
   const close=()=>{ov.hidden=true};
-  ov.onclick=close;x.onclick=e=>{e.stopPropagation();close()};
+  ov.onclick=close;x.onclick=e=>{e.stopPropagation();close()};dl.onclick=e=>e.stopPropagation();
   ov.hidden=false;
 }
 function buildStk(st){
