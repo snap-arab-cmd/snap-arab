@@ -343,6 +343,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   .pvtabs .pvtab{padding:10px 6px;font-size:12px}
   .frg{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
 }
+.hm{font-size:11px;margin-inline-start:3px}
+#rset{z-index:46}
 #pz{z-index:45}
 .frg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:8px 0}
 .frc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:0;background:transparent;border-radius:12px;cursor:pointer;font:inherit;color:inherit}
@@ -493,6 +495,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
       </div>
       <h1 id="rt"></h1>
       <button class="chip adm-only" id="clr">مسح الغرفة</button>
+      <button class="chip" id="roomSet" hidden aria-label="إعدادات الغرفة" title="إعدادات الغرفة">⚙ الغرفة</button>
       <div class="topacts">
         <button class="icobtn" id="repBtn" aria-label="البلاغات" title="البلاغات" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4h11l-1.5 3L15 10H4"/><path d="M4 21h4"/></svg><span class="nbadge" id="repBadge">0</span></button>
         <button class="icobtn promo" id="subBtn" aria-label="الكبار" title="الكبار — أعلى النقاط"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-9-5 4-3-6-3 6-5-4z"/></svg><span class="nbadge" id="subBadge">0</span></button>
@@ -543,6 +546,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 <aside id="rp"><div class="ch"><h2>البلاغات</h2><button class="chip" id="rpClose">إغلاق</button></div><div class="list" id="rpList"></div></aside>
 <aside id="rq"><div class="ch"><h2>طلبات الصداقة</h2><button class="chip" id="rqClose">إغلاق</button></div><div class="list" id="rqList"></div></aside>
 <aside id="nf"><div class="ch"><h2>الإشعارات</h2><button class="chip" id="nfClose">إغلاق</button></div><div class="list" id="nfList"></div></aside>
+<section class="screen ov" id="rset"><div class="box"><h2 id="rsetT" style="margin:2px 0 8px">إعدادات الغرفة</h2>
+  <div id="rsetBody" style="max-height:60vh;overflow:auto;text-align:start"></div>
+  <button class="btn" id="rsetClose" type="button" style="margin-top:10px">إغلاق</button></div></section>
 <section class="screen ov" id="qt"><div class="box"><h2 style="margin:2px 0 8px">رصيد الاشتراكات</h2>
   <div id="qtList" style="max-height:62vh;overflow:auto;text-align:start"></div>
   <button class="btn" id="qtClose" type="button" style="margin-top:10px">إغلاق</button></div></section>
@@ -602,6 +608,19 @@ function tierOfUser(p){if(!p)return "member";const r=p.role;
   try{if(typeof SUBS!=="undefined"&&SUBS&&SUBS[p.uid||p])return "premium"}catch(e){}return "member"}
 function can(p,priv){const t=PRIVS[tierOfUser(p)]||PRIVS.member;return !!t[priv]}
 const canMe=priv=>can(me,priv);
+const rcfg=id=>(RCFG[id]||{});
+const roomOwnerOf=id=>(rcfg(id).owner||null);
+const isRoomOwner=id=>!!uid&&roomOwnerOf(id)===uid;
+const isRoomMod=id=>!!uid&&!!(rcfg(id).mods&&rcfg(id).mods[uid]);
+const canRoomManage=id=>!!uid&&(tierOfUser(me)==="master"||isRoomOwner(id));
+const canRoomMod=id=>!!uid&&(canRoomManage(id)||isRoomMod(id));
+function applyRoomLook(){
+  if(!room)return;
+  const c=rcfg(room);
+  const hd=$("rt");if(hd)hd.style.color=c.icon||"";
+  const app=$("app");if(app){app.style.backgroundImage=c.bg?("url("+c.bg+")"):"";app.style.backgroundSize="cover";app.style.backgroundPosition="center"}
+  const sb=$("roomSet");if(sb)sb.hidden=!canRoomManage(room);
+}
 const rankCapOf=p=>{const t=PRIVS[tierOfUser(p)]||PRIVS.member;return t.rankCap||0};
 const isStaffTier=p=>{const t=tierOfUser(p);return t==="master"||t==="owner"||t==="super"||t==="admin"};
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
@@ -847,6 +866,9 @@ function renderRooms(){[$("rl")].filter(Boolean).forEach(box=>{box.textContent="
     const head=el("div","rhead");
     const cnt=el("span","cnt");cnt.innerHTML=PEOPLE_SVG;cnt.appendChild(document.createTextNode(String(count(r.id))));
     head.append(el("span","fl",roomFlag(r.id)),el("span",null,"غرفة ‖ "+roomLabel(r.id)),el("span",null,"|"),cnt);
+    const rc0=rcfg(r.id);
+    if(rc0.icon){const d=el("span");d.style.cssText="width:10px;height:10px;border-radius:50%;display:inline-block;background:"+rc0.icon;head.appendChild(d)}
+    if(rc0.owner){const o=el("span",null,"👑");o.title="غرفة بمالك";head.appendChild(o)}
     const joined=r.id===room;
     const go=el("button","go"+(joined&&LEAVE_ROOM_ENABLED?" leave":""));go.type="button";
     const ic=el("span","ic");ic.innerHTML=ENTER_SVG;go.appendChild(ic);
@@ -911,7 +933,7 @@ function renderUsers(){
 }
 async function enterRoom(id){
   if(room){try{const o=ref(db,`presence/${room}/${uid}`);await onDisconnect(o).cancel();await remove(o)}catch(e){}}
-  unsubs.forEach(f=>f());unsubs=[];room=id;try{localStorage.setItem("snap-last-room",id)}catch(e){}$("rt").textContent=rname(id);$("msgs").textContent="";lastMsgUid=null;lastMsgTs=0;jumpCount=0;$("jumpBtn").hidden=true;
+  unsubs.forEach(f=>f());unsubs=[];room=id;try{localStorage.setItem("snap-last-room",id)}catch(e){}$("rt").textContent=rname(id);applyRoomLook();$("msgs").textContent="";lastMsgUid=null;lastMsgTs=0;jumpCount=0;$("jumpBtn").hidden=true;
   const s=el("div","sys","دخلت غرفة «"+rname(id)+"»");$("msgs").appendChild(s);renderRooms();renderUsers();
   const mine=ref(db,`presence/${id}/${uid}`);await set(mine,{name:me.name||"زائر",color:me.color||COLORS[0],country:me.country||"XX"}).catch(e=>console.warn("presence",e));onDisconnect(mine).remove();
   const q=query(ref(db,`rooms/${id}/messages`),limitToLast(100));
@@ -937,7 +959,7 @@ function addMsg(key,m){
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
   d.append(ab,body,fl);
   const myTier=tierOfUser(me);
-  if(canMe("mod")||(myTier==="premium"&&m.uid===uid&&room==="الصالة العامة"))d.append(del);box.appendChild(d);
+  if(canMe("mod")||canRoomMod(room)||(myTier==="premium"&&m.uid===uid&&room==="الصالة العامة"))d.append(del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
     if(isSubAccount(p)){const ac=pzOf(m.uid).ac||readable(p.color)||"#046b87";
       const pill=el("span","mpill");pill.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
@@ -946,6 +968,7 @@ function addMsg(key,m){
       const cr=el("span","mcr","👑");
       const host=nm.parentElement;if(host){host.insertBefore(pill,host.firstChild);pill.append(cr,nm)}}
     const r=rankOf(p);
+    if(isRoomMod(room)||isRoomOwner(room)){const hm=el("span","hm",isRoomOwner(room)?"👑":"🔨");hm.title=isRoomOwner(room)?"صاحب الغرفة":"مشرف الغرفة";bd.appendChild(hm)}
     if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
     else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+" · "+pointsOf(m.uid)+" نقطة"}});
   while(box.children.length>300)box.removeChild(box.firstChild);
@@ -1144,6 +1167,10 @@ async function openView(u){
         mkBtn("إزالة من الإدارة",async()=>{if(!confirm("إزالة "+p.name+" من الإدارة؟"))return;
           try{await remove(ref(db,"admins/"+u));p.role=null;mg.remove();notice("تم")}catch(e){notice("تعذّر.")}});
       }
+    }
+    if(room&&canRoomMod(room)&&presenceAll[room]&&presenceAll[room][u]){
+      mkBtn("كتم في الغرفة (10 دقايق)",async()=>{if(!confirm("تكتم "+p.name+" في غرفة "+rname(room)+"؟"))return;
+        try{await set(ref(db,"roomCfg/"+room+"/mutes/"+u),Date.now()+10*60000);notice("اتكتم في الغرفة")}catch(e){notice("تعذّر.")}});
     }
     if(canMe("subs")){
       const has=!!(SUBS&&SUBS[u]);
@@ -1502,7 +1529,7 @@ async function bonusOnce(kind,amount){
 
 /* ---------- النقاط ولوحة الكبار ---------- */
 let pointsMap={},giftMap={};
-let REQ={},FR={},NF={},RP={},SUBS={},QUOTA={},GRANTS={},lastMyRank=0;
+let REQ={},FR={},NF={},RP={},SUBS={},QUOTA={},GRANTS={},RCFG={},lastMyRank=0;
 function tsAgo(ts){if(!ts)return "";const d=Math.floor((Date.now()-ts)/1000);if(d<60)return "دلوقتي";if(d<3600)return Math.floor(d/60)+" دقيقة";if(d<86400)return Math.floor(d/3600)+" ساعة";return Math.floor(d/86400)+" يوم"}
 function giftsIn(u){const g=giftMap[u]||{};return Object.values(g).reduce((a,x)=>a+(typeof x?.amount==="number"?x.amount:0),0)}
 function watchPoints(){
@@ -1513,6 +1540,7 @@ function watchPoints(){
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"quotas"),s=>{QUOTA=s.val()||{};const q=$("qt");if(q&&q.classList.contains("open"))renderQuota()},e=>console.warn("quotas",e));
   onValue(ref(db,"grants"),s=>{GRANTS=s.val()||{}},e=>console.warn("grants",e));
+  onValue(ref(db,"roomCfg"),s=>{RCFG=s.val()||{};applyRoomLook();renderRooms();},e=>console.warn("roomCfg",e));
   onValue(ref(db,"notifs/"+uid),s=>{NF=s.val()||{};renderNotifs();updateBadges()},e=>console.warn("nf",e));
   if(canMe("reports")){const rb=$("repBtn");if(rb)rb.hidden=false;
     onValue(ref(db,"reports"),s=>{RP=s.val()||{};renderReports();updateBadges()},e=>console.warn("reports",e));}
@@ -1565,6 +1593,66 @@ $("reqBtn").onclick=()=>{closePanels();renderReq();$("rq").classList.add("on")};
 $("nfClose").onclick=()=>$("nf").classList.remove("on");
 $("rpClose").onclick=()=>$("rp").classList.remove("on");
 const repBtnEl=$("repBtn"); if(repBtnEl)repBtnEl.onclick=()=>{closePanels();renderReports();$("rp").classList.add("on")};
+function onlineMembers(){
+  const ids=[...new Set(Object.keys(presenceAll).flatMap(r=>Object.keys(presenceAll[r]||{})))];
+  return ids.filter(x=>x!==uid);
+}
+function renderRoomSet(){
+  if(!room)return;
+  const box=$("rsetBody");box.textContent="";
+  const c=rcfg(room);
+  $("rsetT").textContent="إعدادات الغرفة — "+rname(room);
+  const add=(label)=>{const d=el("div","pzlab",label);box.appendChild(d);return d};
+  add("لون أيقونة الغرفة");
+  const row=el("div","pzrow");
+  const COLS=["","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#012832","#2e9e4f","#f0b429"];
+  COLS.forEach(cc=>{const b=el("button","pzsw"+(c.icon===cc||(!c.icon&&!cc)?" on":""));b.type="button";b.style.background=cc||"#fff";b.title=cc||"افتراضي";
+    b.onclick=async()=>{try{await set(ref(db,"roomCfg/"+room+"/icon"),cc);notice("تم")}catch(e){notice("تعذّر.")}};row.appendChild(b)});
+  box.appendChild(row);
+  add("صورة خلفية الغرفة");
+  const brow=el("div","pzrow");
+  const up=el("button","btn alt","ارفع صورة");up.type="button";
+  const fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.hidden=true;
+  up.onclick=()=>fi.click();
+  fi.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{
+    const src=String(r.result);if(src.length>400000){notice("الصورة كبيرة.");return}
+    try{await set(ref(db,"roomCfg/"+room+"/bg"),src);notice("تم")}catch(err){notice("تعذّر.")}};r.readAsDataURL(f)};
+  const clr=el("button","btn alt","مسح الخلفية");clr.type="button";
+  clr.onclick=async()=>{try{await remove(ref(db,"roomCfg/"+room+"/bg"));notice("تم")}catch(e){notice("تعذّر.")}};
+  brow.append(up,clr,fi);box.appendChild(brow);
+  if(tierOfUser(me)==="master"){
+    add("مالك الغرفة");
+    const orow=el("div","pzrow");
+    const sel=document.createElement("select");sel.className="pvin";
+    const o0=document.createElement("option");o0.value="";o0.textContent="بدون مالك";sel.appendChild(o0);
+    onlineMembers().forEach(mu=>{const o=document.createElement("option");o.value=mu;o.textContent=mu.slice(0,8)+"…";if(c.owner===mu)o.selected=true;sel.appendChild(o)});
+    const sb=el("button","pvedit","حفظ");sb.type="button";
+    sb.onclick=async()=>{try{const v=sel.value;if(v){await set(ref(db,"roomCfg/"+room+"/owner"),v)}else{await remove(ref(db,"roomCfg/"+room+"/owner"))}notice("تم")}catch(e){notice("تعذّر.")}};
+    orow.append(sel,sb);box.appendChild(orow);
+  }
+  if(canRoomManage(room)){
+    add("مشرفو الغرفة");
+    const mods=c.mods||{};
+    const mrow=el("div","pzrow");
+    Object.keys(mods).forEach(mu=>{
+      const chip=el("span","chip",mu.slice(0,8)+"… 🔨");chip.style.cursor="pointer";
+      chip.onclick=async()=>{if(!confirm("تشيل الإشراف؟"))return;try{await remove(ref(db,"roomCfg/"+room+"/mods/"+mu));notice("تم")}catch(e){notice("تعذّر.")}};
+      mrow.appendChild(chip);
+    });
+    if(!Object.keys(mods).length)mrow.appendChild(el("span","pvmg","مفيش مشرفين."));
+    box.appendChild(mrow);
+    const arow=el("div","pzrow");
+    const sel2=document.createElement("select");sel2.className="pvin";
+    onlineMembers().filter(x=>!mods[x]).forEach(mu=>{const o=document.createElement("option");o.value=mu;o.textContent=mu.slice(0,8)+"…";sel2.appendChild(o)});
+    const ab=el("button","pvedit","تعيين مشرف");ab.type="button";
+    ab.onclick=async()=>{if(!sel2.value)return;try{await set(ref(db,"roomCfg/"+room+"/mods/"+sel2.value),true);notice("تم")}catch(e){notice("تعذّر.")}};
+    arow.append(sel2,ab);box.appendChild(arow);
+  }
+  const hint=el("div","pvhint","المشرف بيحذف رسايل ويكتم جوه الغرفة دي بس — مش بيمس الاشتراكات ولا صلاحيات الإدارة.");
+  box.appendChild(hint);
+}
+const rsBtn=$("roomSet"); if(rsBtn)rsBtn.onclick=()=>{renderRoomSet();$("rset").classList.add("on")};
+const rsClose=$("rsetClose"); if(rsClose)rsClose.onclick=()=>$("rset").classList.remove("on");
 function renderQuota(){
   const box=$("qtList");box.textContent="";
   const myTier=tierOfUser(me);
