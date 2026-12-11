@@ -816,6 +816,7 @@ $("send").addEventListener("submit",async e=>{
 
 /* ---------- كارت العضو ---------- */
 async function openView(u){
+  closePanels();$("vm").classList.add("on");
   const p=await getP(u),vb=$("vb");vb.textContent="";
   const rk=rankInfo(pointsOf(u));
   const tier=tierOf(rk.n);
