@@ -299,6 +299,8 @@ body.ismaster .del{display:inline-flex;align-items:center}
 #recBar .stop{margin-inline-start:auto;border:0;border-radius:10px;padding:8px 14px;background:#fdecea;color:#b42318;font-weight:800;cursor:pointer;font-size:12px}
 #stkPanel{position:fixed;inset-inline-end:10px;bottom:64px;z-index:42;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px;width:min(320px,92vw)}
 #stkPanel[hidden]{display:none}
+#stkPanel .stkhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 8px;font-weight:800;color:var(--navy);font-size:13px}
+#stkPanel .stkhead button{border:0;background:var(--field);border-radius:9px;padding:5px 10px;font-weight:800;font-size:12px;color:var(--navy);cursor:pointer}
 #stkPanel .stkgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:220px;overflow-y:auto;padding-top:6px}
 #stkPanel .stkgrid button{border:0;background:var(--field);border-radius:12px;padding:4px;cursor:pointer;position:relative}
 #stkPanel .stkgrid img{width:100%;display:block;border-radius:9px}
@@ -690,6 +692,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <a href="child-safety.html">سلامة الأطفال</a>
 </div>
 <div id="stkPanel" hidden>
+  <div class="stkhead"><span>الملصقات</span><button type="button" id="stkClose">إغلاق</button></div>
   <div class="etabs" id="stkTabs"></div>
   <div class="stkgrid" id="stkGrid"></div>
 </div>
@@ -1485,6 +1488,7 @@ async function sendSticker(st){
   $("stkPanel").hidden=true;
 }
 if($("amStk"))$("amStk").onclick=toggleStkPanel;
+if($("stkClose"))$("stkClose").onclick=()=>{const p2=$("stkPanel");if(p2)p2.hidden=true};
 $("stkImgFile").onchange=e=>{
   const f=e.target.files[0];e.target.value="";
   if(!f)return;
