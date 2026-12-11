@@ -155,7 +155,6 @@ body.ismaster .del{display:inline-flex;align-items:center}
 #medFloat.mini .yfb{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .ytchip{border:0;background:transparent;padding:0;width:44px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:4px 0}
 .ytchip svg{display:block}
-.mdatetime{display:block;font-size:9px;color:var(--muted);opacity:.8;margin-top:2px;line-height:1.15}
 #libPanel{position:fixed;inset-inline-end:10px;bottom:64px;z-index:42;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px;width:min(340px,94vw);max-height:min(62vh,460px);display:flex;flex-direction:column;gap:6px}
 #libPanel[hidden]{display:none}
 #libPanel .lh{display:flex;align-items:center;justify-content:space-between;font-weight:800;color:var(--navy);font-size:13px}
@@ -1370,11 +1369,6 @@ function addMsg(key,m){
     box.append(im,badge);box.onclick=()=>openImg(m.img);
     body.append(nm,bd,box);txEl.remove()}
   else body.append(nm,bd,txEl);
-  const prevMsgs=box.querySelectorAll(".m");
-  const prevTs=prevMsgs.length?Number(prevMsgs[prevMsgs.length-1].dataset.ts||0):0;
-  d.dataset.ts=m.ts||Date.now();
-  const tsNow=m.ts||Date.now();
-  body.append(el("span","mdatetime",(!prevTs||dayKey(prevTs)!==dayKey(tsNow))?msgStamp(tsNow):onlyTime(tsNow)));
 
 
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
