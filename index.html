@@ -145,16 +145,36 @@ body.ismaster .del{display:inline-flex;align-items:center}
 .nbadge[hidden]{display:none}
 .msgwrap{position:relative;flex:1;display:flex;min-height:0}
 #msgs{flex:1;overflow-y:auto;padding:4px 10px;overscroll-behavior:contain;background:var(--surface);position:relative}
-#ytFloat{position:fixed;inset-inline-end:10px;bottom:70px;z-index:44;width:min(300px,92vw);background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(1,40,50,.28);overflow:hidden}
-#ytFloat .yfh{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0f1115;color:#fff}
-#ytFloat .yft{font-weight:800;flex:1;font-size:12px;display:flex;align-items:center;gap:5px}
-#ytFloat .yfh button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:8px;width:26px;height:24px;font-size:12px;line-height:1;cursor:pointer}
-#ytFloat .yfb{aspect-ratio:16/9;background:#000}
-#ytFloat .yfb iframe{width:100%;height:100%;border:0;display:block}
-#ytFloat.mini{width:auto}
-#ytFloat.mini .yfb{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#medFloat{position:fixed;inset-inline-end:10px;bottom:70px;z-index:44;width:min(300px,92vw);background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(1,40,50,.28);overflow:hidden}
+#medFloat .yfh{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#0f1115;color:#fff}
+#medFloat .yft{font-weight:800;flex:1;font-size:12px;display:flex;align-items:center;gap:5px}
+#medFloat .yfh button{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:8px;width:26px;height:24px;font-size:12px;line-height:1;cursor:pointer}
+#medFloat .yfb{aspect-ratio:16/9;background:#000}
+#medFloat .yfb iframe{width:100%;height:100%;border:0;display:block}
+#medFloat.mini{width:auto}
+#medFloat.mini .yfb{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .ytchip{border:0;background:transparent;padding:0;width:44px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin:4px 0}
 .ytchip svg{display:block}
+#libPanel{position:fixed;inset-inline-end:10px;bottom:64px;z-index:42;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px;width:min(340px,94vw);max-height:min(62vh,460px);display:flex;flex-direction:column;gap:6px}
+#libPanel[hidden]{display:none}
+#libPanel .lh{display:flex;align-items:center;justify-content:space-between;font-weight:800;color:var(--navy);font-size:13px}
+#libPanel .lh button{border:0;background:var(--field);border-radius:8px;padding:5px 10px;font-weight:700;color:var(--navy);cursor:pointer;font-size:12px}
+#libPanel .ls{display:flex;gap:6px}
+#libPanel .ls input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;font-family:inherit}
+#libPanel .ls button{border:0;background:var(--navy);color:#fff;border-radius:10px;padding:8px 12px;font-weight:800;font-size:12px;cursor:pointer}
+#libPanel .lc{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+#libPanel .lchip{border:0;background:var(--field);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--navy);white-space:nowrap;cursor:pointer}
+#libPanel .lchip.on{background:var(--navy);color:#fff}
+#libPanel .ll{overflow-y:auto;flex:1;min-height:80px}
+#libPanel .lrow{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line)}
+#libPanel .lrow:last-child{border-bottom:0}
+#libPanel .lt{flex:1;font-size:12px;color:var(--navy);line-height:1.35;max-height:2.7em;overflow:hidden}
+#libPanel .lplay{width:32px;height:32px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:12px;cursor:pointer;flex:none}
+#libPanel .lbm{font-size:12px;color:var(--muted);padding:10px 4px;text-align:center}
+#libPanel .lf{font-size:10px;color:var(--muted);text-align:center}
+#libBar{position:fixed;inset-inline:10px;bottom:120px;z-index:43;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:12px}
+#libBar .lbn{flex:1;color:var(--navy);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#libBar .lbb{width:30px;height:30px;border-radius:50%;border:0;background:var(--field);color:var(--navy);cursor:pointer;flex:none}
 .mfile{position:relative;display:inline-block;width:46px;height:46px;margin:4px 0;border-radius:9px;overflow:hidden;cursor:zoom-in;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3)}
 .mfile .mimg{width:46px;height:46px;object-fit:cover;display:block;margin:0;opacity:.6;max-width:46px;max-height:46px}
 .mfile .mfilei{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
@@ -707,6 +727,13 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
       <span class="rlab" id="radioNow">الراديو</span>
       <span class="rlab">مستمعين <b id="radioNum">0</b></span>
     </div>
+    <div id="libPanel" role="dialog" aria-label="مكتبة صوت وفيديو" hidden>
+      <div class="lh"><span>🎵 مكتبة صوت وفيديو</span><button type="button" id="libClose">إغلاق</button></div>
+      <div class="ls"><input id="libQ" type="search" placeholder="دوّر… (مثال: jazz، قرآن، comedy)" aria-label="بحث في المكتبة"><button type="button" id="libGo">بحث</button></div>
+      <div class="lc" id="libCats"></div>
+      <div class="ll" id="libList"></div>
+      <div class="lf">المصدر: Archive.org — بث مباشر بدون إعلانات</div>
+    </div>
     <div id="radioMenu" role="menu" hidden>
       <div class="rmh">قنوات الراديو</div>
       <div id="rmList"></div>
@@ -760,6 +787,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="amh" style="margin-top:8px">إرسال للغرفة</div>
   <button id="amPic" type="button" class="amb">صورة من جهازك</button>
   <button id="amStk" type="button" class="amb" style="margin-top:6px">ملصقات</button>
+  <button id="amLib" type="button" class="amb" style="margin-top:6px">🎵 مكتبة صوت وفيديو</button>
   <input type="file" id="amPicFile" accept="image/*" hidden>
 </div>
 <aside id="lead"><div class="ch"><h2>الكبار — أعلى النقاط</h2><button class="chip" id="ldClose">إغلاق</button></div>
@@ -775,7 +803,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <button class="btn" id="qtClose" type="button" style="margin-top:10px">إغلاق</button></div></section>
 <section class="screen ov" id="radio"><div class="box"><h2 style="margin:2px 0 8px">الراديو</h2>
   <div id="radioList" style="max-height:60vh;overflow:auto;text-align:start"></div>
-  <button class="btn" id="radioClose" type="button" style="margin-top:10px">إغلاق</button></div></section>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="libOpen" type="button">🎵 مكتبة صوت وفيديو</button><button class="btn" id="radioClose" type="button">إغلاق</button></div></div></section>
 <aside id="frn"><div class="ch"><h2>الأصدقاء</h2><button class="chip" id="frClose">إغلاق</button></div><div class="list" id="frList"></div></aside>
 <nav id="tabbar" aria-label="التنقل الرئيسي">
   <button type="button" data-view="options">خيارات</button>
@@ -1669,27 +1697,126 @@ $("stkAudFile").onchange=async e=>{
   a.onerror=()=>notice("مش عارف أقرا الملف ده.");
 };
 loadMyStickers();
+const LIB_CATS=[
+  {id:"oldtimeradio",label:"إذاعة زمان",media:"audio",q:"collection:oldtimeradio"},
+  {id:"netlabels",label:"موسيقى حرة",media:"audio",q:"collection:netlabels"},
+  {id:"librivox",label:"كتب صوتية",media:"audio",q:"collection:librivoxaudio"},
+  {id:"features",label:"أفلام",media:"movies",q:"collection:feature_films"},
+  {id:"prelinger",label:"أفلام قصيرة",media:"movies",q:"collection:prelinger"}
+];
+let libCat="oldtimeradio",libQ="",libAudio=null,libLoaded=false;
+function libUrlOf(name){return String(name||"").split("/").map(encodeURIComponent).join("/")}
+function stopLib(){
+  if(libAudio){const a=libAudio;libAudio=null;try{a.pause();a.removeAttribute("src");a.load()}catch(e){}}
+  const b=document.getElementById("libBar");if(b)b.remove();
+}
+function playLibAudio(url,title){
+  stopTune();stopLib();
+  const bar=el("div");bar.id="libBar";
+  const nm=el("span","lbn",title||"مكتبة");nm.title=title||"";
+  const pb=el("button","lbb","⏸");pb.type="button";pb.setAttribute("aria-label","إيقاف مؤقت");
+  const sb=el("button","lbb","■");sb.type="button";sb.setAttribute("aria-label","إيقاف");
+  bar.append(nm,pb,sb);document.body.appendChild(bar);
+  const a=new Audio(url);libAudio=a;
+  a.play().catch(()=>{notice("تعذّر التشغيل — جرّب حاجة تانية.");stopLib()});
+  pb.onclick=()=>{if(a.paused){a.play().catch(()=>{});pb.textContent="⏸"}else{a.pause();pb.textContent="▶"}};
+  sb.onclick=()=>stopLib();
+  a.onended=()=>stopLib();
+}
+async function libPlay(id,media,title){
+  const r=await fetch("https://archive.org/metadata/"+encodeURIComponent(id));const j=await r.json();
+  const files=(j.files||[]).filter(f=>f.name&&!/\.(torrent|xml|json|sqlite|zip|gz|png|jpg|jpeg|gif|pdf|txt|nfo|m3u|sfv)$/i.test(f.name));
+  const pick=re=>files.find(f=>re.test(f.format||"")||re.test(f.name||""));
+  let f=null,isVideo=false;
+  if(media==="movies"){
+    f=pick(/MPEG4|h\.264|512Kb MPEG4|Ogg Video|WebM/i);
+    if(f&&!/\.(mp4|m4v|webm|ogv)$/i.test(f.name))f=null;
+    isVideo=!!f;
+    if(!f)f=pick(/MP3/i);
+  }else{
+    f=pick(/VBR MP3|128Kbps MP3|64Kbps MP3|MP3|Ogg Vorbis/i);
+  }
+  if(!f){notice("مفيش ملف يتشغل في الحتة دي.");return}
+  const url="https://archive.org/download/"+encodeURIComponent(id)+"/"+libUrlOf(f.name);
+  if(isVideo)openFloatPlayer(url,{video:true,title:"🎬 "+(title||"فيديو")});
+  else playLibAudio(url,title);
+}
+function drawLibCats(){
+  const box=document.getElementById("libCats");if(!box)return;box.textContent="";
+  LIB_CATS.forEach(c=>{
+    const b=el("button","lchip"+(c.id===libCat?" on":""),c.label);b.type="button";
+    b.onclick=()=>{libCat=c.id;libQ="";const q=document.getElementById("libQ");if(q)q.value="";drawLibCats();libLoad()};
+    box.appendChild(b);
+  });
+}
+async function libLoad(){
+  const list=document.getElementById("libList");if(!list)return;
+  list.textContent="";list.appendChild(el("div","lbm","بيحمّل…"));
+  const cat=LIB_CATS.find(c=>c.id===libCat)||LIB_CATS[0];
+  const q=libQ?("("+libQ+") AND mediatype:"+cat.media):cat.q;
+  const url="https://archive.org/advancedsearch.php?q="+encodeURIComponent(q)+"&fl%5B%5D=identifier&fl%5B%5D=title&rows=15&page=1&output=json&sort%5B%5D=downloads+desc";
+  try{
+    const r=await fetch(url);const j=await r.json();
+    const docs=(j.response&&j.response.docs)||[];
+    list.textContent="";
+    if(!docs.length){list.appendChild(el("div","lbm","مفيش نتايج — جرّب كلمة تانية."));return}
+    docs.forEach(d=>{
+      const row=el("div","lrow");
+      const t=el("div","lt",String(d.title||d.identifier||""));t.title=t.textContent;
+      const b=el("button","lplay",cat.media==="movies"?"🎬":"▶");b.type="button";b.setAttribute("aria-label","تشغيل");
+      b.onclick=async()=>{const old=b.textContent;b.disabled=true;b.textContent="…";
+        try{await libPlay(d.identifier,cat.media,d.title)}catch(e){notice("تعذّر التشغيل.")}finally{b.disabled=false;b.textContent=old}};
+      row.append(t,b);list.appendChild(row);
+    });
+  }catch(e){list.textContent="";list.appendChild(el("div","lbm","تعذّر التحميل — جرّب تاني."))}
+}
+function toggleLib(){
+  const p=document.getElementById("libPanel");if(!p)return;
+  if(!p.hidden){p.hidden=true;return}
+  try{closePanels()}catch(e){}
+  p.hidden=false;drawLibCats();
+  if(!libLoaded){libLoaded=true;libLoad()}
+}
 function ytIcon(){
   const b=el("button","ytchip");b.type="button";b.title="يوتيوب — اضغط للتشغيل";
   b.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#f00"/><path d="M10 9l6 3-6 3z" fill="#fff"/></svg>';
   return b;
 }
-function openYtPlayer(id){
-  let w=document.getElementById("ytFloat");
+function openFloatPlayer(src,o){
+  o=o||{};
+  let w=document.getElementById("medFloat");
   if(!w){
-    w=document.createElement("div");w.id="ytFloat";
-    w.innerHTML='<div class="yfh"><span class="yft">▶ يوتيوب</span><button type="button" class="yfm" aria-label="تصغير">—</button><button type="button" class="yfx" aria-label="إغلاق">✕</button></div><div class="yfb"></div>';
+    w=document.createElement("div");w.id="medFloat";
+    w.innerHTML='<div class="yfh"><span class="yft">▶ مشغل</span><button type="button" class="yfm" aria-label="تصغير">—</button><button type="button" class="yfx" aria-label="إغلاق">✕</button></div><div class="yfb"></div>';
     document.body.appendChild(w);
-    w.querySelector(".yfx").onclick=()=>{const f=w.querySelector("iframe");if(f)f.src="about:blank";w.remove()};
+    w.querySelector(".yfx").onclick=()=>{const f=w.querySelector("video,iframe");
+      if(f){if(f.tagName==="VIDEO"){try{f.pause();f.removeAttribute("src");f.load()}catch(e){}}else f.src="about:blank"}
+      w.remove()};
     w.querySelector(".yfm").onclick=e=>{e.stopPropagation();w.classList.toggle("mini")};
     w.querySelector(".yft").onclick=()=>{if(w.classList.contains("mini"))w.classList.remove("mini")};
   }
+  const tt=w.querySelector(".yft");tt.textContent=o.title||"▶ مشغل";
   const box=w.querySelector(".yfb");box.textContent="";
-  const f=document.createElement("iframe");
-  f.src="https://www.youtube.com/embed/"+id+"?autoplay=1";
-  f.allow="accelerometer;autoplay;encrypted-media;gyroscope;picture-in-picture";f.setAttribute("allowfullscreen","");f.title="يوتيوب";
-  box.appendChild(f);w.classList.remove("mini");
+  if(o.video){
+    const v=document.createElement("video");v.src=src;v.controls=true;v.autoplay=true;v.playsInline=true;v.setAttribute("playsinline","");
+    v.style.width="100%";v.style.height="100%";v.style.display="block";v.style.background="#000";
+    box.appendChild(v);
+  }else{
+    const f=document.createElement("iframe");f.src=src;
+    f.allow="accelerometer;autoplay;encrypted-media;gyroscope;picture-in-picture";f.setAttribute("allowfullscreen","");f.title=o.title||"مشغل";
+    box.appendChild(f);
+  }
+  w.classList.remove("mini");
 }
+function openYtPlayer(id){openFloatPlayer("https://www.youtube.com/embed/"+id+"?autoplay=1",{title:"▶ يوتيوب"})}
+(function(){
+  const openFromRadio=()=>{const r=document.getElementById("radio");if(r)r.classList.remove("on");toggleLib()};
+  const lo=document.getElementById("libOpen");if(lo)lo.onclick=openFromRadio;
+  const al=document.getElementById("amLib");if(al)al.onclick=()=>{const m=document.getElementById("attachMenu");if(m)m.hidden=true;toggleLib()};
+  const lc=document.getElementById("libClose");if(lc)lc.onclick=()=>{const p=document.getElementById("libPanel");if(p)p.hidden=true};
+  const lg=document.getElementById("libGo");if(lg)lg.onclick=()=>{const q=document.getElementById("libQ");libQ=String(q&&q.value||"").trim();libLoad()};
+  const lq=document.getElementById("libQ");if(lq)lq.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();libQ=String(lq.value||"").trim();libLoad()}});
+})();
 function openImg(src){
   let ov=document.getElementById("imgZoom");
   if(!ov){ov=document.createElement("div");ov.id="imgZoom";ov.hidden=true;document.body.appendChild(ov)}
