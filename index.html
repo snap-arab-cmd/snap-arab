@@ -892,7 +892,7 @@ $("send").addEventListener("submit",async e=>{
 
 /* ---------- كارت العضو ---------- */
 async function openView(u){
-  closePanels();$("vm").classList.add("on");
+  stopTune();closePanels();$("vm").classList.add("on");
   const p=await getP(u),vb=$("vb");vb.textContent="";
   const rk=rankInfo(pointsOf(u));
   const tier=tierOf(rk.n);
@@ -1037,16 +1037,15 @@ async function openView(u){
   drawInfo();
   if(pzv.song){
     try{
-      const au=new Audio(pzv.song);au.volume=.7;
-      const tryPlay=()=>{au.play().catch(()=>{})};
+      stopTune();
+      tuneAudio=new Audio(pzv.song);tuneAudio.volume=.7;
+      const mine=tuneAudio;
+      const tryPlay=()=>{if(tuneAudio===mine)mine.play().catch(()=>{})};
       if(userTouched)tryPlay();else addEventListener("pointerdown",()=>{if($("vm").classList.contains("on"))tryPlay()},{once:true});
-      const stop=()=>{try{au.pause();au.currentTime=0}catch(e){}};
-      $("vClose").addEventListener("click",stop,{once:true});
-      $("vm").addEventListener("click",e=>{if(e.target.id==="vm")stop()},{once:true});
     }catch(e){}
   }
 }
-$("vClose").onclick=()=>$("vm").classList.remove("on");
+$("vClose").onclick=()=>{stopTune();$("vm").classList.remove("on")};
 $("clr").onclick=()=>{if(confirm("مسح كل رسائل هذه الغرفة؟"))remove(ref(db,`rooms/${room}/messages`))};
 const suEl=$("su");if(suEl)suEl.onclick=()=>$("uco").classList.add("open");
 $("cu").onclick=()=>$("uco").classList.remove("open");
@@ -1176,6 +1175,9 @@ $("frClose").onclick=()=>$("frn").classList.remove("open");
 const rcCloseEl=$("rcClose"); if(rcCloseEl)rcCloseEl.onclick=()=>$("rc").classList.remove("open");
 $("optBtn").onclick=e=>{e.stopPropagation();$("optMenu").classList.toggle("on")};
 document.addEventListener("click",e=>{if(!$("optMenu").contains(e.target)&&e.target.id!=="optBtn")$("optMenu").classList.remove("on")});
+document.addEventListener("click",e=>{const vm=$("vm");if(vm.classList.contains("on")&&e.target===vm){stopTune()}},true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTune()});
+addEventListener("pagehide",()=>stopTune());
 $("omProfile").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
 $("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
 const omLeaveEl=$("omLeave"); if(omLeaveEl)omLeaveEl.onclick=async()=>{$("optMenu").classList.remove("on");await leaveRoom()};
@@ -1184,6 +1186,8 @@ const omLeaveEl=$("omLeave"); if(omLeaveEl)omLeaveEl.onclick=async()=>{$("optMen
 const NC_PLAIN=["#0b1b2b","#046b87","#0b6e4f","#7b3fe4","#c2185b","#e5484d","#f0b429","#8a6d00","#2f855a","#1d4ed8","#6b21a8","#111827"];
 const NC_ANIM=[["linear-gradient(90deg,#ff5f6d,#ffc371,#ff5f6d)"],["linear-gradient(90deg,#00c6ff,#0072ff,#00c6ff)"],["linear-gradient(90deg,#f857a6,#ff5858,#f857a6)"],["linear-gradient(90deg,#43e97b,#38f9d7,#43e97b)"]];
 let userTouched=false;
+let tuneAudio=null;
+function stopTune(){if(tuneAudio){try{tuneAudio.pause();tuneAudio.currentTime=0}catch(e){}tuneAudio=null}}
 ["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{userTouched=true},{once:true,passive:true}));
 let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
