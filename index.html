@@ -361,7 +361,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .av.f8{box-shadow:0 0 0 2px #fff,0 0 0 4px #ff7a59,0 0 0 6px #ffd166,0 0 0 8px #06d6a0}
 .av.fxi{overflow:visible;position:relative;isolation:isolate}
 .av.fxi img{border-radius:50%}
-.av.fxi::after{content:"";position:absolute;left:50%;top:50%;width:186%;height:186%;transform:translate(-50%,-50%);
+.av.fxi::after{content:"";position:absolute;left:50%;top:50%;width:calc(100% * var(--fz,2));height:calc(100% * var(--fz,2));
+  transform:translate(-50%,-50%) translate(calc(var(--fdx,0) * 1%),calc(var(--fdy,0) * 1%));
   background-image:var(--fri);background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none;z-index:2}
 .av.fx{box-shadow:var(--fr)}
 .av.fx.glow{animation:frGlow 2.6s ease-in-out infinite}
@@ -1539,18 +1540,19 @@ const FRAMES=[
  {t:"متوهج ذهبي",s:"0 0 0 2px #fff,0 0 0 4px #f0b429,0 0 0 6px #fff",g:"#f0b429"},
  {t:"متوهج وردي",s:"0 0 0 2px #fff,0 0 0 4px #ff5fa2",g:"#ff5fa2"},
  {t:"متوهج بنفسجي",s:"0 0 0 2px #fff,0 0 0 4px #8b5cf6",g:"#8b5cf6"},
- {t:"أجنحة ذهبية",img:"frames/gold-wings.png"},
- {t:"ليون VIP",img:"frames/lion-vip.png"},
- {t:"تاج الليون",img:"frames/lion-crown.png"},
- {t:"أجنحة الجوهرة",img:"frames/wings-gem.png"},
- {t:"الحصان المجنح",img:"frames/pegasus.png"}
+ {t:"أجنحة ذهبية",img:"frames/gold-wings.png",z:2.051,fdx:-2.5,fdy:-5},
+ {t:"ليون VIP",img:"frames/lion-vip.png",z:3.265,fdx:-6.25,fdy:3.75},
+ {t:"تاج الليون",img:"frames/lion-crown.png",z:2.623,fdx:-5,fdy:-3.75},
+ {t:"أجنحة الجوهرة",img:"frames/wings-gem.png",z:2.025,fdx:0,fdy:-1.25},
+ {t:"الحصان المجنح",img:"frames/pegasus.png",z:2.286,fdx:3.75,fdy:-5}
 ];
 function applyFrame(el2,u){
   for(let i=1;i<=8;i++)el2.classList.remove("f"+i);
-  el2.classList.remove("fx","glow","fxi");el2.style.removeProperty("--fr");el2.style.removeProperty("--fg");el2.style.removeProperty("--fri");
+  el2.classList.remove("fx","glow","fxi");el2.style.removeProperty("--fr");el2.style.removeProperty("--fg");el2.style.removeProperty("--fri");el2.style.removeProperty("--fz");el2.style.removeProperty("--fdx");el2.style.removeProperty("--fdy");
   const f=pzOf(u).frame|0;
   if(f>=1&&f<=FRAMES.length){const F=FRAMES[f-1];
-    if(F.img){el2.classList.add("fxi");el2.style.setProperty("--fri","url("+F.img+")")}
+    if(F.img){el2.classList.add("fxi");el2.style.setProperty("--fri","url("+F.img+")");
+      el2.style.setProperty("--fz",F.z||2);el2.style.setProperty("--fdx",F.fdx||0);el2.style.setProperty("--fdy",F.fdy||0)}
     else{el2.classList.add("fx");el2.style.setProperty("--fr",F.s);if(F.g){el2.classList.add("glow");el2.style.setProperty("--fg",F.g)}}}
 }
 async function openPz(){
@@ -1575,7 +1577,8 @@ function drawPz(){
   fr.className="frg";
   const mk=(i,name)=>{const b=el("button","frc"+(pzDraft.frame===i?" on":""));b.type="button";const a=el("span","av");a.textContent=(me.name||"?")[0];
     if(i>=1&&i<=FRAMES.length){const F=FRAMES[i-1];
-      if(F.img){a.classList.add("fxi");a.style.setProperty("--fri","url("+F.img+")")}
+      if(F.img){a.classList.add("fxi");a.style.setProperty("--fri","url("+F.img+")");
+        a.style.setProperty("--fz",F.z||2);a.style.setProperty("--fdx",F.fdx||0);a.style.setProperty("--fdy",F.fdy||0)}
       else{a.classList.add("fx");a.style.setProperty("--fr",F.s);if(F.g){a.classList.add("glow");a.style.setProperty("--fg",F.g)}}}
     const lb=el("span","frl",name);b.append(a,lb);b.onclick=()=>{pzDraft.frame=i;drawPz()};return b};
   fr.appendChild(mk(0,"بدون إطار"));
