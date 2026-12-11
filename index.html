@@ -228,6 +228,16 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rprow .rpacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .rprow .rpacts button{border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:var(--field);color:var(--navy)}
 .rprow .rpacts .d{background:#b42318;color:#fff}
+#radioMenu{position:fixed;inset-inline-start:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px;min-width:210px;font-size:13px}
+#radioMenu[hidden]{display:none}
+#radioMenu .rmh{font-weight:800;color:var(--navy);padding:4px 8px 8px;font-size:13px}
+#radioMenu .rmrow{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px}
+#radioMenu .rmrow.on{background:#e8f6ef}
+#radioMenu .rmname{flex:1;color:var(--navy);font-weight:700}
+#radioMenu .rmb{width:30px;height:30px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;font-size:13px}
+#radioMenu .rmplay{background:var(--green);color:#fff}
+#radioMenu .rmstop2{background:#fdecea;color:#b42318}
+#radioMenu .rmstop{width:100%;margin-top:6px;background:var(--field);border:0;border-radius:10px;padding:9px;font-weight:800;color:var(--navy);cursor:pointer}
 .rchips{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;max-width:46vw}
 .rchips button{border:1px solid #ccd6dd;background:#fff;color:var(--navy);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
 .rchips button.on{background:var(--green);color:#fff;border-color:var(--green)}
@@ -456,8 +466,12 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
       <button type="button" class="rtool" id="radioCfg" aria-label="إعدادات الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg></button>
       <button type="button" class="rplay" id="radioPlay" aria-label="تشغيل الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg></button>
       <span class="rlab" id="radioNow">الراديو</span>
-      <span class="rchips" id="radioChips"></span>
       <span class="rlab">مستمعين <b id="radioNum">0</b></span>
+    </div>
+    <div id="radioMenu" role="menu" hidden>
+      <div class="rmh">قنوات الراديو</div>
+      <div id="rmList"></div>
+      <button type="button" id="rmStopAll" class="rmstop">إيقاف الكل</button>
     </div>
   </main>
   <aside id="uco"><div class="ch"><h2 id="uh">المتصلون</h2><button class="chip mob" id="cu">إغلاق</button></div><div class="list" id="ul"></div></aside>
@@ -1317,12 +1331,21 @@ let RADIO=JSON.parse(JSON.stringify(RADIO_DEFAULT));
 let radioCh="music",radioAudio=null,radioPlaying=false;
 function radioCfgOf(id){const r=RADIO.find(x=>x.id===id)||RADIO_DEFAULT.find(x=>x.id===id);return r||RADIO_DEFAULT[0]}
 function drawRadioChips(){
-  const box=$("radioChips");if(!box)return;box.textContent="";
-  RADIO.forEach(r=>{const b=el("button",radioCh===r.id?"on":"",r.label);b.type="button";
-    b.onclick=()=>{radioCh=r.id;drawRadioChips();if(radioPlaying)startRadio(true)};
-    box.appendChild(b)});
-  $("radioNow").textContent="شغال: "+radioCfgOf(radioCh).label;
+  $("radioNow").textContent=radioPlaying?("شغال: "+radioCfgOf(radioCh).label):"الراديو";
+  const list=$("rmList");if(!list)return;list.textContent="";
+  RADIO.forEach(r=>{
+    const on=radioPlaying&&radioCh===r.id;
+    const row=el("div","rmrow"+(on?" on":""));
+    row.appendChild(el("span","rmname",r.label));
+    const pb=el("button","rmb rmplay","▶");pb.type="button";pb.setAttribute("aria-label","تشغيل "+r.label);
+    pb.onclick=()=>{radioCh=r.id;startRadio(true);drawRadioChips()};
+    const sb=el("button","rmb rmstop2","■");sb.type="button";sb.setAttribute("aria-label","إيقاف "+r.label);
+    sb.onclick=()=>{if(radioPlaying&&radioCh===r.id){stopRadio()}drawRadioChips()};
+    row.append(pb,sb);list.appendChild(row);
+  });
 }
+function openRadioMenu(){const m=$("radioMenu");if(!m)return;drawRadioChips();m.hidden=false}
+function closeRadioMenu(){const m=$("radioMenu");if(m)m.hidden=true}
 function startRadio(force){
   const cfg=radioCfgOf(radioCh);
   try{
@@ -1349,7 +1372,14 @@ async function markListening(on){
     else{await onDisconnect(r).cancel();await remove(r)}
   }catch(e){}
 }
-$("radioPlay").onclick=()=>{if(radioPlaying)stopRadio();else startRadio()};
+$("radioPlay").onclick=()=>{const m=$("radioMenu");if(m&&!m.hidden)closeRadioMenu();else openRadioMenu()};
+document.addEventListener("click",e=>{
+  const m=$("radioMenu");if(!m||m.hidden)return;
+  if(m.contains(e.target))return;
+  if(e.target.closest&&e.target.closest("#radioPlay,#radioCfg"))return;
+  closeRadioMenu();
+});
+const rmStopAllEl=$("rmStopAll"); if(rmStopAllEl)rmStopAllEl.onclick=()=>{stopRadio();drawRadioChips();closeRadioMenu()};
 $("radioCfg").onclick=async()=>{
   if(!rankOf(me)){notice("إعدادات الراديو للإدارة بس.");return}
   const cfg=radioCfgOf(radioCh);
