@@ -853,7 +853,7 @@ async function openView(u){
   else{rl.append(tick,el("span",null,"عضو "+tier+" مرتبة "+rk.n))}
   hd.appendChild(rl);
   const nm=el("div","pvname",flag(p.country)+" "+p.name);applyName(nm,u,"#fff");hd.appendChild(nm);
-  const sub=el("div","pvsub",(roomNow?("غرفة ‖ "+roomNow.name):(rk.title))+" · "+(online?"متصل دلوقتي":"غير متصل"));
+  const sub=el("div","pvsub",(isAdm?("عضو "+tier+" مرتبة "+rk.n+" · "):"")+(roomNow?("غرفة ‖ "+roomNow.name):"")+(online?" · متصل دلوقتي":" · غير متصل"));
   hd.appendChild(sub);
   vb.appendChild(hd);
 
