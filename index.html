@@ -206,6 +206,15 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .av.sm{width:28px;height:28px;font-size:12px}.av.xl{width:84px;height:84px;font-size:28px}
 .prow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 #tabbar{display:none}
+#lead{display:flex;position:fixed;inset:0 0 0 auto;width:min(320px,88vw);z-index:17;background:var(--surface);transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
+#lead.open{transform:none}
+@media(min-width:901px){#lead{position:fixed;top:0;bottom:0}}
+.ldrow{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border-radius:8px;text-align:start}
+.ldrow:hover{background:var(--soft)}
+.ldrow .pos{width:22px;text-align:center;font-size:12px;font-weight:700;color:var(--muted);flex:none}
+.ldrow .who{flex:1;min-width:0}
+.ldrow .n{font-size:13px;font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ldrow .pts{font-size:12px;color:var(--accent-ink);font-weight:700;flex:none}
 #optMenu{position:absolute;top:46px;inset-inline-end:10px;background:var(--surface);border:1px solid var(--line);
   border-radius:10px;box-shadow:0 6px 24px rgba(1,40,50,.16);z-index:40;min-width:180px;display:none;overflow:hidden}
 #optMenu.on{display:block}
@@ -320,8 +329,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
       <h1 id="rt"></h1>
       <button class="chip adm-only" id="clr">مسح الغرفة</button>
       <div class="topacts">
-        <button class="icobtn promo" id="subBtn" aria-label="الاشتراكات" title="الاشتراكات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-9-5 4-3-6-3 6-5-4z"/></svg><span class="nbadge" id="subBadge">0</span></button>
-        <button class="icobtn promo" id="adultsBtn" aria-label="غرفة الكبار" title="غرفة الكبار"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 7 6-7 12-7-12z"/></svg><span class="nbadge" id="adultsBadge">0</span></button>
+        <button class="icobtn promo" id="subBtn" aria-label="الكبار" title="الكبار — أعلى النقاط"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20l-2-9-5 4-3-6-3 6-5-4z"/></svg><span class="nbadge" id="subBadge">0</span></button>
+        <button class="icobtn promo" id="adultsBtn" aria-label="أعلى النقاط" title="أعلى النقاط"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 7 6-7 12-7-12z"/></svg><span class="nbadge" id="adultsBadge">0</span></button>
         <button class="icobtn" id="optBtn" aria-label="قائمة الخيارات" title="قائمة الخيارات"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.4" fill="currentColor" stroke="none"/></svg></button>
       </div>
     </div>
@@ -357,6 +366,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="child-safety.html">سلامة الأطفال</a>
 </div>
+<aside id="lead"><div class="ch"><h2>الكبار — أعلى النقاط</h2><button class="chip" id="ldClose">إغلاق</button></div>
+  <div class="list" id="ldList"></div></aside>
 <aside id="frn"><div class="ch"><h2>الأصدقاء</h2><button class="chip" id="frClose">إغلاق</button></div><div class="list" id="frList"></div></aside>
 <nav id="tabbar" aria-label="التنقل الرئيسي">
   <button type="button" data-view="options">خيارات</button>
@@ -375,7 +386,7 @@ const firebaseConfig = {
   projectId: "snap-arab",
   appId: "1:139760408468:web:8ce92ca16443ad3aaee181"
 };
-const ROOMS=[{id:"lobby",name:"الصالة العامة"},{id:"egypt",name:"مصر"},{id:"gulf",name:"الخليج"},{id:"levant",name:"الشام"},{id:"maghreb",name:"المغرب العربي"},{id:"meet",name:"تعارف"},{id:"adults",name:"الكبار 18+"},{id:"games",name:"ألعاب"}];
+const ROOMS=[{id:"lobby",name:"الصالة العامة"},{id:"egypt",name:"مصر"},{id:"gulf",name:"الخليج"},{id:"levant",name:"الشام"},{id:"maghreb",name:"المغرب العربي"},{id:"meet",name:"تعارف"},{id:"games",name:"ألعاب"}];
 const COUNTRIES=[["EG","مصر"],["SA","السعودية"],["KW","الكويت"],["AE","الإمارات"],["QA","قطر"],["BH","البحرين"],["OM","عمان"],["IQ","العراق"],["SY","سوريا"],["LB","لبنان"],["JO","الأردن"],["PS","فلسطين"],["YE","اليمن"],["SD","السودان"],["LY","ليبيا"],["TN","تونس"],["DZ","الجزائر"],["MA","المغرب"],["MR","موريتانيا"],["SO","الصومال"],["DJ","جيبوتي"],["KM","جزر القمر"],["XX","أخرى"]];
 /* ألوان أغمق من الأول عشان تبان على خلفية بيضاء */
 const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b1f","#8a6d00"];
@@ -590,11 +601,12 @@ function startApp(){
     if(muted>Date.now())tickMute();});
   let first=true;onValue(ref(db,"kicks/"+uid),s=>{if(first){first=false;return}if(s.exists())showBan("kick")});
   if(DM_ENABLED)watchThreads();
+  watchPoints();
   enterRoom(ROOMS[0].id);
 }
 const rname=id=>(ROOMS.find(r=>r.id===id)||{}).name||id;
 const count=id=>Object.keys(presenceAll[id]||{}).length;
-function renderRooms(){$("adultsBadge").textContent=count("adults");[$("rl"),$("rb")].forEach(box=>{box.textContent="";ROOMS.forEach(r=>{const b=el("button","room");b.type="button";b.setAttribute("aria-current",String(r.id===room));
+function renderRooms(){[$("rl"),$("rb")].forEach(box=>{box.textContent="";ROOMS.forEach(r=>{const b=el("button","room");b.type="button";b.setAttribute("aria-current",String(r.id===room));
   b.append(el("span",null,r.name),el("span","cnt",count(r.id)));b.onclick=()=>{if(r.id!==room)enterRoom(r.id)};box.appendChild(b)})})}
 function renderUsers(){
   const list=$("ul");list.textContent="";const us=Object.entries(presenceAll[room]||{});
@@ -694,7 +706,7 @@ const suEl=$("su");if(suEl)suEl.onclick=()=>$("uco").classList.add("open");
 $("cu").onclick=()=>$("uco").classList.remove("open");
 
 /* ---------- التنقل: الشريط السفلي، قائمة الخيارات، الأصدقاء ---------- */
-function closePanels(){$("rc").classList.remove("open");$("uco").classList.remove("open");$("frn").classList.remove("open")}
+function closePanels(){$("rc").classList.remove("open");$("uco").classList.remove("open");$("frn").classList.remove("open");$("lead").classList.remove("open")}
 function renderFriends(){
   const box=$("frList");box.textContent="";
   const online=Object.values(presenceAll[room]||{}).length;
@@ -720,12 +732,47 @@ $("optBtn").onclick=e=>{e.stopPropagation();$("optMenu").classList.toggle("on")}
 document.addEventListener("click",e=>{if(!$("optMenu").contains(e.target)&&e.target.id!=="optBtn")$("optMenu").classList.remove("on")});
 $("omProfile").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
 $("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
+/* ---------- النقاط ولوحة الكبار ---------- */
+let pointsMap={};
+function watchPoints(){
+  onValue(ref(db,"points"),s=>{pointsMap=s.val()||{};renderLead();updateBadges()},e=>console.warn("points",e));
+}
+function pointsOf(u){const v=pointsMap[u];return typeof v==="number"?v:0}
+function topTen(){
+  return Object.entries(pointsMap).filter(([u,v])=>typeof v==="number"&&v>0)
+    .sort((a,b)=>b[1]-a[1]).slice(0,10);
+}
+async function renderLead(){
+  const box=$("ldList");box.textContent="";
+  const rows=topTen();
+  if(!rows.length){box.appendChild(el("div","dmempty","مفيش نقاط متسجلة لحد الآن."));return}
+  for(let i=0;i<rows.length;i++){
+    const [u,pts]=rows[i];const p=await getP(u);
+    const b=el("button","ldrow");b.type="button";
+    b.append(el("span","pos",String(i+1)),
+      avatar({name:p.name,color:p.color,photo:p.photo},"sm"));
+    const who=el("div","who");const n=el("span","n",flag(p.country)+" "+p.name);n.style.color=nameColor(p);
+    const r=rankOf(p);who.append(n);if(r)who.appendChild(el("span","bd a",r.badge));
+    b.append(who,el("span","pts",String(pts)));
+    b.onclick=()=>{$("lead").classList.remove("open");openView(u)};
+    box.appendChild(b);
+  }
+}
+function updateBadges(){
+  const n=topTen().length;const b=$("subBtn").querySelector(".nbadge");
+  if(n>0){b.textContent=String(n);b.hidden=false}else b.hidden=true;
+  const ab=$("adultsBtn").querySelector(".nbadge");if(ab)ab.hidden=true;
+}
+$("subBtn").onclick=()=>{closePanels();renderLead();$("lead").classList.add("open")};
+$("adultsBtn").onclick=()=>{closePanels();renderLead();$("lead").classList.add("open")};
+$("ldClose").onclick=()=>$("lead").classList.remove("open");
+
 /* ---------- أزرار الغرفة الجديدة ---------- */
 $("jumpBtn").onclick=()=>{const b=$("msgs");b.scrollTop=b.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true};
 $("notifBtn").onclick=()=>notice("الإشعارات: الشاشة موجودة، بس نظام الإشعارات لسه مش مفعّل — العدد هيفضل صفر لحد ما يتبني.");
 $("reqBtn").onclick=()=>notice("طلبات الصداقة: نظام الصداقة لسه مش مفعّل، فمفيش طلبات تتعرض.");
 $("subBtn").onclick=()=>notice("الاشتراكات: البريميوم والأونر لسه مش متاحين للشراء — الشارة بتقرا صفر.");
-$("adultsBtn").onclick=()=>{const r=ROOMS.find(x=>x.id==="adults");if(r){closePanels();enterRoom(r.id)}};
+
 $("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
 $("attachBtn").onclick=()=>notice("إرفاق صورة أو ملف: لسه مش متاح في النسخة دي.");
 $("micBtn").onclick=()=>notice("التسجيل الصوتي: لسه مش متاح في النسخة دي.");
