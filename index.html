@@ -116,7 +116,7 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .bd.m{background:#e6f6fb;color:var(--accent-ink);border-color:#c9e9f3}
 .tx{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--text)}
 .del{display:none;color:var(--red);padding:2px 7px;font-size:12px}
-.m.sel .del{display:inline-flex;align-items:center}
+body.ismaster .del{display:inline-flex;align-items:center}
 .m.sel{background:#fdecea}
 .sys{text-align:center;color:var(--muted);font-size:12px;padding:6px}
 .sys.warn{background:#fff6e5;border:1px solid #f0d9a8;color:#6b4a00;border-radius:8px;padding:9px 11px;margin:6px 0;text-align:start;line-height:1.7}
@@ -1103,6 +1103,7 @@ $("outBtn").onclick=doOut;$("pmOut").onclick=doOut;
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#meBtn,#meBtn2");if(b&&uid){e.preventDefault();openView(uid)}},true);
 
 function drawMe(){
+  try{document.body.classList.toggle("ismaster",uid===MASTER_UID)}catch(e){}
   [$("meBtn"),$("meBtn2")].filter(Boolean).forEach((b,i)=>{
     b.textContent="";
     b.appendChild(avatar(me,i?"sm":""));
@@ -1291,7 +1292,7 @@ function addMsg(key,m){
   d.addEventListener("touchstart",()=>{_lp=setTimeout(toggleSel,520)},{passive:true});
   ["touchend","touchmove","touchcancel"].forEach(ev=>d.addEventListener(ev,()=>{if(_lp){clearTimeout(_lp);_lp=null}},{passive:true}));
   const myTier=tierOfUser(me);
-  if(canMe("mod")||canRoomMod(room)||(myTier==="premium"&&m.uid===uid&&room==="الصالة العامة"))d.append(del);box.appendChild(d);
+  if(uid===MASTER_UID)d.append(del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);applyFrame(a,m.uid);applyName(nm,m.uid,readable(p.color));
     if(isSubAccount(p)){const ac=pzOf(m.uid).ac||readable(p.color)||"#046b87";
       const pill=el("span","mpill");pill.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
