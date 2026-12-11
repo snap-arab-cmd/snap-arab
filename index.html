@@ -344,6 +344,11 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   .frg{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
 }
 .hm{font-size:11px;margin-inline-start:3px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;min-height:46vh;padding:24px 16px;text-align:center}
+.emptico{font-size:40px;opacity:.85}
+.emptt{font-size:17px;font-weight:800;color:var(--navy)}
+.empts{font-size:13px;color:var(--muted);max-width:280px;line-height:1.7}
+select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23012832' stroke-width='2' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:left 12px center;padding-left:34px}
 #rset{z-index:46}
 #pz{z-index:45}
 .frg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:8px 0}
@@ -832,7 +837,7 @@ function drawMe(){
 /* ---------- التطبيق ---------- */
 function startApp(){
   if(started)return;started=true;
-  ["login","pm","vm","dm"].forEach(i=>$(i).classList.remove("on"));$("app").classList.add("on");drawMe();
+  ["login","pm","vm","dm"].forEach(i=>$(i).classList.remove("on"));$("app").classList.add("on");drawMe();renderEmptyChat();
   if(!DM_ENABLED)$("dmBtn").hidden=true;
   onValue(ref(db,"presence"),s=>{presenceAll=s.val()||{};renderRooms();renderUsers()});
   onValue(ref(db,"admins/"+uid),s=>{isAdmin=s.exists();document.body.classList.toggle("adm",isAdmin)});
@@ -861,7 +866,19 @@ async function leaveRoom(){
   try{localStorage.removeItem("snap-last-room")}catch(e){}
   try{await update(ref(db,"prefs/"+uid),{lastSeen:Date.now()})}catch(e){}
   $("msgs").textContent="";$("rt").textContent="الغرف";$("text").value="";
-  renderRooms();renderUsers();$("rc").classList.add("open");
+  renderEmptyChat();renderRooms();renderUsers();$("rc").classList.add("open");
+}
+function renderEmptyChat(){
+  const box=$("msgs");if(!box||room)return;
+  box.textContent="";
+  const w=el("div","empty");
+  w.appendChild(el("div","emptico","💬"));
+  w.appendChild(el("div","emptt","اختار غرفة عشان تبدأ"));
+  w.appendChild(el("div","empts","اضغط على «الغرف» في الشريط تحت وتختار الغرفة اللي تعجبك."));
+  const b=el("button","btn","افتح قائمة الغرف");b.type="button";b.style.maxWidth="240px";
+  b.onclick=()=>$("rc").classList.add("open");
+  w.appendChild(b);
+  box.appendChild(w);
 }
 function renderRooms(){[$("rl")].filter(Boolean).forEach(box=>{box.textContent="";box.classList.add("rgrid");
   ROOMS.forEach(r=>{
