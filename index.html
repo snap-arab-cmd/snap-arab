@@ -600,7 +600,7 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="child-safety.html">سلامة الأطفال</a>
 </div>
-<div id="attachMenu" role="menu">
+<div id="attachMenu" role="menu" hidden>
   <div class="amh">لون خط رسايلك</div>
   <div class="amsw" id="amSw"></div>
   <div class="amh" style="margin-top:8px">إرسال للغرفة</div>
@@ -1182,7 +1182,7 @@ function addMsg(key,m){
     const r=rankOf(p);
     if(isRoomMod(room)||isRoomOwner(room)){const hm=el("span","hm",isRoomOwner(room)?"👑":"🔨");hm.title=isRoomOwner(room)?"صاحب الغرفة":"مشرف الغرفة";bd.appendChild(hm)}
     if(r){bd.hidden=true;bd.textContent="";bd.title=r.badge;nm.style.color=r.color}
-    else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+" · "+pointsOf(m.uid)+" نقطة"}});
+    else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+((PZ[m.uid]||{}).hidePts?"":" · "+pointsOf(m.uid)+" نقطة")}});
   while(box.children.length>300)box.removeChild(box.firstChild);
   lastMsgUid=m.uid;lastMsgTs=m.ts||0;
   if(near||m.uid===uid){box.scrollTop=box.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true}
@@ -1316,7 +1316,15 @@ async function openView(u){
     row("🗓","تاريخ الإنضمام",p.joined?new Date(p.joined).toLocaleDateString("ar-EG"):"N/A");
     row("🏠","الغرفة الحالية",roomNow?("غرفة ‖ "+roomNow.name):"N/A");
     row("👁","آخر تواجد",online?"الآن":(prefs.lastSeen?new Date(prefs.lastSeen).toLocaleString("ar-EG"):"N/A"));
-    row("🪙","النقاط",String(pointsOf(u)));
+    const _hp=!!((PZ[u]||{}).hidePts);
+    if(u===uid){
+      const tb=el("button","pvedit",_hp?"النقاط مخفية":"النقاط ظاهرة");tb.type="button";
+      tb.onclick=async()=>{const nv=!((PZ[u]||{}).hidePts);
+        try{await update(ref(db,"prefs/"+uid),{hidePts:nv});if(!PZ[uid])PZ[uid]={};PZ[uid].hidePts=nv;notice(nv?"النقاط اتخفت":"النقاط بانت");drawInfo()}catch(e){alert("تعذّر الحفظ.")}};
+      row("🪙","النقاط",String(pointsOf(u)),tb);
+    }else{
+      row("🪙","النقاط",_hp?"••• مخفية":String(pointsOf(u)));
+    }
     row("📈","النقاط المطلوبة للمستوى التالي",rk.next===null?"— أعلى رتبة":(String(rk.next)+" (الباقي "+rk.need+")"));
     const link=location.origin+location.pathname+"#u="+u;
     const cp=el("button","pvedit","نسخ");cp.type="button";
@@ -1650,7 +1658,7 @@ function stopTune(){if(tuneAudio){const a=tuneAudio;tuneAudio=null;try{a.pause()
 ["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{userTouched=true},{once:true,passive:true}));
 let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
-function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||""}}
+function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",hidePts:!!p.hidePts}}
 function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
 function applyName(el2,u,fallback){
   const v=pzOf(u).nc;
