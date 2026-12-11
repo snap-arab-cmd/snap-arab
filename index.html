@@ -325,6 +325,8 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .mpill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:999px;box-shadow:0 2px 8px rgba(1,40,50,.18);max-width:100%}
 .mcr{font-size:11px;line-height:1;flex:0 0 auto}
 .mpill .nm{background:none!important;border:0;padding:0;color:inherit;font-weight:800}
+.pvmgmt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;border-top:1px solid rgba(127,127,127,.25);background:transparent}
+.pvmg{font-size:12px;font-weight:700;color:var(--pvf,#012832);opacity:.85}
 #pz{z-index:45}
 .frg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin:8px 0}
 .frc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:0;background:transparent;border-radius:12px;cursor:pointer;font:inherit;color:inherit}
@@ -1090,6 +1092,28 @@ async function openView(u){
   b1.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b1.classList.add("on");drawInfo()};
   b2.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b2.classList.add("on");drawGift()};
   drawInfo();
+  if(u!==uid&&(canMe("appoint")||canMe("subs"))){
+    const tNow=tierOfUser(p);
+    const mg=el("div","pvmgmt");
+    mg.appendChild(el("div","pvmg","الاشتراك الحالي: "+TIER_LABEL[tNow]));
+    if(canMe("appoint")&&tNow!=="owner"&&(tNow!=="super"||tierOfUser(me)==="owner")){
+      const isStaff=(tNow==="admin"||tNow==="super");
+      const bA=el("button","pvedit",isStaff?"إزالة من الإدارة":"تعيين أدمن");bA.type="button";
+      bA.onclick=async()=>{
+        if(!confirm((isStaff?"إزالة ":"تعيين ")+p.name+(isStaff?" من الإدارة؟":" أدمن؟")))return;
+        try{if(isStaff){await remove(ref(db,"admins/"+u))}else{await set(ref(db,"admins/"+u),{role:"admin"})}
+          p.role=isStaff?null:"admin";mg.remove();alert("تم")}catch(e){alert("تعذّر — تأكد من صلاحيتك.")}};
+      mg.appendChild(bA);
+    }
+    if(canMe("subs")){
+      const has=!!(SUBS&&SUBS[u]);
+      const bP=el("button","pvedit",has?"إلغاء بريميوم":"تفعيل بريميوم");bP.type="button";
+      bP.onclick=async()=>{if(!confirm((has?"تلغي":"تفعّل")+" بريميوم لـ"+p.name+"؟"))return;
+        try{if(has){await remove(ref(db,"subs/"+u))}else{await set(ref(db,"subs/"+u),true)}alert("تم")}catch(e){alert("تعذّر.")}};
+      mg.appendChild(bP);
+    }
+    vb.appendChild(mg);
+  }
   if(pzv.song){
     try{
       stopTune();
