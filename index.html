@@ -46,6 +46,7 @@ button{cursor:pointer;border:0;background:none}
 .screen{position:fixed;inset:0;display:none;place-items:center;padding:16px;overflow:auto;z-index:20;background:var(--page)}
 .screen.ov{background:rgba(1,40,50,.55);z-index:30}
 .screen.on{display:grid}
+#pm .box{max-height:calc(100vh - 24px);overflow-y:auto;padding-bottom:28px}
 .box{width:min(420px,100%);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px 22px;
   box-shadow:0 1px 3px rgba(1,40,50,.08)}
 .box .logo{font-size:26px;justify-content:center;margin-bottom:2px}
@@ -230,12 +231,12 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
   #rc{width:min(340px,92vw)}
   .rgrid .card{padding:11px 12px}
   .rgrid .rhead{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rgrid .card{background:#fff;border-radius:16px;padding:12px;box-shadow:0 1px 3px rgba(1,40,50,.10);display:flex;flex-direction:column;gap:9px}
+.rgrid .card{background:#fff;border-radius:16px;padding:10px;box-shadow:0 1px 3px rgba(1,40,50,.10);display:flex;flex-direction:column;gap:7px}
 .rgrid .rhead{display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:800;color:var(--navy)}
 .rgrid .rhead .fl{font-size:17px}
 .rgrid .rhead .cnt{display:inline-flex;align-items:center;gap:3px;color:#2e9e4f;font-weight:800}
 .rgrid .rhead .cnt svg{width:15px;height:15px}
-.rgrid .go{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#012832;color:#fff;border:0;border-radius:999px;padding:10px;font-size:14px;font-weight:700;cursor:pointer}
+.rgrid .go{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#012832;color:#fff;border:0;border-radius:999px;padding:7px 10px;font-size:13px;font-weight:700;cursor:pointer}
 .rgrid .go svg{width:16px;height:16px}
 .rgrid .go.leave{background:#b42318}
 .rgrid .go .ic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#63c132;color:#fff}
@@ -354,6 +355,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .ldrow .who{flex:1;min-width:0}
 .ldrow .n{font-size:13px;font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ldrow .pts{font-size:12px;color:var(--accent-ink);font-weight:700;flex:none}
+@media(max-width:640px){
+  #optMenu{position:fixed;inset-inline:8px;top:auto;bottom:62px;border-radius:14px;box-shadow:0 10px 30px rgba(1,40,50,.28)}
+}
 #optMenu{position:absolute;top:46px;inset-inline-end:10px;background:var(--surface);border:1px solid var(--line);
   border-radius:10px;box-shadow:0 6px 24px rgba(1,40,50,.16);z-index:40;min-width:180px;display:none;overflow:hidden}
 #optMenu.on{display:block}
@@ -417,6 +421,10 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .av.fx.glow{animation:frGlow 2.6s ease-in-out infinite}
 @keyframes frGlow{0%,100%{filter:drop-shadow(0 0 1px var(--fg,#fff))}50%{filter:drop-shadow(0 0 7px var(--fg,#fff))}}
 .mrow{overflow:hidden}
+.mname{display:flex;align-items:center;gap:0;min-width:0}
+.mname .mfl{flex:none;font-size:12px}
+.mmid{min-width:0;overflow:hidden}
+.mname{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .mpill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 5px;border-radius:999px;box-shadow:0 2px 8px rgba(1,40,50,.18);max-width:100%}
 .mcr{font-size:11px;line-height:1;flex:0 0 auto}
 .mpill .nm{background:none!important;border:0;padding:0;color:inherit;font-weight:800}
@@ -1203,7 +1211,7 @@ function memberRow(u,p,subText){
     avWrap.appendChild(tag)}
   row.appendChild(avWrap);
   const mid=el("div","mmid");
-  const nm=el("div","mname",flag(p.country)+" "+p.name);
+  const nm=el("div","mname");const fl2=el("span","mfl",flag(p.country));fl2.style.marginInlineEnd="5px";nm.append(fl2,document.createTextNode(p.name));
   const nc=sub_?pzOf(u).nc:"";
   if(nc&&nc.startsWith("grad:")){applyName(nm,u,"#fff")}
   else if(nc){nm.style.color=nc}
@@ -1949,7 +1957,7 @@ function renderFriends(){
       const rk=rankInfo(pointsOf(u));
       const row=memberRow(u,p,"صديق · رتبة "+rk.n);
       const dm=el("button","ok","محادثة");dm.type="button";dm.onclick=ev=>{ev.stopPropagation();closePanels();openDM(u)};
-      const del=el("button","no","✕");del.type="button";del.setAttribute("aria-label","حذف الصداقة");
+      const del=el("button","no","✕ إزالة");del.type="button";del.title="إزالة الصداقة";del.setAttribute("aria-label","إزالة الصداقة");
       del.onclick=async ev=>{ev.stopPropagation();if(!confirm("تحذف الصداقة؟"))return;await update(ref(db),{["friends/"+uid+"/"+u]:null,["friends/"+u+"/"+uid]:null}).catch(()=>{});};
       row.append(dm,del);box.appendChild(row);
     });
