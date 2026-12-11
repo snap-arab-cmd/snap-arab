@@ -314,12 +314,13 @@ const avatar=(p,c="")=>{const d=el("span","av "+c);fillAv(d,p);return d};
 const getP=async u=>{
   if(cache[u])return cache[u];
   const p=(async()=>{
-    try{
-      const al=(await get(ref(db,"userAliases/"+u))).val();
-      const real=al&&al.to?al.to:u;
-      const [a,b,c]=await Promise.all([get(ref(db,"users/"+real)),get(ref(db,"admins/"+real)),get(ref(db,"prefs/"+real)).catch(()=>null)]);
-      return {...(a.val()||{name:"زائر"}),uid:real,admin:b.exists(),dmOff:!!((c&&c.val())||{}).dmOff};
-    }catch(e){return {name:"زائر",uid:u}}
+    let real=u;
+    try{const al=await get(ref(db,"userAliases/"+u));const v=al.val();if(v&&v.to)real=v.to}catch(e){}
+    let prof={},adm=false,dm=false;
+    try{prof=(await get(ref(db,"users/"+real))).val()||{}}catch(e){}
+    try{adm=(await get(ref(db,"admins/"+real))).exists()}catch(e){}
+    try{const c=await get(ref(db,"prefs/"+real));dm=!!((c.val()||{}).dmOff)}catch(e){}
+    return {name:"زائر",color:COLORS[0],country:"XX",status:"",photo:"",type:"guest",...prof,uid:real,admin:adm,dmOff:dm};
   })();
   cache[u]=p;return p;
 };
@@ -480,7 +481,7 @@ async function enterRoom(id){
   if(room){try{const o=ref(db,`presence/${room}/${uid}`);await onDisconnect(o).cancel();await remove(o)}catch(e){}}
   unsubs.forEach(f=>f());unsubs=[];room=id;$("rt").textContent=rname(id);$("msgs").textContent="";
   const s=el("div","sys","دخلت غرفة «"+rname(id)+"»");$("msgs").appendChild(s);renderRooms();renderUsers();
-  const mine=ref(db,`presence/${id}/${uid}`);await set(mine,{name:me.name,color:me.color,country:me.country||"XX"});onDisconnect(mine).remove();
+  const mine=ref(db,`presence/${id}/${uid}`);await set(mine,{name:me.name||"زائر",color:me.color||COLORS[0],country:me.country||"XX"}).catch(e=>console.warn("presence",e));onDisconnect(mine).remove();
   const q=query(ref(db,`rooms/${id}/messages`),limitToLast(100));
   unsubs.push(onChildAdded(q,sn=>{if(room===id)addMsg(sn.key,sn.val())}));
   unsubs.push(onChildRemoved(q,sn=>{const e=document.querySelector(`[data-k="${sn.key}"]`);if(e)e.remove()}));
