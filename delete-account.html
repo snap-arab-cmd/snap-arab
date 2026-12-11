@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حذف الحساب — شات عربي</title>
+<meta name="description" content="اطلب حذف حسابك وبياناتك من شات عربي. الحذف بيتنفّذ في خلال 7 أيام من تأكيد الطلب، ويشمل الرسائل والملف الشخصي.">
+<link rel="canonical" href="https://snap-arab-cmd.github.io/snap-arab/delete-account.html">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#012832">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="شات عربي">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="حذف الحساب — شات عربي">
+<meta property="og:description" content="اطلب حذف حسابك وبياناتك من شات عربي في خطوتين.">
+<meta property="og:image" content="https://snap-arab-cmd.github.io/snap-arab/assets/og-cover.png">
+<meta property="og:url" content="https://snap-arab-cmd.github.io/snap-arab/delete-account.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="brand" href="./">شات عربي</a>
+  <nav class="site-nav" aria-label="روابط الموقع">
+    <a href="./">الدردشة</a>
+    <a href="terms.html">شروط الاستخدام</a>
+    <a href="privacy.html">سياسة الخصوصية</a>
+    <a href="child-safety.html">سلامة الأطفال</a>
+    <a href="delete-account.html" aria-current="page">حذف الحساب</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <h1>حذف الحساب</h1>
+  <p class="updated">آخر تحديث: 11 ديسمبر 2026</p>
+
+  <p class="lead">الصفحة دي بتحذف حسابك وبياناتك نهائيًا. الحذف <b>مش بيترجع</b>، فخد دقيقة قبل ما تدوس.</p>
+
+  <h2>اللي بيتحذف</h2>
+  <ul>
+    <li>ملفك الشخصي: الاسم المستعار، البلد، لون الاسم، الحالة، والصورة.</li>
+    <li>رسائلك الخاصة، ومحادثاتك، وإشعاراتك.</li>
+    <li>رسائلك في الغرف العامة بتتشال من العرض (ممكن تفضل في سجلات الإشراف لو كانت محل بلاغ).</li>
+  </ul>
+
+  <h2>اللي مش بيتحذف</h2>
+  <ul>
+    <li>الرسائل اللي بعتها لناس تانية في الخاص بتفضل عندهم، لأنها محفوظة في محادثتهم هم كمان.</li>
+    <li>سجلات الإشراف والبلاغات المرتبطة بمخالفة، لمدة أقصاها 90 يومًا، لأسباب أمنية وقانونية.</li>
+  </ul>
+
+  <h2>اطلب الحذف</h2>
+  <div class="card" id="delCard">
+    <p id="delState" style="margin-bottom:14px">جارٍ التحقق من حسابك…</p>
+
+    <div id="delForm" hidden>
+      <p>هتبعت طلب حذف مربوط بحسابك الحالي. الطلب بيتنفّذ <strong>في خلال 7 أيام</strong>، ومش هتقدر ترجع للحساب بعد كده.</p>
+      <label style="display:flex;gap:9px;align-items:flex-start;margin:12px 0 16px;font-size:13px">
+        <input type="checkbox" id="delOk" style="margin-top:5px">
+        <span>أنا فاهم إن الحذف نهائي ومش بيترجع، وطلبت حذف حسابي وبياناتي.</span>
+      </label>
+      <button class="btn" id="delBtn" type="button">أرسل طلب حذف الحساب</button>
+      <p class="err" id="delErr" role="alert"></p>
+      <p class="ok" id="delOkMsg"></p>
+    </div>
+
+    <div id="delSignedOut" hidden>
+      <p>مفيش حساب مسجّل على المتصفح ده دلوقتي، فمفيش حاجة نمسحها من هنا.</p>
+      <p>لو عندك حساب وعايز تحذفه: افتح <a href="./">صفحة الدردشة</a>، سجّل دخول بحسابك، وبعدها ارجع للصفحة دي.</p>
+      <p style="margin-bottom:0">ولو مش قادر تدخل بحسابك، اكتب على بريد الإدارة <a href="mailto:snaparab.site@gmail.com">snaparab.site@gmail.com</a> من نفس بريد الحساب، وبننفّذ الطلب بعد التحقق.</p>
+    </div>
+  </div>
+
+  <h2>قبل ما تحذف</h2>
+  <ul>
+    <li>الحذف بيوقف حسابك فورًا وبيتمسح نهائيًا بعد 7 أيام.</li>
+    <li>مفيش استرجاع بعد كده، ولا نسخة احتياطية بنرجعها لك.</li>
+    <li>لو عايز توقف رسائلك الخاصة بس من غير حذف، ده متاح من <a href="./">إعدادات حسابك</a>.</li>
+  </ul>
+</main>
+
+<footer class="site-foot">
+  <p>© 2026 شات عربي · <a href="./">الدردشة</a> · <a href="terms.html">الشروط</a> · <a href="privacy.html">الخصوصية</a> · <a href="child-safety.html">سلامة الأطفال</a> · <a href="delete-account.html">حذف الحساب</a></p>
+</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, set, get, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDO_WLyRmNNaDVPvXCs0z1xQMcuZsAFGvc",
+  authDomain: "snap-arab.firebaseapp.com",
+  databaseURL: "https://snap-arab-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "snap-arab",
+  appId: "1:139760408468:web:8ce92ca16443ad3aaee181"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const $ = (i) => document.getElementById(i);
+
+onAuthStateChanged(auth, async (u) => {
+  if (!u) {
+    $("delState").hidden = true;
+    $("delForm").hidden = true;
+    $("delSignedOut").hidden = false;
+    return;
+  }
+  let name = "";
+  try {
+    const snap = await get(ref(db, "users/" + u.uid));
+    name = (snap.val() || {}).name || u.displayName || "";
+  } catch (e) { /* القراءة ممكن ترفض، منكملش بيها */ }
+  $("delState").textContent = "الحساب الحالي: " + (name || u.email || u.uid);
+  $("delForm").hidden = false;
+});
+
+$("delBtn").onclick = async () => {
+  const u = auth.currentUser;
+  if (!u) return;
+  $("delErr").textContent = "";
+  if (!$("delOk").checked) { $("delErr").textContent = "لازم تأكد إنك فاهم إن الحذف نهائي."; return; }
+  $("delBtn").disabled = true;
+  try {
+    await set(ref(db, "deletionRequests/" + u.uid), {
+      uid: u.uid,
+      email: u.email || "",
+      name: (await get(ref(db, "users/" + u.uid))).val()?.name || "",
+      requestedAt: serverTimestamp(),
+      status: "pending"
+    });
+    $("delForm").hidden = true;
+    $("delOkMsg").textContent = "تم تسجيل طلب الحذف. حسابك هيتحذف نهائيًا في خلال 7 أيام.";
+    $("delState").textContent = "طلبك مسجّل.";
+  } catch (e) {
+    console.error(e);
+    $("delBtn").disabled = false;
+    $("delErr").textContent = "تعذّر إرسال الطلب دلوقتي. جرّب تاني، أو اكتب على بريد الإدارة.";
+  }
+};
+</script>
+</body>
+</html>

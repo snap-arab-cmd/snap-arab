@@ -1,0 +1,17 @@
+{
+  "name": "شات عربي — snap-arab",
+  "short_name": "شات عربي",
+  "description": "دردشة عربية: غرف عامة مفتوحة ورسائل خاصة، بدون تسجيل.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1a2a",
+  "theme_color": "#0d1a2a",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

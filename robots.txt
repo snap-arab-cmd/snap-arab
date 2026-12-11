@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /assets/icon-
+Sitemap: https://snap-arab-cmd.github.io/snap-arab/sitemap.xml
