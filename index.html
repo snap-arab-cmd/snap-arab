@@ -521,6 +521,13 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="sws" id="pmSw" role="radiogroup" aria-label="لون الاسم"></div>
   <div id="pmThemeWrap" hidden><div class="pzlab" style="text-align:start">لون الموقع (الشريط العلوي والسفلي وزرار الإرسال)</div><div class="pzrow" id="pmTheme"></div></div>
   <label class="age"><input type="checkbox" id="pmDmOff"><span>إيقاف الرسائل الخاصة (محدش يقدر يبعتلك خاص).</span></label>
+  <div class="pzlab" style="margin-top:12px">استقبال الرسائل الخاصة من</div>
+  <select id="pmDmPolicy" class="pvin" style="max-width:260px">
+    <option value="members">من الأعضاء (كل أنواع الحسابات)</option>
+    <option value="friends">من الأصدقاء بس</option>
+    <option value="guests">من الزوار بس</option>
+    <option value="none">قفل الكل</option>
+  </select>
   <div class="pzlab" style="margin-top:12px">المحظورون</div>
   <div id="blkList"><div class="pvhint" id="blkEmpty">مفيش حد محظور.</div></div>
   <button class="btn" id="pmSave">حفظ</button><button class="btn alt" id="pmPz" type="button" style="margin-bottom:10px">تخصيص حسابي (ألوان، إطار، خلفية، أغنية)</button>
@@ -907,6 +914,11 @@ function openEdit(first){
   $("pmCancel").style.display=first?"none":"block";
   $("pmDmOff").checked=draft.dmOff;
   loadDmCfg().then(()=>renderBlocked());
+  {const pol=(PZ[uid]||{}).dmPolicy||((PZ[uid]||{}).dmOff?"none":"members");
+   const sel=$("pmDmPolicy"); if(sel){sel.value=pol;
+     sel.onchange=async()=>{const v=sel.value;
+       try{await update(ref(db,"prefs/"+uid),{dmPolicy:v,dmOff:v==="none"});if(!PZ[uid])PZ[uid]={};PZ[uid].dmPolicy=v;PZ[uid].dmOff=(v==="none");notice("اتحفظ")}
+       catch(e){alert("تعذّر الحفظ.")}}}}
   const isMaster=tierOfUser(me)==="master";
   $("pmThemeWrap").hidden=!isMaster;
   if(isMaster){
@@ -2435,9 +2447,28 @@ function addBubble(m){
   if(mine){const tk=el("span","tick","✓");tk.style.marginInlineStart="6px";t.appendChild(tk)}
   box.appendChild(b);box.scrollTop=box.scrollHeight;
 }
+async function dmPolicyOf(other){
+  try{const v=(await get(ref(db,"prefs/"+other))).val()||{};
+    return v.dmPolicy||(v.dmOff?"none":"members")}catch(e){return "members"}
+}
+async function dmCanSend(other){
+  const pol=await dmPolicyOf(other);
+  if(pol==="none"){notice("العضو ده قافل الرسائل الخاصة.");return false}
+  if(pol==="guests"){if(me.type==="google"){notice("العضو ده بيستقبل من الزوار بس.");return false}}
+  if(pol==="friends"){
+    let isF=false;
+    try{isF=!!(await get(ref(db,"friends/"+other+"/"+uid))).val()}catch(e){}
+    if(!isF){notice("العضو ده بيستقبل من أصدقائه بس.");return false}
+  }
+  try{const c=(await get(ref(db,"dmCfg/"+other+"/"+uid))).val()||{};
+    if(c.blocked){notice("مش قادر تبعت — العضو حاظرك.");return false}
+    if(c.closed){notice("العضو ده قافل الرسائل الخاصة.");return false}}catch(e){}
+  return true;
+}
 $("dmForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const t=$("dmText").value.trim();if(!t||!dmCur||dmOff)return;
+  if(!(await dmCanSend(dmCur)))return;
   const other=dmCur,tid=tidOf(uid,other);
   $("dmText").value="";
   const prof={};prof[uid]={name:me.name,color:me.color,photo:me.photo||"",country:me.country||"XX"};
