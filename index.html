@@ -243,6 +243,17 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rprow .rpacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .rprow .rpacts button{border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:var(--field);color:var(--navy)}
 .rprow .rpacts .d{background:#b42318;color:#fff}
+#attachMenu{position:fixed;inset-inline-end:10px;bottom:64px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:10px;min-width:230px;font-size:13px}
+#attachMenu[hidden]{display:none}
+#attachMenu .amh{font-weight:800;color:var(--navy);font-size:12px;padding:2px 4px 6px}
+#attachMenu .amsw{display:flex;flex-wrap:wrap;gap:7px;padding:0 4px 4px}
+#attachMenu .amsw button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+#attachMenu .amsw button.on{box-shadow:0 0 0 2px var(--navy)}
+#attachMenu .amb{width:100%;border:0;background:var(--field);border-radius:10px;padding:9px;font-weight:800;color:var(--navy);cursor:pointer;font-size:12px}
+#msgs .m .tx[data-tc]{font-weight:600}
+#app.roombg.darkbg #msgs .m .tx{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.8),0 0 8px rgba(0,0,0,.5)}
+#app.roombg.darkbg #msgs .m .nm,#app.roombg.darkbg #msgs .m .mtime,#app.roombg.darkbg #msgs .m .mflag{text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#app.roombg.darkbg #msgs .sys{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #radioList .rr{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:var(--field);margin-bottom:8px}
 #radioList .rr.on{background:#e8f6ef;box-shadow:inset 0 0 0 1px var(--green)}
 #radioList .rn{flex:1;font-weight:800;color:var(--navy);font-size:14px;line-height:1.4}
@@ -577,6 +588,12 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="child-safety.html">سلامة الأطفال</a>
 </div>
+<div id="attachMenu" role="menu">
+  <div class="amh">لون خط رسايلك</div>
+  <div class="amsw" id="amSw"></div>
+  <div class="amh" style="margin-top:8px">صورة الغرفة</div>
+  <button id="amRoomPic" type="button" class="amb">صورة خلفية الغرفة</button>
+</div>
 <aside id="lead"><div class="ch"><h2>الكبار — أعلى النقاط</h2><button class="chip" id="ldClose">إغلاق</button></div>
   <div class="list" id="ldList"></div></aside>
 <aside id="rp"><div class="ch"><h2>البلاغات</h2><button class="chip" id="rpClose">إغلاق</button></div><div class="list" id="rpList"></div></aside>
@@ -660,7 +677,15 @@ function applyRoomLook(){
   if(!room)return;
   const c=rcfg(room);
   const hd=$("rt");if(hd)hd.style.color=c.icon||"";
-  const app=$("app");if(app){app.style.backgroundImage=c.bg?("url("+c.bg+")"):"";app.style.backgroundSize="cover";app.style.backgroundPosition="center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg)}
+  const app=$("app");if(app){app.style.backgroundImage=c.bg?("url("+c.bg+")"):"";app.style.backgroundSize="cover";app.style.backgroundPosition="center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg);app.classList.remove("darkbg");
+    if(c.bg){const im=new Image();im.onload=()=>{try{
+      const cv=document.createElement("canvas");cv.width=20;cv.height=20;
+      const g=cv.getContext("2d");g.drawImage(im,0,0,20,20);
+      const d=g.getImageData(0,0,20,20).data;let sum=0;
+      for(let i=0;i<d.length;i+=4){sum+=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]}
+      const lum=sum/(d.length/4)/255;
+      app.classList.toggle("darkbg",lum<0.45);
+    }catch(e){}};im.src=c.bg}}
   const sb=$("roomSet");if(sb)sb.hidden=!canRoomManage(room);
 }
 const rankCapOf=p=>{const t=PRIVS[tierOfUser(p)]||PRIVS.member;return t.rankCap||0};
@@ -1043,7 +1068,9 @@ function addMsg(key,m){
   const body=el("div","mbody");
   const nm=el("button","nm",String(m.name||"زائر").slice(0,24));nm.type="button";nm.style.color=readable(m.color);nm.onclick=()=>openView(m.uid);
   const bd=el("span","bd");
-  body.append(nm,bd,el("div","tx",m.text),el("span","mtime",m.ts?hhmm(m.ts):""));
+  const txEl=el("div","tx",m.text);
+  if(m.tc&&/^#[0-9a-fA-F]{3,7}$/.test(m.tc)){txEl.style.color=m.tc;txEl.dataset.tc="1"}
+  body.append(nm,bd,txEl,el("span","mtime",m.ts?hhmm(m.ts):""));
   const fl=el("span","mflag",flag(m.country));
   const del=el("button","del","✕");del.type="button";del.setAttribute("aria-label","حذف الرسالة");
   del.onclick=()=>remove(ref(db,`rooms/${room}/messages/${key}`));
@@ -1081,7 +1108,9 @@ $("send").addEventListener("submit",async e=>{
     return;
   }
   if(Date.now()-lastSent<800)return;lastSent=Date.now();$("text").value="";
-  try{await push(ref(db,`rooms/${room}/messages`),{uid,name:me.name,color:me.color,country:me.country||"XX",text:t.slice(0,500),ts:serverTimestamp()});await earnForMessage(t);await bonusOnce("msg",EARN.bonusFirstMessage)}
+  try{const msgObj={uid,name:me.name,color:me.color,country:me.country||"XX",text:t.slice(0,500),ts:serverTimestamp()};
+  const myTx=myTextColor();if(myTx)msgObj.tc=myTx;
+  await push(ref(db,`rooms/${room}/messages`),msgObj);await earnForMessage(t);await bonusOnce("msg",EARN.bonusFirstMessage)}
   catch(err){console.error(err);sysWarn("تعذّر الإرسال. جرّب تاني.")}
 });
 
@@ -1469,7 +1498,7 @@ function stopTune(){if(tuneAudio){const a=tuneAudio;tuneAudio=null;try{a.pause()
 ["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{userTouched=true},{once:true,passive:true}));
 let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
-function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||""}}
+function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||""}}
 function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
 function applyName(el2,u,fallback){
   const v=pzOf(u).nc;
@@ -1803,7 +1832,40 @@ const qtCloseEl=$("qtClose"); if(qtCloseEl)qtCloseEl.onclick=()=>$("qt").classLi
 $("rqClose").onclick=()=>$("rq").classList.remove("on");
 
 $("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
-$("attachBtn").onclick=()=>notice("إرفاق صورة أو ملف: لسه مش متاح في النسخة دي.");
+/* ===== لون خط الرسايل لكل عضو ===== */
+const TX_COLORS=["","#012832","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#2e9e4f","#f0b429","#0b6e99","#5a3b8c"];
+function myTextColor(){
+  const u=auth.currentUser;if(!u)return "";
+  const fromDb=pzOf(u.uid).tx;
+  if(fromDb)return fromDb;
+  try{return localStorage.getItem("snap-tx")||""}catch(e){return ""}
+}
+async function setTextColor(c){
+  const u=auth.currentUser;if(!u)return;
+  try{if(c){await set(ref(db,"prefs/"+u.uid+"/tx"),c)}else{await remove(ref(db,"prefs/"+u.uid+"/tx"))}}catch(e){notice("تعذّر الحفظ.")}
+  try{if(c)localStorage.setItem("snap-tx",c);else localStorage.removeItem("snap-tx")}catch(e){}
+  drawAttachMenu();notice(c?"اتحفظ لون خطك":"رجع اللون الافتراضي");
+}
+function drawAttachMenu(){
+  const box=$("amSw");if(!box)return;box.textContent="";
+  const cur=myTextColor();
+  TX_COLORS.forEach(c=>{
+    const b=el("button",(c===cur?"on":""));b.type="button";
+    b.style.background=c||"#fff";b.title=c?c:"افتراضي";b.setAttribute("aria-label",c?("لون "+c):"اللون الافتراضي");
+    b.onclick=()=>setTextColor(c);
+    box.appendChild(b);
+  });
+  const pic=$("amRoomPic");if(pic){pic.hidden=!canRoomManage(room);pic.onclick=()=>{closeAttachMenu();renderRoomSet();$("rset").classList.add("on")}}
+}
+function openAttachMenu(){const m=$("attachMenu");if(!m)return;drawAttachMenu();m.hidden=false}
+function closeAttachMenu(){const m=$("attachMenu");if(m)m.hidden=true}
+$("attachBtn").onclick=()=>{const m=$("attachMenu");if(m&&!m.hidden)closeAttachMenu();else openAttachMenu()};
+document.addEventListener("click",e=>{
+  const m=$("attachMenu");if(!m||m.hidden)return;
+  if(m.contains(e.target))return;
+  if(e.target.closest&&e.target.closest("#attachBtn"))return;
+  closeAttachMenu();
+});
 $("micBtn").onclick=()=>notice("التسجيل الصوتي: لسه مش متاح في النسخة دي.");
 /* ===== الراديو: 3 قنوات بث حقيقية ===== */
 const RADIO_DEFAULT=[
