@@ -690,7 +690,7 @@ function applyRoomLook(){
   if(!room)return;
   const c=rcfg(room);
   const hd=$("rt");if(hd)hd.style.color=c.icon||"";
-  const app=$("app");if(app){app.style.backgroundImage=c.bg?("linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,.55)),url("+c.bg+")"):"";app.style.backgroundSize="cover, 52% auto";app.style.backgroundRepeat="no-repeat, no-repeat";app.style.backgroundPosition="center, center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg);app.classList.remove("darkbg");
+  const app=$("app");if(app){app.style.backgroundImage=c.bg?("url("+c.bg+")"):"";app.style.backgroundSize="cover";app.style.backgroundPosition="center";app.style.backgroundAttachment="local";app.classList.toggle("roombg",!!c.bg);app.classList.remove("darkbg");
     if(c.bg){const im=new Image();im.onload=()=>{try{
       const cv=document.createElement("canvas");cv.width=20;cv.height=20;
       const g=cv.getContext("2d");g.drawImage(im,0,0,20,20);
@@ -1683,11 +1683,11 @@ const FRAMES=[
  {t:"متوهج ذهبي",s:"0 0 0 2px #fff,0 0 0 4px #f0b429,0 0 0 6px #fff",g:"#f0b429"},
  {t:"متوهج وردي",s:"0 0 0 2px #fff,0 0 0 4px #ff5fa2",g:"#ff5fa2"},
  {t:"متوهج بنفسجي",s:"0 0 0 2px #fff,0 0 0 4px #8b5cf6",g:"#8b5cf6"},
- {t:"أجنحة ذهبية",img:"frames/gold-wings.png",z:1.15,fdx:0,fdy:0},
- {t:"ليون VIP",img:"frames/lion-vip.png",z:1.15,fdx:0,fdy:0},
- {t:"تاج الليون",img:"frames/lion-crown.png",z:1.15,fdx:0,fdy:0},
- {t:"أجنحة الجوهرة",img:"frames/wings-gem.png",z:1.15,fdx:0,fdy:0},
- {t:"الحصان المجنح",img:"frames/pegasus.png",z:1.15,fdx:0,fdy:0}
+ {t:"أجنحة ذهبية",img:"frames/gold-wings.png",z:1.2,fdx:0,fdy:0},
+ {t:"ليون VIP",img:"frames/lion-vip.png",z:1.2,fdx:0,fdy:0},
+ {t:"تاج الليون",img:"frames/lion-crown.png",z:1.2,fdx:0,fdy:0},
+ {t:"أجنحة الجوهرة",img:"frames/wings-gem.png",z:1.2,fdx:0,fdy:0},
+ {t:"الحصان المجنح",img:"frames/pegasus.png",z:1.2,fdx:0,fdy:0}
 ];
 function applyFrame(el2,u){
   for(let i=1;i<=8;i++)el2.classList.remove("f"+i);
