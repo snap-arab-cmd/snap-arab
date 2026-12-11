@@ -444,6 +444,11 @@ async function doOut(){
 }
 $("outBtn").onclick=doOut;$("pmOut").onclick=doOut;
 
+function drawMe(){
+  [$("meBtn"),$("meBtn2")].forEach((b,i)=>{b.textContent="";b.appendChild(avatar(me,i?"sm":""));if(!i){
+    const t=el("span","t",flag(me.country)+" "+me.name);t.style.color=readable(me.color);b.appendChild(t)}});
+}
+
 /* ---------- التطبيق ---------- */
 function startApp(){
   if(started)return;started=true;
