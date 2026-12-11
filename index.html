@@ -209,6 +209,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 #lead{display:flex;position:fixed;inset:0 0 0 auto;width:min(320px,88vw);z-index:17;background:var(--surface);transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
 #lead.open{transform:none}
 @media(min-width:901px){#lead{position:fixed;top:0;bottom:0}}
+.lk{opacity:.55;cursor:not-allowed}
+.prog{height:6px;background:var(--field);border-radius:999px;overflow:hidden;margin:6px 0 2px}
+.progfill{height:100%;background:var(--green)}
 .ldrow{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border-radius:8px;text-align:start}
 .ldrow:hover{background:var(--soft)}
 .ldrow .pos{width:22px;text-align:center;font-size:12px;font-weight:700;color:var(--muted);flex:none}
@@ -393,6 +396,16 @@ const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b
 const GKEY="snap-arab-guest-uid";
 /* الرسائل الخاصة مقفولة لحد ما قواعد Firebase تتحدّث؛ شيل العلم ده بعد نشر القواعد والتحقق منها */
 const DM_ENABLED=true;
+const RANK_POINTS=[0, 100, 130, 170, 220, 280, 370, 480, 620, 800, 850, 910, 970, 1050, 1100, 1150, 1250, 1350, 1400, 1500, 1600, 1700, 1850, 1950, 2100, 2200, 2350, 2500, 2700, 2850, 3050, 3250, 3450, 3700, 3950, 4200, 4500, 4800, 5100, 5450, 5800, 6150, 6550, 7000, 7450, 7950, 8500, 9050, 9650, 10500, 11000, 11500, 12500, 13500, 14000, 15000, 16000, 17000, 18500, 19500, 20500, 22000, 23500, 25000, 27000, 28500, 30500, 32500, 34500, 37000, 39500, 42000, 44500, 47500, 50500, 54000, 57500, 61500, 65500, 69500, 74500, 79000, 84500, 90000, 96000, 102000, 109000, 116000, 124000, 132000, 141000, 150000, 160000, 170000, 182000, 194000, 206000, 220000, 235000, 250000];
+const RANK_BANDS=[[1, 1, "زائر"], [2, 4, "عضو"], [5, 9, "عضو نشط"], [10, 14, "عضو متميز"], [15, 19, "عضو ذهبي"], [20, 29, "عضو ماسي"], [30, 39, "عضو بلاتيني"], [40, 49, "عضو أسطوري"], [50, 99, "عضو محترف"], [100, 100, "عضو ملكي"]];
+function rankInfo(pts){
+  const p=Math.max(0,pts|0);let n=1;
+  for(let i=0;i<RANK_POINTS.length;i++){if(p>=RANK_POINTS[i])n=i+1}
+  const band=RANK_BANDS.find(b=>n>=b[0]&&n<=b[1])||RANK_BANDS[RANK_BANDS.length-1];
+  const next=n<100?RANK_POINTS[n]:null;
+  return {n,title:band[2],next,need:next===null?0:next-p};
+}
+const PRIV={points15:15,youtube20:20,bg40:40};
 const RANK={owner:{label:"أونر",badge:"👑 أونر",color:"#8a6d00"},admin:{label:"مدير",badge:"👑 مدير",color:"#012832"},super:{label:"سوبر أدمن",badge:"🛡️ سوبر أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
 const nameColor=(p)=>rankOf(p)?rankOf(p).color:readable(p.color);
@@ -484,6 +497,7 @@ async function boot(user){
     if(prev&&prev!==uid&&!user.isAnonymous){ try{await linkGuest(prev,uid,user.displayName||"")}catch(e){console.warn("link",e)} localStorage.removeItem(GKEY); }
     if(user.isAnonymous)localStorage.setItem(GKEY,uid);
     delete cache[uid];me=await getP(uid);
+    bonusOnce("login",EARN.bonusLogin);
     const b=(await get(ref(db,"bans/"+uid))).val();
     if(b&&b.type==="ban"&&b.until>Date.now()){showBan("ban");return}
     if(b&&b.type==="kick"&&b.until>Date.now()){showBan("kick");return}
@@ -556,7 +570,8 @@ $("pmSave").onclick=async()=>{
       color:draft.color,photo:draft.photo||"",type:draft.type,
       joined:me.joined||serverTimestamp()});
     try{await set(ref(db,"prefs/"+uid),{dmOff:$("pmDmOff").checked})}catch(e){console.warn("prefs",e)}
-    delete cache[uid];me=await getP(uid);$("pm").classList.remove("on");
+    delete cache[uid];me=await getP(uid);
+    bonusOnce("login",EARN.bonusLogin);$("pm").classList.remove("on");
     if(!started)startApp();else{drawMe();if(room)set(ref(db,`presence/${room}/${uid}`),{name:me.name,color:me.color,country:me.country})}
   }catch(e){console.error(e);$("pmErr").textContent="تعذّر الحفظ. حاول مرة ثانية."}};
 $("pmUpgrade").onclick=async()=>{
@@ -584,6 +599,7 @@ function drawMe(){
       b.appendChild(t);
       const r=rankOf(me);
       if(r){const bg=el("span","bd a",r.badge);bg.style.flex="none";b.appendChild(bg)}
+      else{const ri=rankInfo(pointsOf(uid));const bg=el("span","bd","رتبة "+ri.n);bg.style.flex="none";b.appendChild(bg)}
     }
   });
 }
@@ -669,7 +685,7 @@ $("send").addEventListener("submit",async e=>{
     return;
   }
   if(Date.now()-lastSent<800)return;lastSent=Date.now();$("text").value="";
-  try{await push(ref(db,`rooms/${room}/messages`),{uid,name:me.name,color:me.color,country:me.country||"XX",text:t.slice(0,500),ts:serverTimestamp()})}
+  try{await push(ref(db,`rooms/${room}/messages`),{uid,name:me.name,color:me.color,country:me.country||"XX",text:t.slice(0,500),ts:serverTimestamp()});await earnForMessage(t);await bonusOnce("msg",EARN.bonusFirstMessage)}
   catch(err){console.error(err);sysWarn("تعذّر الإرسال. جرّب تاني.")}
 });
 
@@ -683,9 +699,26 @@ async function openView(u){
   const where=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
   const row=(k,v)=>{const d=el("div","vl",k+": ");d.appendChild(el("b",null,v));vb.appendChild(d)};
   if(p.status)row("الحالة",p.status);row("البلد",cname(p.country));
+  const rk=rankInfo(pointsOf(u));
+  row("النقاط",String(pointsOf(u)));
+  row("الرتبة",rk.title+" · رتبة "+rk.n+(rk.next!==null?" (الباقي "+rk.need+" نقطة للرتبة "+(rk.n+1)+")":" — أعلى رتبة"));
+  if(rk.next!==null){
+    const bar=el("div","prog");const fill=el("div","progfill");
+    const span=rk.next-RANK_POINTS[rk.n-1];const done=pointsOf(u)-RANK_POINTS[rk.n-1];
+    fill.style.width=Math.max(2,Math.min(100,Math.round(done/span*100)))+"%";
+    bar.appendChild(fill);vb.appendChild(bar);
+  }
   if(p.joined)row("تاريخ الانضمام",new Date(p.joined).toLocaleDateString("ar-EG"));
   row("الغرفة الحالية",where?where.name:"غير متصل");
   const acts=el("div","acts");
+  if(p.uid!==uid){
+    const myRank=rankInfo(pointsOf(uid)).n;
+    const g=el("button",myRank>=PRIV.points15?"":"lk","إهداء نقاط");
+    g.type="button";
+    if(myRank>=PRIV.points15){g.onclick=()=>{alert("إهداء النقاط هيتفعّل في التحديث الجاي — القاعدة جاهزة والنقل لسه مش متاح.")}}
+    else{g.onclick=()=>alert("إهداء النقاط يفتح عند رتبة 15. أنت في رتبة "+myRank+".");g.title="مقفول"}
+    acts.appendChild(g);
+  }
   if(DM_ENABLED&&p.uid!==uid){
     const dmBtn=el("button","dm","محادثة خاصة");dmBtn.type="button";
     dmBtn.onclick=()=>{$("vm").classList.remove("on");openDM(p.uid)};acts.appendChild(dmBtn);
@@ -740,6 +773,32 @@ $("optBtn").onclick=e=>{e.stopPropagation();$("optMenu").classList.toggle("on")}
 document.addEventListener("click",e=>{if(!$("optMenu").contains(e.target)&&e.target.id!=="optBtn")$("optMenu").classList.remove("on")});
 $("omProfile").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
 $("omSettings").onclick=()=>{$("optMenu").classList.remove("on");openEdit(false)};
+/* ---------- كسب النقاط من المشاركة ---------- */
+const EARN={minChars:8,cooldownMs:15000,dailyCap:120,dedupe:5,perMessage:2,bonusLogin:10,bonusFirstMessage:10};
+let lastEarn=0,recentTexts=[],earnedToday=0,earnDay="";
+function dayStamp(){return new Date().toISOString().slice(0,10)}
+function loadEarnDay(){const d=dayStamp();if(earnDay!==d){earnDay=d;earnedToday=parseInt(localStorage.getItem("snap-earn-"+d)||"0",10)||0}}
+function saveEarnDay(){localStorage.setItem("snap-earn-"+earnDay,String(earnedToday))}
+async function earnForMessage(text){
+  loadEarnDay();
+  if(text.replace(/\s/g,"").length<EARN.minChars)return 0;
+  if(Date.now()-lastEarn<EARN.cooldownMs)return 0;
+  if(earnedToday>=EARN.dailyCap)return 0;
+  if(recentTexts.includes(text))return 0;
+  lastEarn=Date.now();
+  recentTexts.push(text);while(recentTexts.length>EARN.dedupe)recentTexts.shift();
+  try{await runTransaction(ref(db,"points/"+uid),v=>(v||0)+EARN.perMessage);earnedToday+=EARN.perMessage;saveEarnDay();return EARN.perMessage}
+  catch(e){console.warn("earn",e);return 0}
+}
+
+async function bonusOnce(kind,amount){
+  loadEarnDay();
+  const key="snap-bonus-"+kind+"-"+earnDay;
+  if(localStorage.getItem(key))return 0;
+  localStorage.setItem(key,"1");
+  try{await runTransaction(ref(db,"points/"+uid),v=>(v||0)+amount);return amount}catch(e){localStorage.removeItem(key);return 0}
+}
+
 /* ---------- النقاط ولوحة الكبار ---------- */
 let pointsMap={};
 function watchPoints(){
