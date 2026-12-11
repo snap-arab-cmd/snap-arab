@@ -228,6 +228,10 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
 .rprow .rpacts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .rprow .rpacts button{border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;background:var(--field);color:var(--navy)}
 .rprow .rpacts .d{background:#b42318;color:#fff}
+.rchips{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;max-width:46vw}
+.rchips button{border:1px solid #ccd6dd;background:#fff;color:var(--navy);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.rchips button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.rplay.on{background:#b42318;color:#fff}
 .lk{opacity:.55;cursor:not-allowed}
 .prog{height:6px;background:var(--field);border-radius:999px;overflow:hidden;margin:6px 0 2px}
 .progfill{height:100%;background:var(--green)}
@@ -451,7 +455,9 @@ main{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(
     <div class="radio">
       <button type="button" class="rtool" id="radioCfg" aria-label="إعدادات الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg></button>
       <button type="button" class="rplay" id="radioPlay" aria-label="تشغيل الراديو"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l12 7-12 7z" fill="currentColor" stroke="none"/></svg></button>
-      <span class="rlab">راديو <b id="radioNum">0</b></span>
+      <span class="rlab" id="radioNow">الراديو</span>
+      <span class="rchips" id="radioChips"></span>
+      <span class="rlab">مستمعين <b id="radioNum">0</b></span>
     </div>
   </main>
   <aside id="uco"><div class="ch"><h2 id="uh">المتصلون</h2><button class="chip mob" id="cu">إغلاق</button></div><div class="list" id="ul"></div></aside>
@@ -1297,8 +1303,70 @@ $("rqClose").onclick=()=>$("rq").classList.remove("on");
 $("emojiBtn").onclick=()=>{const i=$("text");i.value=(i.value+" 🙂").trimStart();i.focus()};
 $("attachBtn").onclick=()=>notice("إرفاق صورة أو ملف: لسه مش متاح في النسخة دي.");
 $("micBtn").onclick=()=>notice("التسجيل الصوتي: لسه مش متاح في النسخة دي.");
-$("radioCfg").onclick=()=>notice("الراديو: قائمة المحطات لسه مش متظبطة، مفيش بث متصل.");
-$("radioPlay").onclick=()=>notice("الراديو: مفيش محطة متصلة دلوقتي.");
+/* ===== الراديو: 3 قنوات بث حقيقية ===== */
+const RADIO_DEFAULT=[
+  {id:"music",label:"أغاني عربية",url:"https://stream.zeno.fm/qb1zvsykm98uv"},
+  {id:"quran",label:"قرآن",url:"https://stream.radiojar.com/8s5u5tpdtwzuv"},
+  {id:"tarab",label:"طرب قديم",url:"https://radio.mosaiquefm.net/mosatarab"}
+];
+let RADIO=JSON.parse(JSON.stringify(RADIO_DEFAULT));
+let radioCh="music",radioAudio=null,radioPlaying=false;
+function radioCfgOf(id){const r=RADIO.find(x=>x.id===id)||RADIO_DEFAULT.find(x=>x.id===id);return r||RADIO_DEFAULT[0]}
+function drawRadioChips(){
+  const box=$("radioChips");if(!box)return;box.textContent="";
+  RADIO.forEach(r=>{const b=el("button",radioCh===r.id?"on":"",r.label);b.type="button";
+    b.onclick=()=>{radioCh=r.id;drawRadioChips();if(radioPlaying)startRadio(true)};
+    box.appendChild(b)});
+  $("radioNow").textContent="شغال: "+radioCfgOf(radioCh).label;
+}
+function startRadio(force){
+  const cfg=radioCfgOf(radioCh);
+  try{
+    if(radioAudio){radioAudio.pause();radioAudio.src=""}
+    radioAudio=new Audio(cfg.url);radioAudio.preload="none";radioAudio.crossOrigin="anonymous";
+    radioAudio.onerror=()=>{radioPlaying=false;$("radioPlay").classList.remove("on");$("radioNow").textContent="مش قادر يشغّل "+cfg.label};
+    const p=radioAudio.play();
+    if(p&&p.catch)p.catch(()=>{radioPlaying=false;$("radioPlay").classList.remove("on")});
+    radioPlaying=true;$("radioPlay").classList.add("on");
+    $("radioNow").textContent="شغال: "+cfg.label;
+    markListening(true);
+  }catch(e){console.warn("radio",e)}
+}
+function stopRadio(){
+  try{if(radioAudio){radioAudio.pause();radioAudio.src=""}}catch(e){}
+  radioPlaying=false;$("radioPlay").classList.remove("on");$("radioNow").textContent="الراديو";
+  markListening(false);
+}
+async function markListening(on){
+  if(!uid)return;
+  try{
+    const r=ref(db,"radioOn/"+uid);
+    if(on){await set(r,{ch:radioCh,ts:Date.now()});onDisconnect(r).remove()}
+    else{await onDisconnect(r).cancel();await remove(r)}
+  }catch(e){}
+}
+$("radioPlay").onclick=()=>{if(radioPlaying)stopRadio();else startRadio()};
+$("radioCfg").onclick=async()=>{
+  if(!rankOf(me)){notice("إعدادات الراديو للإدارة بس.");return}
+  const cfg=radioCfgOf(radioCh);
+  const v=prompt("لينك البث لقناة «"+cfg.label+"»",cfg.url);
+  if(v===null)return;
+  const url=String(v).trim();
+  if(!/^https?:\/\//.test(url)){notice("اللينك لازم يبدأ بـ http أو https.");return}
+  try{await set(ref(db,"radioCfg/"+radioCh),{url:url,label:cfg.label});notice("اتحفظ. القناة هتشتغل باللينك الجديد.")}
+  catch(e){notice("تعذّر الحفظ — لازم تكون أدمن.")}
+};
+onValue(ref(db,"radioCfg"),s=>{
+  const v=s.val()||{};
+  RADIO=RADIO_DEFAULT.map(d=>{const c=v[d.id]||{};return {id:d.id,label:c.label||d.label,url:c.url||d.url}});
+  drawRadioChips();
+  if(radioPlaying)startRadio(true);
+},e=>console.warn("radioCfg",e));
+onValue(ref(db,"radioOn"),s=>{
+  const v=s.val()||{};const n=Object.keys(v).length;
+  const el2=$("radioNum");if(el2)el2.textContent=String(n);
+},e=>console.warn("radioOn",e));
+drawRadioChips();
 
 $("omOut").onclick=()=>{$("optMenu").classList.remove("on");doOut()};
 $("setBtn").onclick=()=>openEdit(false);
