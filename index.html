@@ -1163,7 +1163,7 @@ async function openPz(){
 function drawPz(){
   const hint=$("pzAdmHint"); if(hint)hint.hidden=!rankOf(me);
   const acc=$("pzAcc"); if(acc){acc.textContent="";
-    const ACCS=["#000000","#111111","#012832","#0f172a","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#2f855a","#1d4ed8","#4b1d6b","#5c3b1e"];
+    const ACCS=["#000000","#111111","#1c1c1e","#3a3f44","#5a6570","#0b1f33","#12365c","#1d4ed8","#046b87","#0b6e4f","#7b3fe4","#c2185b","#b42318","#8a6d00","#2f855a","#4b1d6b"];
     ACCS.forEach(c=>{const b=el("button","pzsw"+(pzDraft.ac===c?" on":""));b.type="button";b.style.background=c;b.title=c;
       b.onclick=()=>{pzDraft.ac=c;drawPz()};acc.appendChild(b)});
     const off=el("button","pzsw"+(pzDraft.ac?"":" on"));off.type="button";off.style.background="#fff";off.title="افتراضي";
