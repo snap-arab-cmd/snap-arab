@@ -599,7 +599,7 @@ function drawMe(){
       b.appendChild(t);
       const r=rankOf(me);
       if(r){const bg=el("span","bd a",r.badge);bg.style.flex="none";b.appendChild(bg)}
-      else{const ri=rankInfo(pointsOf(uid));const bg=el("span","bd","رتبة "+ri.n);bg.style.flex="none";b.appendChild(bg)}
+      else{const ri=rankInfo(pointsOf(uid));const bg=el("span","bd m",ri.title);bg.style.flex="none";bg.title="رتبة "+ri.n;b.appendChild(bg)}
     }
   });
 }
@@ -663,8 +663,7 @@ function addMsg(key,m){
   d.append(ab,body,fl,del);box.appendChild(d);
   getP(m.uid).then(p=>{fillAv(a,p);const r=rankOf(p);
     if(r){bd.textContent=r.badge;bd.className="bd a";nm.style.color=r.color}
-    else if(p.type==="google"){bd.textContent="عضو";bd.className="bd m"}
-    else{bd.textContent="زائر";bd.className="bd"}});
+    else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+" · "+pointsOf(m.uid)+" نقطة"}});
   while(box.children.length>300)box.removeChild(box.firstChild);
   lastMsgUid=m.uid;lastMsgTs=m.ts||0;
   if(near||m.uid===uid){box.scrollTop=box.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true}
@@ -695,7 +694,8 @@ async function openView(u){
   const top=el("div","prow");top.appendChild(avatar(p,"xl"));const nn=el("div");
   const n=el("div","vn",flag(p.country)+" "+p.name);n.style.color=readable(p.color);
   const rr=rankOf(p);
-  nn.append(n,el("div","vl",rr?rr.badge:(p.type==="google"?"عضو مسجّل":"زائر")));top.appendChild(nn);vb.appendChild(top);
+  const rk2=rankInfo(pointsOf(u));
+  nn.append(n,el("div","vl",rr?rr.badge:rk2.title+" · رتبة "+rk2.n));top.appendChild(nn);vb.appendChild(top);
   const where=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
   const row=(k,v)=>{const d=el("div","vl",k+": ");d.appendChild(el("b",null,v));vb.appendChild(d)};
   if(p.status)row("الحالة",p.status);row("البلد",cname(p.country));
