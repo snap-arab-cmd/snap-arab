@@ -310,6 +310,20 @@ body.ismaster .del{display:inline-flex;align-items:center}
 #stkPanel .stkwave{position:absolute;bottom:5px;inset-inline-start:6px;font-size:10px;background:rgba(0,0,0,.45);color:#fff;border-radius:8px;padding:1px 4px}
 .mstk{max-width:96px;cursor:zoom-in;display:block;margin-top:3px}
 .mstk .mstkimg{width:100%;max-width:96px;max-height:96px;display:block;border-radius:10px}
+#stkRec{position:fixed;inset:0;z-index:95;background:rgba(6,20,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#stkRec[hidden]{display:none}
+#stkRec .srbox{background:#fff;border-radius:16px;padding:12px;width:min(320px,92vw);box-shadow:0 16px 44px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+#stkRec .srhead{display:flex;align-items:center;justify-content:space-between;font-weight:800;color:var(--navy);font-size:14px}
+#stkRec .srhead button{border:0;background:var(--field);border-radius:9px;width:30px;height:30px;font-weight:800;cursor:pointer;color:var(--navy)}
+#stkRecImg{width:110px;height:110px;object-fit:contain;align-self:center;border-radius:12px;background:var(--field)}
+#stkRec .srrow{display:flex;align-items:center;gap:8px;justify-content:center}
+#stkRec button{border:0;background:var(--field);border-radius:11px;padding:9px 12px;font-weight:800;font-size:13px;color:var(--navy);cursor:pointer;font-family:inherit}
+#stkRec button.rec{background:#c62828;color:#fff}
+#stkRec button.srgo{background:var(--navy);color:#fff;flex:1}
+#stkRecTimer{font-weight:800;font-size:13px;color:var(--navy);min-width:44px;text-align:center}
+#stkRecPrev{display:flex;flex-direction:column;gap:6px;align-items:center}
+#stkRecPrev audio{width:100%}
+#stkRec .srhint{font-size:11px;color:#7a8a92;text-align:center;line-height:1.5}
 #imgZoom{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:14px}
 #imgZoom[hidden]{display:none}
 #imgZoom img{max-width:86vw;max-height:76vh;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
@@ -703,6 +717,25 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="stkhead"><span>الملصقات</span><button type="button" id="stkClose">إغلاق</button></div>
   <div class="etabs" id="stkTabs"></div>
   <div class="stkgrid" id="stkGrid"></div>
+</div>
+<div id="stkRec" hidden>
+  <div class="srbox">
+    <div class="srhead"><span>ملصق جديد</span><button type="button" id="stkRecX">✕</button></div>
+    <img id="stkRecImg" alt="الملصق">
+    <div class="srrow">
+      <button type="button" id="stkRecBtn">🎙 سجّل صوت</button>
+      <span id="stkRecTimer">0:00</span>
+    </div>
+    <div id="stkRecPrev" hidden>
+      <audio id="stkRecAudio" controls></audio>
+      <button type="button" id="stkRecDel">حذف الصوت</button>
+    </div>
+    <div class="srrow">
+      <button type="button" id="stkRecSave" class="srgo">حفظ الملصق</button>
+      <button type="button" id="stkRecCancel">إلغاء</button>
+    </div>
+    <div class="srhint">أقصى مدة 15 ثانية. الملصق يتنفذ بصورته وصوته.</div>
+  </div>
 </div>
 <div id="emojiPick" hidden>
   <div class="etabs" id="eTabs"></div>
@@ -1526,29 +1559,96 @@ $("stkImgFile").onchange=e=>{
     if(src.length>180000)src=c.toDataURL("image/jpeg",.7);
     while(src.length>300000&&q>.4){q-=.15;src=c.toDataURL("image/jpeg",q)}
     if(src.length>340000){notice("الملصق كبير أوي — جرّب صورة أصغر.");return}
-    pendingStk={img:src};
-    $("stkAudFile").click();
+    openStkComposer(src);
   };
   i.onerror=()=>notice("مش عارف أقرا الصورة دي.");
   i.src=URL.createObjectURL(f);
 };
-let pendingStk=null;
-$("stkAudFile").onchange=async e=>{
-  const f=e.target.files[0];e.target.value="";
+let pendingStk=null,_srec={mr:null,chunks:[],t0:0,timer:null};
+function resetRecUI(){
+  if(_srec.mr&&_srec.mr.state==="recording"){try{_srec.mr.stop()}catch(e){}}
+  if(_srec.timer){clearInterval(_srec.timer);_srec.timer=null}
+  _srec.mr=null;_srec.chunks=[];
+  const b=$("stkRecBtn");if(b){b.textContent="🎙 سجّل صوت";b.classList.remove("rec")}
+  if($("stkRecTimer"))$("stkRecTimer").textContent="0:00";
+  if($("stkRecPrev"))$("stkRecPrev").hidden=true;
+  if($("stkRecAudio"))$("stkRecAudio").removeAttribute("src");
+}
+function openStkComposer(img){
+  pendingStk={img:img};
+  $("stkRecImg").src=img;
+  resetRecUI();
+  $("stkRec").hidden=false;
+}
+async function startRec(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){notice("المتصفح ده مش بيدعم التسجيل. استخدم كروم أو سفاري.");return}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){notice("محتاج إذن المايك — من إعدادات المتصفح اسمح بالمايك للموقع.");return}
+  const types=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];
+  let mt="";
+  for(const t of types){try{if(window.MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)){mt=t;break}}catch(e){}}
+  let mr;
+  try{mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined)}
+  catch(e){stream.getTracks().forEach(t=>t.stop());notice("تعذّر بدء التسجيل على المتصفح ده.");return}
+  _srec.mr=mr;_srec.chunks=[];_srec.t0=Date.now();
+  mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)_srec.chunks.push(ev.data)};
+  mr.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop());
+    if(_srec.timer){clearInterval(_srec.timer);_srec.timer=null}
+    const dur=Math.max(0.5,Math.round((Date.now()-_srec.t0)/100)/10);
+    const blob=new Blob(_srec.chunks,{type:(mr.mimeType||"audio/webm")});
+    const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result));fr.onerror=()=>r("");fr.readAsDataURL(blob)});
+    if(!/^data:audio\//.test(src)){notice("التسجيل فشل — جرّب تاني.");return}
+    if(src.length>380000){notice("الصوت طويل أوي — جرّب تسجيل أقصر.");return}
+    if(!pendingStk)return;
+    pendingStk.aud=src;pendingStk.dur=Math.min(120,dur);
+    $("stkRecAudio").src=src;$("stkRecPrev").hidden=false;
+    const b=$("stkRecBtn");b.textContent="🔁 سجّل تاني";b.classList.remove("rec");
+    $("stkRecTimer").textContent="0:"+String(Math.floor(dur)).padStart(2,"0");
+  };
+  mr.start();
+  const b=$("stkRecBtn");b.textContent="⏹ إيقاف التسجيل";b.classList.add("rec");
+  _srec.timer=setInterval(()=>{
+    const sec=(Date.now()-_srec.t0)/1000;
+    $("stkRecTimer").textContent="0:"+String(Math.floor(sec)).padStart(2,"0");
+    if(sec>=15&&_srec.mr&&_srec.mr.state==="recording"){try{_srec.mr.stop()}catch(e){}}
+  },200);
+}
+if($("stkRecBtn"))$("stkRecBtn").onclick=()=>{
+  if(_srec.mr&&_srec.mr.state==="recording"){try{_srec.mr.stop()}catch(e){}}
+  else startRec();
+};
+if($("stkRecDel"))$("stkRecDel").onclick=()=>{
+  if(pendingStk){delete pendingStk.aud;delete pendingStk.dur}
+  resetRecUI();
+};
+if($("stkRecX"))$("stkRecX").onclick=()=>{$("stkRec").hidden=true;resetRecUI();pendingStk=null};
+if($("stkRecCancel"))$("stkRecCancel").onclick=()=>{$("stkRec").hidden=true;resetRecUI();pendingStk=null};
+if($("stkRecSave"))$("stkRecSave").onclick=async()=>{
   if(!pendingStk)return;
   const rec={img:pendingStk.img};
-  if(f){
-    if(f.size>300000){notice("الصوت كبير — هيتحفظ الملصق من غير صوت.");}
-    else{
-      const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result));fr.readAsDataURL(f)});
-      if(/^data:audio\//.test(src)){rec.aud=src;rec.dur=3}
-    }
-  }
-  pendingStk=null;
+  if(pendingStk.aud){rec.aud=pendingStk.aud;rec.dur=pendingStk.dur||1}
   try{
     await push(ref(db,"stickers/"+uid),rec);
-    notice("الملصق اتحفظ في حسابك.");
-  }catch(err){notice("تعذّر حفظ الملصق.")}
+    notice(rec.aud?"الملصق اتحفظ بصورته وصوته.":"الملصق اتحفظ (من غير صوت).");
+    $("stkRec").hidden=true;pendingStk=null;resetRecUI();
+  }catch(e){notice("تعذّر حفظ الملصق.")}
+};
+$("stkAudFile").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";
+  if(!f||!pendingStk)return;
+  if(f.size>300000){notice("ملف الصوت كبير — جرّب تسجيل من المايك.");return}
+  const src=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result));fr.readAsDataURL(f)});
+  if(!/^data:audio\//.test(src)){notice("الملف ده مش صوت.");return}
+  const a=new Audio(src);
+  a.onloadedmetadata=()=>{
+    if(!pendingStk)return;
+    pendingStk.aud=src;pendingStk.dur=Math.min(120,Math.max(0.5,Math.round(a.duration||3)));
+    $("stkRecAudio").src=src;$("stkRecPrev").hidden=false;
+    $("stkRecBtn").textContent="🔁 سجّل تاني";
+  };
+  a.onerror=()=>notice("مش عارف أقرا الملف ده.");
 };
 loadMyStickers();
 function openImg(src){
