@@ -865,7 +865,7 @@ const PRIVS={
   member: {mod:0,ban:0,warn:0,reports:0,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:0,style:0}
 };
 const TIER_LABEL={master:"ماستر أونر",owner:"أونر",super:"سوبر أدمن",admin:"أدمن",premium:"بريميوم",member:"عضو عادي"};
-let SUBEXP={};
+let SUBEXP={},SUBTYPE={};
 const SUB_DAYS=30;
 function subActive(u){
   if(!u)return false;
@@ -880,9 +880,15 @@ function subEndText(u){
   const e=Number(SUBEXP[u]||0);
   return e?("ينتهي "+new Date(e).toLocaleDateString("ar-EG",{day:"numeric",month:"long"})):"";
 }
-async function grantSub(u,days){
+async function grantSub(u,days,type){
   await set(ref(db,"subs/"+u),true);
   await set(ref(db,"subExp/"+u),Date.now()+(days||SUB_DAYS)*864e5);
+  const nm=String(type||"").trim().slice(0,20);
+  try{ if(nm)await set(ref(db,"subType/"+u),nm); else await remove(ref(db,"subType/"+u)) }catch(e){}
+}
+function subNameOf(u){
+  const t=SUBTYPE[u];
+  return (t&&String(t).trim())?String(t).slice(0,20):TIER_LABEL.premium;
 }
 async function clearSub(u){
   await remove(ref(db,"subs/"+u)).catch(()=>{});
@@ -2009,7 +2015,7 @@ async function openView(u){
   const tick=el("div","pvtick","✔");
   const rl=el("div","pvrank");
   const roleT=tierOfUser(p);
-  const bd2=el("span","pvbadge",(roleT!=="member")?(TIER_LABEL[roleT]+" ⭐"):(rk.title+" • رتبة "+rk.n));
+  const bd2=el("span","pvbadge",(roleT!=="member")?(((roleT==="premium")?subNameOf(u):TIER_LABEL[roleT])+" ⭐"):(rk.title+" • رتبة "+rk.n));
   bd2.style.boxShadow="0 0 0 2px "+accCol;
   if(roleT==="premium"&&subEndText(u))bd2.title=subEndText(u);
   rl.append(tick,bd2);
@@ -2049,6 +2055,7 @@ async function openView(u){
     row("⚥","تحديد الجنس",prefs.gender||"مش محدد",(()=>{if(u!==uid)return null;
       const b=el("button","pvedit","تعديل");b.type="button";b.onclick=async()=>{const v=prompt("الجنس (ذكر/أنثى/مش محدد)",prefs.gender||"");if(v===null)return;
         try{await update(ref(db,"prefs/"+uid),{gender:String(v).slice(0,10)});prefs.gender=String(v).slice(0,10);drawInfo()}catch(e){alert("تعذّر الحفظ.")}};return b})());
+    row("🎂","العمر",prefs.age?(String(prefs.age)+" سنة"):"مش محدد");
     row("🗓","تاريخ الإنضمام",p.joined?new Date(p.joined).toLocaleDateString("ar-EG"):"N/A");
     row("🏠","الغرفة الحالية",roomNow?("غرفة ‖ "+roomNow.name):"N/A");
     row("👁","آخر تواجد",online?"الآن":(prefs.lastSeen?new Date(prefs.lastSeen).toLocaleString("ar-EG"):"N/A"));
@@ -2224,7 +2231,10 @@ async function openView(u){
             p.role=null;notice("اتشال الاشتراك")}catch(e){notice("تعذّر.")}});
       }
       if(SUBS[u]||isStaffTier(p)){
-        mkBtn("إضافة اشتراك بريميوم (30 يوم)",async()=>{try{await grantSub(u);notice("اتضاف بريميوم 30 يوم")}catch(e){notice("تعذّر.")}});
+        mkBtn("منح اشتراك 30 يوم",async()=>{
+          let nm="";
+          if(tierOfUser(me)==="master"){const v=prompt("اسم الاشتراك (المدة 30 يوم دايماً)",subNameOf(u));if(v===null)return;nm=String(v).trim().slice(0,20)}
+          try{await grantSub(u,30,nm);notice("اتضاف اشتراك "+(nm||"بريميوم")+" 30 يوم")}catch(e){notice("تعذّر.")}});
       }
     }
     if(canMe("quota")&&tNow==="owner"){
@@ -2577,6 +2587,7 @@ function watchPoints(){
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"subExp"),s=>{SUBEXP=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subExp",e));
+  onValue(ref(db,"subType"),s=>{SUBTYPE=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subType",e));
   onValue(ref(db,"quotas"),s=>{QUOTA=s.val()||{};const q=$("qt");if(q&&q.classList.contains("open"))renderQuota()},e=>console.warn("quotas",e));
   onValue(ref(db,"grants"),s=>{GRANTS=s.val()||{}},e=>console.warn("grants",e));
   onValue(ref(db,"roomCfg"),s=>{RCFG=s.val()||{};applyRoomLook();renderRooms();},e=>console.warn("roomCfg",e));
