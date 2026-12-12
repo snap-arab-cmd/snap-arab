@@ -917,7 +917,7 @@ function roleMarkClass(t){ if(t==="grand")return "bblue"; if(t==="admin")return 
 /* ---------- الاشتراكات الأربعة وصلاحيات كل واحدة ---------- */
 const PRIVS={
   master: {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:1,radio:1,subs:1,quota:1,rankCap:100,style:1},
-  grand:  {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:1,radio:1,subs:1,quota:1,rankCap:100,style:1,distribute:1},
+  grand:  {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:1,radio:1,rankCap:100,style:1,distribute:1},
   owner:  {mod:1,ban:1,warn:1,reports:1,appoint:0,settings:0,radio:0,subs:1,quota:0,distribute:1,rankCap:15,style:1},
   super:  {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:0,radio:0,subs:1,quota:0,rankCap:10,style:1},
   admin:  {mod:1,ban:1,warn:1,reports:1,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:7,style:1},
