@@ -686,6 +686,8 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="pzrow" id="pzFrames"></div>
   <div class="pzlab">لون المعلومات</div>
   <div class="pzrow" id="pzPanel"></div>
+  <div class="pzlab">خلفية الهيدر: لون ولا صورة؟</div>
+  <div class="pzrow" id="pzHdMode"><button class="btn alt" id="pzHdColor" type="button">لون</button><button class="btn alt" id="pzHdImage" type="button">صورة</button></div>
   <div class="pzlab">صورة خلفية للحساب</div>
   <div class="pzrow"><button class="btn alt" id="pzBgPick" type="button">ارفع صورة</button><button class="btn alt" id="pzBgDel" type="button">مسح</button><input type="file" id="pzBgFile" accept="image/*" hidden></div>
   <div id="pzBgPrev"></div>
@@ -2291,7 +2293,9 @@ async function openView(u){
   const hd=el("div","pvh"+(isAdm?" pvadm":""));
   const accCol=pzOf(u).ac||readable(p.color)||"#046b87";
   hd.style.background="linear-gradient(160deg,"+accCol+" 0%,#012832 130%)";
-  if(pzv.bg){hd.style.backgroundImage="url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center"}
+  {const _subbed=(tierOfUser(p)!=="member");const _mode=pzOf(u).hd||(pzv.bg?"image":"color");
+   const _useImg=(_subbed&&_mode==="image"&&!!pzv.bg);
+   if(_useImg){hd.style.backgroundImage="url("+pzv.bg+")";hd.style.backgroundSize="cover";hd.style.backgroundPosition="center";hd.style.background="linear-gradient(180deg,rgba(1,40,50,.12),rgba(1,40,50,.35)),url("+pzv.bg+") center/cover no-repeat"}}
   hd.style.borderRadius="14px 14px 0 0";
   const icons=el("div","pvicons");
   const mkIco=(label,txt,fn)=>{const b=el("button","pvico",txt);b.type="button";b.setAttribute("aria-label",label);b.onclick=fn;return b};
@@ -2336,13 +2340,7 @@ async function openView(u){
    if(pc){const dark=hexLum(pc)<0.55;vb.style.background=pc;vb.style.setProperty("--pvf",dark?"#eef6fa":"#012832");if(dark)vb.classList.add("pvdark")}
    else vb.style.removeProperty("--pvf")}
   {const pg2=(PAGEMAP[u]||{}).page||"";
-   if(pg2){
-     const pc2=pzOf(u).pc;
-     const toRgba=(h,a)=>{if(!/^#[0-9a-fA-F]{6}$/.test(String(h||"")))return "rgba(255,255,255,"+a+")";const n=parseInt(String(h).slice(1),16);return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")"};
-     vb.style.background=pc2?toRgba(pc2,.62):"rgba(255,255,255,.62)";
-     vb.style.backdropFilter="blur(1.5px)";
-     vb.style.webkitBackdropFilter="blur(1.5px)";
-   }}
+   if(pg2){const pc2=pzOf(u).pc;vb.style.background=pc2?((/^#[0-9a-fA-F]{6}$/.test(pc2)?pc2+"e8":"rgba(255,255,255,.92)")):"rgba(255,255,255,.92)"}}
   vb.appendChild(hd);
 
   /* التابات */
@@ -2768,7 +2766,7 @@ let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
 let PAGEMAP={};
 onValue(ref(db,"pz"),sn=>{PAGEMAP=sn.val()||{}});
-function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",page:p.page||"",hidePts:!!p.hidePts}}
+function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",page:p.page||"",hd:p.hd||"",hidePts:!!p.hidePts}}
 function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
 function applyName(el2,u,fallback){
   const v=pzOf(u).nc;
@@ -2794,7 +2792,7 @@ function applyFrame(el2,u){
 }
 async function openPz(){
   const snap=await get(ref(db,"pz/"+uid)).catch(()=>null);const v=(snap&&snap.val())||{};
-  pzDraft={nc:pzOf(uid).nc,frame:pzOf(uid).frame,bg:v.bg||"",page:v.page||"",song:v.song||"",ac:pzOf(uid).ac||"",pc:pzOf(uid).pc||""};
+  pzDraft={nc:pzOf(uid).nc,frame:pzOf(uid).frame,bg:v.bg||"",page:v.page||"",song:v.song||"",ac:pzOf(uid).ac||"",pc:pzOf(uid).pc||"",hd:pzOf(uid).hd||((v.bg)?"image":"color")};
   drawPz();$("pz").classList.add("on");
 }
 function drawPz(){
@@ -2835,6 +2833,7 @@ function drawPz(){
   }
   const bp=$("pzBgPrev");bp.textContent="";
   if(pzDraft.bg){const im=new Image();im.src=pzDraft.bg;im.className="pzbg";bp.appendChild(im)}
+  try{paintHdMode()}catch(e){}
   const pp=$("pzPgPrev");
   if(pp){pp.textContent="";
     if(pzDraft.page){const im2=new Image();im2.src=pzDraft.page;im2.className="pzbg";im2.style.maxHeight="120px";im2.style.objectFit="cover";pp.appendChild(im2)}}
@@ -2861,6 +2860,12 @@ $("pzPgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;$("pzMsg").tex
     pzDraft.page=out;URL.revokeObjectURL(i.src);drawPz();$("pzMsg").textContent=""};
   i.onerror=()=>$("pzMsg").textContent="مش قادر أقرا الصورة دي.";i.src=URL.createObjectURL(f)};
 $("pzPgDel").onclick=()=>{pzDraft.page="";drawPz()};
+function paintHdMode(){const c=$("pzHdColor"),i=$("pzHdImage");if(!c||!i)return;
+  c.style.outline=(pzDraft.hd!=="image")?"2px solid var(--green)":"none";
+  i.style.outline=(pzDraft.hd==="image")?"2px solid var(--green)":"none";
+  i.disabled=!pzDraft.bg;i.title=pzDraft.bg?"":"ارفع صورة الأول";}
+$("pzHdColor").onclick=()=>{pzDraft.hd="color";paintHdMode()};
+$("pzHdImage").onclick=()=>{if(!pzDraft.bg){$("pzMsg").textContent="ارفع صورة الهيدر الأول.";return}pzDraft.hd="image";paintHdMode()};
 $("pzSongPick").onclick=()=>$("pzSongFile").click();
 $("pzSongFile").onchange=e=>{const f=e.target.files[0];if(!f)return;
   if(f.size>420000){$("pzMsg").textContent="الأغنية كبيرة (الحد 400 كيلو بايت تقريباً). جرّب مقطع أقصر.";return}
@@ -2871,7 +2876,7 @@ $("pzSave").onclick=async()=>{
   $("pzMsg").textContent="جاري الحفظ...";
   try{
     const frToSave=canPickFrame()?pzDraft.frame:0;
-    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:pzDraft.ac,pc:pzDraft.pc});
+    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:pzDraft.ac,pc:pzDraft.pc,hd:pzDraft.hd});
     await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,page:pzDraft.page,song:pzDraft.song});
     $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
