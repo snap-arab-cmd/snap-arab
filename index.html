@@ -686,6 +686,9 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="pzlab">صورة خلفية للحساب</div>
   <div class="pzrow"><button class="btn alt" id="pzBgPick" type="button">ارفع صورة</button><button class="btn alt" id="pzBgDel" type="button">مسح</button><input type="file" id="pzBgFile" accept="image/*" hidden></div>
   <div id="pzBgPrev"></div>
+  <div class="pzlab">خلفية الصفحة كاملة (ورا بيانات الحساب)</div>
+  <div class="pzrow"><button class="btn alt" id="pzPgPick" type="button">ارفع صورة</button><button class="btn alt" id="pzPgDel" type="button">مسح</button><input type="file" id="pzPgFile" accept="image/*" hidden></div>
+  <div id="pzPgPrev"></div>
   <div class="pzlab">أغنية الحساب (mp3)</div>
   <div class="pzrow"><button class="btn alt" id="pzSongPick" type="button">ارفع أغنية</button><button class="btn alt" id="pzSongDel" type="button">مسح</button><input type="file" id="pzSongFile" accept="audio/*" hidden></div>
   <div id="pzSongPrev"></div>
@@ -2316,6 +2319,9 @@ async function openView(u){
   const frame=vb.parentElement;
   if(frame){frame.style.background=accCol;frame.style.borderRadius="18px";frame.style.padding="6px";frame.style.boxShadow="0 6px 22px rgba(1,40,50,.18)"}
   vb.style.borderRadius="14px";vb.style.overflow="hidden";vb.style.background="#fff";vb.style.boxShadow="0 0 0 1px rgba(255,255,255,.16)";
+  {const pg=(PZ[u]||{}).page||"";const scr=vb.closest(".screen");
+   if(scr){if(pg){scr.style.backgroundImage="url("+pg+")";scr.style.backgroundSize="cover";scr.style.backgroundPosition="center";scr.style.backgroundRepeat="no-repeat"}else{scr.style.backgroundImage=""}}
+   if(pg){vb.style.background="rgba(255,255,255,.90)"}}
   {const pc=pzOf(u).pc;vb.classList.remove("pvdark");
    if(pc){const dark=hexLum(pc)<0.55;vb.style.background=pc;vb.style.setProperty("--pvf",dark?"#eef6fa":"#012832");if(dark)vb.classList.add("pvdark")}
    else vb.style.removeProperty("--pvf")}
@@ -2742,7 +2748,7 @@ function stopTune(){if(tuneAudio){const a=tuneAudio;tuneAudio=null;try{a.pause()
 ["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{userTouched=true},{once:true,passive:true}));
 let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
-function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",hidePts:!!p.hidePts}}
+function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",page:p.page||"",hidePts:!!p.hidePts}}
 function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
 function applyName(el2,u,fallback){
   const v=pzOf(u).nc;
@@ -2768,7 +2774,7 @@ function applyFrame(el2,u){
 }
 async function openPz(){
   const snap=await get(ref(db,"pz/"+uid)).catch(()=>null);const v=(snap&&snap.val())||{};
-  pzDraft={nc:pzOf(uid).nc,frame:pzOf(uid).frame,bg:v.bg||"",song:v.song||"",ac:pzOf(uid).ac||"",pc:pzOf(uid).pc||""};
+  pzDraft={nc:pzOf(uid).nc,frame:pzOf(uid).frame,bg:v.bg||"",page:v.page||"",song:v.song||"",ac:pzOf(uid).ac||"",pc:pzOf(uid).pc||""};
   drawPz();$("pz").classList.add("on");
 }
 function drawPz(){
@@ -2809,6 +2815,9 @@ function drawPz(){
   }
   const bp=$("pzBgPrev");bp.textContent="";
   if(pzDraft.bg){const im=new Image();im.src=pzDraft.bg;im.className="pzbg";bp.appendChild(im)}
+  const pp=$("pzPgPrev");
+  if(pp){pp.textContent="";
+    if(pzDraft.page){const im2=new Image();im2.src=pzDraft.page;im2.className="pzbg";im2.style.maxHeight="120px";im2.style.objectFit="cover";pp.appendChild(im2)}}
   const sp=$("pzSongPrev");sp.textContent="";
   if(pzDraft.song){const au=document.createElement("audio");au.controls=true;au.src=pzDraft.song;au.style.width="100%";au.style.marginTop="8px";sp.appendChild(au)}
   $("pzMsg").textContent="";
@@ -2823,6 +2832,15 @@ $("pzBgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;$("pzMsg").tex
     pzDraft.bg=out;URL.revokeObjectURL(i.src);drawPz();$("pzMsg").textContent=""};
   i.onerror=()=>$("pzMsg").textContent="مش قادر أقرا الصورة دي.";i.src=URL.createObjectURL(f)};
 $("pzBgDel").onclick=()=>{pzDraft.bg="";drawPz()};
+$("pzPgPick").onclick=()=>$("pzPgFile").click();
+$("pzPgFile").onchange=e=>{const f=e.target.files[0];if(!f)return;$("pzMsg").textContent="جاري التجهيز...";
+  const i=new Image();i.onload=()=>{const c=document.createElement("canvas");const w=Math.min(900,i.width);c.width=w;c.height=Math.round(i.height*w/i.width);
+    c.getContext("2d").drawImage(i,0,0,c.width,c.height);let q=.72,out=c.toDataURL("image/jpeg",q);
+    while(out.length>620000&&q>.3){q-=.1;out=c.toDataURL("image/jpeg",q)}
+    if(out.length>700000){$("pzMsg").textContent="الصورة كبيرة، جرّب صورة أصغر.";return}
+    pzDraft.page=out;URL.revokeObjectURL(i.src);drawPz();$("pzMsg").textContent=""};
+  i.onerror=()=>$("pzMsg").textContent="مش قادر أقرا الصورة دي.";i.src=URL.createObjectURL(f)};
+$("pzPgDel").onclick=()=>{pzDraft.page="";drawPz()};
 $("pzSongPick").onclick=()=>$("pzSongFile").click();
 $("pzSongFile").onchange=e=>{const f=e.target.files[0];if(!f)return;
   if(f.size>420000){$("pzMsg").textContent="الأغنية كبيرة (الحد 400 كيلو بايت تقريباً). جرّب مقطع أقصر.";return}
@@ -2834,7 +2852,7 @@ $("pzSave").onclick=async()=>{
   try{
     const frToSave=canPickFrame()?pzDraft.frame:0;
     await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:pzDraft.ac,pc:pzDraft.pc});
-    await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,song:pzDraft.song});
+    await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,page:pzDraft.page,song:pzDraft.song});
     $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
 };
