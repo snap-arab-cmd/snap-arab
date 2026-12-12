@@ -2729,37 +2729,13 @@ function applyName(el2,u,fallback){
   el2.classList.remove("ncA");el2.style.backgroundImage="";el2.style.color=v||fallback;
 }
 const FRAMES=[
- {t:"كلاسيك أخضر",s:"0 0 0 2px #fff,0 0 0 4px var(--green)"},
- {t:"ذهبي",s:"0 0 0 2px #fff,0 0 0 4px #f0b429,0 0 0 6px #fff"},
- {t:"منقّط",s:"0 0 0 2px #fff,0 0 0 4px #046b87"},
- {t:"بنفسجي متوهج",s:"0 0 0 2px #fff,0 0 0 4px #7b3fe4,0 0 14px rgba(123,63,228,.55)"},
- {t:"أحمر",s:"0 0 0 2px #fff,0 0 0 4px #e5484d"},
- {t:"أخضر غامق",s:"0 0 0 2px #fff,0 0 0 4px #0b6e4f,0 0 0 6px #d9f2e6"},
- {t:"ليلي ذهبي",s:"0 0 0 2px #0b1b2b,0 0 0 4px #f5c451"},
- {t:"قوس قزح",s:"0 0 0 2px #fff,0 0 0 4px #ff7a59,0 0 0 6px #ffd166,0 0 0 8px #06d6a0"},
- {t:"نيون سماوي",s:"0 0 0 2px #0b1b2b,0 0 0 4px #00e5ff,0 0 14px rgba(0,229,255,.6)"},
- {t:"وردي متوهج",s:"0 0 0 2px #fff,0 0 0 4px #ff5fa2,0 0 14px rgba(255,95,162,.6)"},
- {t:"لهب",s:"0 0 0 2px #fff,0 0 0 4px #ff7a18,0 0 0 6px #ffd166,0 0 16px rgba(255,122,24,.5)"},
- {t:"أزرق ملكي",s:"0 0 0 2px #fff,0 0 0 4px #1d4ed8,0 0 0 6px #93c5fd"},
- {t:"زمردي",s:"0 0 0 2px #fff,0 0 0 4px #10b981,0 0 0 6px #a7f3d0"},
- {t:"جواهر",s:"0 0 0 2px #fff,0 0 0 4px #d4af37,0 0 0 6px #7b1fa2,0 0 14px rgba(212,175,55,.65)"},
- {t:"ملكي",s:"0 0 0 2px #0b1b2b,0 0 0 4px #d4af37,0 0 0 6px #0b1b2b,0 0 16px rgba(212,175,55,.6)"},
- {t:"فضي لامع",s:"0 0 0 2px #fff,0 0 0 4px #cbd5e1,0 0 0 6px #94a3b8,0 0 0 8px #fff"},
- {t:"نحاسي",s:"0 0 0 2px #fff,0 0 0 4px #b45309,0 0 0 6px #fcd34d"},
- {t:"شتوي",s:"0 0 0 2px #fff,0 0 0 4px #dbeafe,0 0 0 6px #93c5fd,0 0 12px rgba(219,234,254,.9)"},
- {t:"ربيعي",s:"0 0 0 2px #fff,0 0 0 4px #f9a8d4,0 0 0 6px #86efac,0 0 0 8px #fde68a"},
- {t:"صيفي",s:"0 0 0 2px #fff,0 0 0 4px #fbbf24,0 0 0 6px #fb7185"},
- {t:"خريفي",s:"0 0 0 2px #fff,0 0 0 4px #b45309,0 0 0 6px #f59e0b,0 0 0 8px #7c2d12"},
- {t:"متوهج سماوي",s:"0 0 0 2px #fff,0 0 0 4px #22d3ee",g:"#22d3ee"},
- {t:"متوهج ذهبي",s:"0 0 0 2px #fff,0 0 0 4px #f0b429,0 0 0 6px #fff",g:"#f0b429"},
- {t:"متوهج وردي",s:"0 0 0 2px #fff,0 0 0 4px #ff5fa2",g:"#ff5fa2"},
- {t:"متوهج بنفسجي",s:"0 0 0 2px #fff,0 0 0 4px #8b5cf6",g:"#8b5cf6"},
  {t:"أجنحة ذهبية",img:"frames/gold-wings.png",z:1.2,fdx:0,fdy:0},
  {t:"ليون VIP",img:"frames/lion-vip.png",z:1.2,fdx:0,fdy:0},
  {t:"تاج الليون",img:"frames/lion-crown.png",z:1.2,fdx:0,fdy:0},
  {t:"أجنحة الجوهرة",img:"frames/wings-gem.png",z:1.2,fdx:0,fdy:0},
  {t:"الحصان المجنح",img:"frames/pegasus.png",z:1.2,fdx:0,fdy:0}
 ];
+function canPickFrame(p){const t=tierOfUser(p||me);return t==="owner"||t==="master"}
 function applyFrame(el2,u){
   for(let i=1;i<=8;i++)el2.classList.remove("f"+i);
   el2.classList.remove("fx","glow","fxi");el2.style.removeProperty("--fr");el2.style.removeProperty("--fg");el2.style.removeProperty("--fri");el2.style.removeProperty("--fz");el2.style.removeProperty("--fdx");el2.style.removeProperty("--fdy");
@@ -2789,14 +2765,20 @@ function drawPz(){
   const off=el("button","pzsw"+(pzDraft.nc?"":" on"));off.type="button";off.style.background="#fff";off.title="بدون";off.onclick=()=>{pzDraft.nc="";drawPz()};cols.appendChild(off);
   const fr=$("pzFrames");fr.textContent="";
   fr.className="frg";
+  if(!canPickFrame()){
+    fr.appendChild(el("div","pvhint","الإطارات متاحة لاشتراك الأونر وما فوق."));
+    if(pzDraft.frame){pzDraft.frame=0}
+  }
   const mk=(i,name)=>{const b=el("button","frc"+(pzDraft.frame===i?" on":""));b.type="button";const a=el("span","av");a.textContent=(me.name||"?")[0];
     if(i>=1&&i<=FRAMES.length){const F=FRAMES[i-1];
       if(F.img){a.classList.add("fxi");a.style.setProperty("--fri","url("+F.img+")");
         a.style.setProperty("--fz",F.z||2);a.style.setProperty("--fdx",F.fdx||0);a.style.setProperty("--fdy",F.fdy||0)}
       else{a.classList.add("fx");a.style.setProperty("--fr",F.s);if(F.g){a.classList.add("glow");a.style.setProperty("--fg",F.g)}}}
     const lb=el("span","frl",name);b.append(a,lb);b.onclick=()=>{pzDraft.frame=i;drawPz()};return b};
-  fr.appendChild(mk(0,"بدون إطار"));
-  FRAMES.forEach((F,ix)=>fr.appendChild(mk(ix+1,F.t)));
+  if(canPickFrame()){
+    fr.appendChild(mk(0,"بدون إطار"));
+    FRAMES.forEach((F,ix)=>fr.appendChild(mk(ix+1,F.t)));
+  }
   const pn=$("pzPanel");if(pn){pn.textContent="";
     const PANEL=["#ffffff","#f7f4ee","#fdf6e3","#eef6ff","#f3f0ff","#eafaf1","#fff5f5","#f1f5f7","#0b1b2b","#111111","#1c1c1e","#12365c","#0b6e4f","#4b1d6b","#5a6570","#7b1f2b"];
     PANEL.forEach(c=>{const b=el("button","pzsw"+(pzDraft.pc===c?" on":""));b.type="button";b.style.background=c;b.title=c;
@@ -2829,7 +2811,8 @@ $("pzSongDel").onclick=()=>{pzDraft.song="";drawPz()};
 $("pzSave").onclick=async()=>{
   $("pzMsg").textContent="جاري الحفظ...";
   try{
-    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:pzDraft.frame,ac:pzDraft.ac,pc:pzDraft.pc});
+    const frToSave=canPickFrame()?pzDraft.frame:0;
+    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:pzDraft.ac,pc:pzDraft.pc});
     await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,song:pzDraft.song});
     $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
