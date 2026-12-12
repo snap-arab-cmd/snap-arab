@@ -678,14 +678,17 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
 <section class="screen ov" id="pz"><div class="box">
   <div class="pzh">تخصيص حسابي</div>
   <div class="pzlab" id="pzAdmHint" hidden>الشكل ده بيطبق على كارت الأدمن/الأونر.</div>
-  <div class="pzlab">لون الحساب</div>
-  <div class="pzrow" id="pzAcc"></div>
   <div class="pzlab">لون الاسم</div>
   <div class="pzrow" id="pzCols"></div>
-  <div class="pzlab">إطار الصورة</div>
-  <div class="pzrow" id="pzFrames"></div>
+  <div id="pzColorWrap" hidden>
+  <div class="pzlab">لون الحساب (الهيدر)</div>
+  <div class="pzrow" id="pzAcc"></div>
   <div class="pzlab">لون المعلومات</div>
   <div class="pzrow" id="pzPanel"></div>
+  </div>
+  <div class="pzlab" id="pzColorHint">ألوان الحساب والمعلومات للاشتراكات بس — لون الاسم متاح للكل.</div>
+  <div class="pzlab">إطار الصورة</div>
+  <div class="pzrow" id="pzFrames"></div>
   <div id="pzHdWrap" hidden>
   <div class="pzlab">خلفية الهيدر: لون ولا صورة؟</div>
   <div class="pzrow" id="pzHdMode"><button class="btn alt" id="pzHdColor" type="button">لون</button><button class="btn alt" id="pzHdImage" type="button">صورة</button></div>
@@ -2336,7 +2339,7 @@ async function openView(u){
   /* الهيدر */
   const isAdm=!!rankOf(p);
   const hd=el("div","pvh"+(isAdm?" pvadm":""));
-  const accCol=pzOf(u).ac||readable(p.color)||"#046b87";
+  const accCol=(tierOfUser(p)!=="member"?pzOf(u).ac:"")||readable(p.color)||"#046b87";
   hd.style.background="linear-gradient(160deg,"+accCol+" 0%,#012832 130%)";
   {const _subbed=(tierOfUser(p)!=="member");const _mode=pzOf(u).hd||(pzv.bg?"image":"color");
    const _useImg=(_subbed&&_mode==="image"&&!!pzv.bg);
@@ -2381,7 +2384,7 @@ async function openView(u){
   {const pg=(PAGEMAP[u]||{}).page||"";const scr=vb.closest(".screen");
    if(scr){if(pg){scr.style.backgroundImage="url("+pg+")";scr.style.backgroundSize="cover";scr.style.backgroundPosition="center";scr.style.backgroundRepeat="no-repeat"}else{scr.style.backgroundImage=""}}
    if(pg){vb.style.background="rgba(255,255,255,.90)"}}
-  {const pc=pzOf(u).pc;vb.classList.remove("pvdark");
+  {const pc=(tierOfUser(p)!=="member")?pzOf(u).pc:"";vb.classList.remove("pvdark");
    if(pc){const dark=hexLum(pc)<0.55;vb.style.background=pc;vb.style.setProperty("--pvf",dark?"#eef6fa":"#012832");if(dark)vb.classList.add("pvdark")}
    else vb.style.removeProperty("--pvf")}
   {const pg2=(PAGEMAP[u]||{}).page||"";
@@ -2802,6 +2805,7 @@ const omLeaveEl=$("omLeave"); if(omLeaveEl)omLeaveEl.onclick=async()=>{$("optMen
 
 /* ===== تخصيص الحساب: ألوان وأغنية وخلفية وإطارات ===== */
 const NC_PLAIN=["#0b1b2b","#046b87","#0b6e4f","#7b3fe4","#c2185b","#e5484d","#f0b429","#8a6d00","#2f855a","#1d4ed8","#6b21a8","#111827"];
+const NC_EXTRA=[]; /* ألوان أسماء إضافية (مجموعة الاشتراكات المميزة) — تتحط هنا لما تيجي */
 const NC_ANIM=[["linear-gradient(90deg,#ff5f6d,#ffc371,#ff5f6d)"],["linear-gradient(90deg,#00c6ff,#0072ff,#00c6ff)"],["linear-gradient(90deg,#f857a6,#ff5858,#f857a6)"],["linear-gradient(90deg,#43e97b,#38f9d7,#43e97b)"]];
 let userTouched=false;
 let tuneAudio=null;
@@ -2850,7 +2854,7 @@ function drawPz(){
     off.onclick=()=>{pzDraft.ac="";drawPz()};acc.appendChild(off);
   }
   const cols=$("pzCols");cols.textContent="";
-  NC_PLAIN.forEach(c=>{const b=el("button","pzsw"+(pzDraft.nc===c?" on":""));b.type="button";b.style.background=c;b.onclick=()=>{pzDraft.nc=c;drawPz()};cols.appendChild(b)});
+  NC_PLAIN.concat(NC_EXTRA).forEach(c=>{const b=el("button","pzsw"+(pzDraft.nc===c?" on":""));b.type="button";b.style.background=c;b.title=c;b.onclick=()=>{pzDraft.nc=c;drawPz()};cols.appendChild(b)});
   NC_ANIM.forEach((g,i)=>{const key="grad:"+i;const b=el("button","pzsw"+(pzDraft.nc===key?" on":""));b.type="button";b.style.background=g[0];b.title="لون متحرك";b.onclick=()=>{pzDraft.nc=key;drawPz()};cols.appendChild(b)});
   const off=el("button","pzsw"+(pzDraft.nc?"":" on"));off.type="button";off.style.background="#fff";off.title="بدون";off.onclick=()=>{pzDraft.nc="";drawPz()};cols.appendChild(off);
   const fr=$("pzFrames");fr.textContent="";
@@ -2878,6 +2882,10 @@ function drawPz(){
   }
   const bp=$("pzBgPrev");bp.textContent="";
   if(pzDraft.bg){const im=new Image();im.src=pzDraft.bg;im.className="pzbg";bp.appendChild(im)}
+  try{const subbed0=(tierOfUser(me)!=="member");const cw=$("pzColorWrap"),ch=$("pzColorHint");
+    if(cw)cw.hidden=!subbed0;if(ch)ch.hidden=subbed0;
+    if(!subbed0){pzDraft.ac="";pzDraft.pc=""}
+  }catch(e){}
   try{const subbed=(tierOfUser(me)!=="member");const w=$("pzHdWrap"),hintEl=$("pzHdHint");
     if(w)w.hidden=!subbed;if(hintEl)hintEl.hidden=subbed;
     if(!subbed)pzDraft.hd="color";
@@ -2924,7 +2932,7 @@ $("pzSave").onclick=async()=>{
   $("pzMsg").textContent="جاري الحفظ...";
   try{
     const frToSave=canPickFrame()?pzDraft.frame:0;
-    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:pzDraft.ac,pc:pzDraft.pc,hd:((tierOfUser(me)!=="member")?pzDraft.hd:"color")});
+    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:((tierOfUser(me)!=="member")?pzDraft.ac:""),pc:((tierOfUser(me)!=="member")?pzDraft.pc:""),hd:((tierOfUser(me)!=="member")?pzDraft.hd:"color")});
     await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,page:pzDraft.page,song:pzDraft.song});
     $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
