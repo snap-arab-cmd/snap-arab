@@ -202,7 +202,7 @@ body.ismaster .del{display:inline-flex;align-items:center}
 .m .av{width:27px;height:27px;font-size:11px;margin:0}
 .m .mflag{flex:none;font-size:11px;opacity:.85;margin:0;order:5}
 .m .nm{order:1;white-space:nowrap;overflow:visible;max-width:100%}
-.m .tx{order:3;flex:1 1 auto;min-width:0;font-size:13.5px;line-height:1.3;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.mgiftw{display:flex;justify-content:center;padding:6px 4px}.mgift{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,#fff7e0,#ffe9b0);border:1px solid #f0c85a;border-radius:12px;padding:8px 14px;font-size:12.5px;font-weight:800;color:#6b4a00;max-width:92%;text-align:center;box-shadow:0 2px 10px rgba(240,200,90,.35)}.mgifti{font-size:16px}.m .tx{order:3;flex:1 1 auto;min-width:0;font-size:13.5px;line-height:1.3;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 .m .mtime{order:4;margin-inline-start:auto}
 .m .mbody{display:flex;align-items:center;gap:5px;row-gap:1px;flex:1;min-width:0;flex-wrap:wrap}
 .m .mtime{order:4;font-size:9px;color:var(--muted);flex:none;margin:0 2px;display:none}
@@ -919,6 +919,15 @@ async function grantSub(u,days,type){
   await set(ref(db,"subExp/"+u),exp);
   try{ await set(ref(db,"subType/"+u),nm) }catch(e){}
   try{ await set(ref(db,"subTypes/"+u+"/"+nm),exp) }catch(e){}
+  try{ const pp=await getP(u); await announceSub(nm,(pp&&pp.name)||"عضو") }catch(e){}
+}
+async function announceSub(typeName,toName){
+  try{
+    if(!room)return;
+    const tn=String(typeName||TIER_LABEL.premium).slice(0,20);
+    const txt=(me.name||"عضو")+" أهدى اشتراك "+tn+" للعضو "+String(toName||"عضو").slice(0,24)+" لمدة شهر";
+    await push(ref(db,"rooms/"+room+"/messages"),{uid:uid,name:me.name||"عضو",color:me.color,country:me.country||"XX",text:txt.slice(0,300),gift:tn,ts:serverTimestamp()});
+  }catch(e){console.warn("announceSub",e)}
 }
 function activeSubTypes(u){
   const now=Date.now(),out=[];
@@ -1441,6 +1450,16 @@ async function enterRoom(id){
 let lastMsgUid=null,lastMsgTs=0,jumpCount=0;
 function addMsg(key,m){
   if(!m||typeof m.text!=="string")return;
+  if(m.gift){
+    const box0=$("msgs");
+    const near0=box0.scrollHeight-box0.scrollTop-box0.clientHeight<200;
+    const wrap=el("div","mgiftw");
+    const card=el("div","mgift");
+    card.append(el("span","mgifti","🎁"),el("span","mgiftt",String(m.text||"").slice(0,180)));
+    wrap.appendChild(card);box0.appendChild(wrap);
+    if(near0)box0.scrollTop=box0.scrollHeight;
+    return;
+  }
   const box=$("msgs");const near=box.scrollHeight-box.scrollTop-box.clientHeight<160;
   const cont=!!(m.uid===lastMsgUid&&m.ts&&lastMsgTs&&(m.ts-lastMsgTs)<5*60000);
   const d=el("div","m"+(m.uid===uid?" mine":"")+(cont?" cont":""));d.dataset.k=key;
@@ -2411,6 +2430,7 @@ async function openView(u){
             await set(ref(db,"giftSubs/"+u+"/"+k),Date.now()+30*864e5);
             try{await set(ref(db,"subs/"+u),true)}catch(e){}
             await notifyUser(u,"gift",(me.name||"عضو")+" أهداك اشتراك "+k);
+            await announceSub(k,p.name);
             notice("اتبعت الهدية");
           }catch(e){console.error(e);notice("تعذّر الإهداء.")}
         });
