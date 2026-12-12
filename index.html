@@ -1453,7 +1453,7 @@ function addMsg(key,m){
   if(m.gift){
     const box0=$("msgs");
     const near0=box0.scrollHeight-box0.scrollTop-box0.clientHeight<200;
-    const wrap=el("div","mgiftw");
+    const wrap=el("div","mgiftw");wrap.dataset.k=key;
     const card=el("div","mgift");
     card.append(el("span","mgifti","🎁"),el("span","mgiftt",String(m.text||"").slice(0,180)));
     wrap.appendChild(card);box0.appendChild(wrap);
