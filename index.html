@@ -895,7 +895,7 @@ const PRIVS={
   member: {mod:0,ban:0,warn:0,reports:0,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:0,style:0}
 };
 const TIER_LABEL={master:"ماستر أونر",owner:"أونر",super:"سوبر أدمن",admin:"أدمن",premium:"بريميوم",member:"عضو عادي"};
-let SUBEXP={},SUBTYPE={};
+let SUBEXP={},SUBTYPE={},SUBTYPES={};
 const SUB_DAYS=30;
 function subActive(u){
   if(!u)return false;
@@ -911,12 +911,20 @@ function subEndText(u){
   return e?("ينتهي "+new Date(e).toLocaleDateString("ar-EG",{day:"numeric",month:"long"})):"";
 }
 async function grantSub(u,days,type){
+  const nm=String(type||"").trim().slice(0,20)||TIER_LABEL.premium;
+  const exp=Date.now()+(days||SUB_DAYS)*864e5;
   await set(ref(db,"subs/"+u),true);
-  await set(ref(db,"subExp/"+u),Date.now()+(days||SUB_DAYS)*864e5);
-  const nm=String(type||"").trim().slice(0,20);
-  try{ if(nm)await set(ref(db,"subType/"+u),nm); else await remove(ref(db,"subType/"+u)) }catch(e){}
+  await set(ref(db,"subExp/"+u),exp);
+  try{ await set(ref(db,"subType/"+u),nm) }catch(e){}
+  try{ await set(ref(db,"subTypes/"+u+"/"+nm),exp) }catch(e){}
+}
+function activeSubTypes(u){
+  const m=SUBTYPES[u]||{},now=Date.now();
+  return Object.keys(m).filter(k=>Number(m[k])>now).map(k=>({name:k,exp:Number(m[k])}));
 }
 function subNameOf(u){
+  const list=activeSubTypes(u);
+  if(list.length)return list.map(x=>x.name).join(" + ").slice(0,60);
   const t=SUBTYPE[u];
   return (t&&String(t).trim())?String(t).slice(0,20):TIER_LABEL.premium;
 }
@@ -2331,9 +2339,9 @@ async function openView(u){
       if(amount>base){alert("مش معاك غير "+base+" نقطة.");return}
       if(!confirm("هتحوّل "+amount+" نقطة لـ"+p.name+"؟"))return;
       const gid="g"+Date.now()+"_"+uid.slice(-4);
-      try{await update(ref(db),{["points/"+uid]:base-amount,["inbox/"+p.uid+"/"+gid]:{from:uid,amount:amount,ts:Date.now()}});
+      try{const keepPts=(uid===MASTER_UID);await update(ref(db),{["points/"+uid]:keepPts?base:(base-amount),["inbox/"+p.uid+"/"+gid]:{from:uid,amount:amount,ts:Date.now()}});
         await notifyUser(p.uid,"gift",(me.name||"عضو")+" حوّللك "+amount+" نقطة");
-        alert("تم. رصيدك بقى "+(base-amount)+".");
+        alert(keepPts?("تم. نقاطك زي ما هي ("+base+")."):("تم. رصيدك بقى "+(base-amount)+"."));
       }catch(e){alert("التحويل اترفض.")}};
     wrap.append(inp,btn);
     body.appendChild(wrap);
@@ -2463,9 +2471,10 @@ async function openView(u){
             const v=prompt("اسم الاشتراك (30 يوم — «إدارة الغرفة» مدتها تختارها)",subNameOf(u));
             if(v===null)return;nm=String(v).trim().slice(0,20);
             if(nm==="إدارة الغرفة"){
-              const m=prompt("مدة «إدارة الغرفة» بالشهور (من 1 لـ 12)","1");
+              const mxM=(u===MASTER_UID)?600:12;
+              const m=prompt("مدة «إدارة الغرفة» بالشهور (من 1 لـ "+mxM+")","1");
               if(m===null)return;
-              days=Math.max(1,Math.min(12,Math.floor(Number(m)||1)))*30;
+              days=Math.max(1,Math.min(mxM,Math.floor(Number(m)||1)))*30;
             }
           }
           try{await grantSub(u,days,nm);notice("اتضاف اشتراك "+(nm||"بريميوم")+" لمدة "+days+" يوم")}catch(e){notice("تعذّر.")}});
@@ -2774,12 +2783,13 @@ async function sendGift(p){
   if(!confirm("هتحوّل "+amount+" نقطة لـ"+p.name+". متأكد؟"))return;
   const gid="g"+Date.now()+"_"+uid.slice(-4);
   try{
+    const keepPts=(uid===MASTER_UID);
     await update(ref(db),{
-      ["points/"+uid]: base-amount,
+      ["points/"+uid]: keepPts?base:(base-amount),
       ["inbox/"+p.uid+"/"+gid]: {from:uid,amount:amount,ts:Date.now()}
     });
     await notifyUser(p.uid,"gift",(me.name||"عضو")+" حوّللك "+amount+" نقطة");
-    alert("تم التحويل. رصيدك بقى "+(base-amount)+" ونقاط "+p.name+" زادت "+amount+".");
+    alert(keepPts?("تم التحويل. نقاطك زي ما هي ("+base+") ونقاط "+p.name+" زادت "+amount+"."):("تم التحويل. رصيدك بقى "+(base-amount)+" ونقاط "+p.name+" زادت "+amount+"."));
   }catch(e){console.error(e);alert("التحويل اترفض. تأكد إن رتبتك 15 أو أعلى وإن معاك نقاط كفاية.")}
 }
 
@@ -2822,6 +2832,7 @@ function watchPoints(){
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"subExp"),s=>{SUBEXP=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subExp",e));
   onValue(ref(db,"subType"),s=>{SUBTYPE=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subType",e));
+  onValue(ref(db,"subTypes"),s=>{SUBTYPES=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subTypes",e));
   onValue(ref(db,"quotas"),s=>{QUOTA=s.val()||{};const q=$("qt");if(q&&q.classList.contains("open"))renderQuota()},e=>console.warn("quotas",e));
   onValue(ref(db,"grants"),s=>{GRANTS=s.val()||{}},e=>console.warn("grants",e));
   onValue(ref(db,"roomCfg"),s=>{RCFG=s.val()||{};applyRoomLook();renderRooms();},e=>console.warn("roomCfg",e));
