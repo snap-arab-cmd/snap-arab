@@ -1425,8 +1425,7 @@ function shadeHex(h,amt){try{const c=h.replace("#","");let r=parseInt(c.slice(0,
   r=Math.max(0,Math.min(255,Math.round(r+(amt>0?255-r:r)*amt)));g=Math.max(0,Math.min(255,Math.round(g+(amt>0?255-g:g)*amt)));b=Math.max(0,Math.min(255,Math.round(b+(amt>0?255-b:b)*amt)));
   return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return h}}
 /* ---------- الرانك المخزّن: الترقية بتخصم مطلوب كل رانك بالكامل ---------- */
-let RANKS={};
-function storedRank(u){const v=RANKS[u];const n=Number(v);if(v!==undefined&&v!==null&&isFinite(n)&&n>0)return Math.max(1,Math.min(100,Math.floor(n)));return rankInfo(pointsOf(u)).n}
+function storedRank(u){const v=pzOf(u).rk;const n=Number(v);if(v!==undefined&&v!==null&&isFinite(n)&&n>0)return Math.max(1,Math.min(100,Math.floor(n)));return rankInfo(pointsOf(u)).n}
 function rankOfUser(u){const n=storedRank(u);const pts=pointsOf(u);
   const band=RANK_BANDS.find(b=>n>=b[0]&&n<=b[1])||RANK_BANDS[RANK_BANDS.length-1];
   const next=n<100?RANK_POINTS[n]:null;
@@ -1440,7 +1439,7 @@ async function promoteRank(who){
   while(n<100&&raw>=RANK_POINTS[n]){raw-=RANK_POINTS[n];n++;moved++}
   if(!moved)return 0;
   try{
-    await set(ref(db,"ranks/"+u),n);
+    await update(ref(db,"pz/"+u),{rk:n});
     await set(ref(db,"points/"+u),raw);
     if(u===uid){lastMyRank=n;try{await notifyUser(uid,"rank","وصلت لرتبة "+n+" — "+rankOfUser(uid).title)}catch(e){}}
     return moved;
@@ -2519,7 +2518,7 @@ async function openView(u){
       for(let i=1;i<=Math.min(cap,100);i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
       const rb=el("button","pvedit","رفع رتبة العضو");rb.type="button";
       rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط نقاط "+p.name+" على "+RANK_POINTS[n-1]+" (رتبة "+n+")؟"))return;
-        try{await set(ref(db,"ranks/"+u),n);await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
+        try{await update(ref(db,"pz/"+u),{rk:n});await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
       body.append(sel,rb);
     }
     const acts=el("div","acts");
@@ -2886,7 +2885,7 @@ let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
 let PAGEMAP={};
 onValue(ref(db,"pz"),sn=>{PAGEMAP=sn.val()||{}});
-function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",page:p.page||"",hd:p.hd||"",hidePts:!!p.hidePts}}
+function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",page:p.page||"",hd:p.hd||"",hidePts:!!p.hidePts,rk:Number(p.rk||0)}}
 function allAnim(){return NC_ANIM.concat(NC_ANIM_EXTRA)}
 function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);const A=allAnim();return A[i]?A[i][0]:null}return v}
 function applyName(el2,u,fallback){
@@ -3086,7 +3085,6 @@ function watchPoints(){
   onValue(ref(db,"inbox"),s=>{giftMap=s.val()||{};renderLead()},e=>console.warn("inbox",e));
   onValue(ref(db,"requests/"+uid),s=>{REQ=s.val()||{};renderReq();updateBadges();if($("rq").classList.contains("on"))renderReq()},e=>console.warn("req",e));
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
-  onValue(ref(db,"ranks"),s=>{RANKS=s.val()||{};renderLead();updateBadges()},e=>console.warn("ranks",e));
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"subExp"),s=>{SUBEXP=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subExp",e));
   onValue(ref(db,"subType"),s=>{SUBTYPE=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subType",e));
