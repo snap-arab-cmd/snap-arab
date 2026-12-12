@@ -2319,7 +2319,7 @@ async function openView(u){
   const frame=vb.parentElement;
   if(frame){frame.style.background=accCol;frame.style.borderRadius="18px";frame.style.padding="6px";frame.style.boxShadow="0 6px 22px rgba(1,40,50,.18)"}
   vb.style.borderRadius="14px";vb.style.overflow="hidden";vb.style.background="#fff";vb.style.boxShadow="0 0 0 1px rgba(255,255,255,.16)";
-  {const pg=(PZ[u]||{}).page||"";const scr=vb.closest(".screen");
+  {const pg=(PAGEMAP[u]||{}).page||"";const scr=vb.closest(".screen");
    if(scr){if(pg){scr.style.backgroundImage="url("+pg+")";scr.style.backgroundSize="cover";scr.style.backgroundPosition="center";scr.style.backgroundRepeat="no-repeat"}else{scr.style.backgroundImage=""}}
    if(pg){vb.style.background="rgba(255,255,255,.90)"}}
   {const pc=pzOf(u).pc;vb.classList.remove("pvdark");
@@ -2748,6 +2748,8 @@ function stopTune(){if(tuneAudio){const a=tuneAudio;tuneAudio=null;try{a.pause()
 ["click","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{userTouched=true},{once:true,passive:true}));
 let PZ={},pzDraft={nc:"",frame:0,bg:"",song:"",ac:""},pzLoaded=false;
 onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawMe()});
+let PAGEMAP={};
+onValue(ref(db,"pz"),sn=>{PAGEMAP=sn.val()||{}});
 function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",page:p.page||"",hidePts:!!p.hidePts}}
 function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
 function applyName(el2,u,fallback){
