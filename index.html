@@ -902,12 +902,14 @@ function tierOfUser(p){if(!p)return "member";const r=p.role;
 function can(p,priv){const t=PRIVS[tierOfUser(p)]||PRIVS.member;return !!t[priv]}
 const canMe=priv=>can(me,priv);
 const rcfg=id=>(RCFG[id]||{});
-const roomOwnerOf=id=>(rcfg(id).owner||null);
+const roomOwnerOf=id=>{const o=rcfg(id).owner||null;if(!o)return null;const un=Number(rcfg(id).ownerUntil||0);return (!un||un>Date.now())?o:null};
 const isRoomOwner=id=>!!uid&&roomOwnerOf(id)===uid;
-const isRoomMod=id=>!!uid&&!!(rcfg(id).mods&&rcfg(id).mods[uid]);
+const isRoomMod=id=>{if(!uid)return false;const m=rcfg(id).mods&&rcfg(id).mods[uid];if(!m)return false;const un=Number((rcfg(id).modsUntil||{})[uid]||0);return !un||un>Date.now()};
 const canRoomManage=id=>!!uid&&(tierOfUser(me)==="master"||isRoomOwner(id));
 const canRoomMod=id=>!!uid&&(canRoomManage(id)||isRoomMod(id));
 const roomUnlocked=id=>{try{return localStorage.getItem("snap-pass-"+id)==="1"}catch(e){return false}};
+function roomAdminMonths(){const m=prompt("مدة إدارة الغرفة بالشهور (من 1 لـ 12)","1");if(m===null)return null;return Math.max(1,Math.min(12,Math.floor(Number(m)||1)))}
+const monthsMs=n=>n*30*864e5;
 const canSeeRoomPublicOnly=r=>tierOfUser(me)==="master"||isRoomOwner(r.id)||isRoomMod(r.id)||roomUnlocked(r.id);
 const canSeeRoom=r=>!r.priv||tierOfUser(me)==="master"||isRoomOwner(r.id)||isRoomMod(r.id)||roomUnlocked(r.id);
 function applyRoomLook(){
@@ -2232,17 +2234,9 @@ async function openView(u){
       }
       if(SUBS[u]||isStaffTier(p)){
         mkBtn("منح اشتراك 30 يوم",async()=>{
-          let nm="",days=30;
-          if(tierOfUser(me)==="master"){
-            const v=prompt("اسم الاشتراك (30 يوم — «إدارة الغرفة» مدتها تختارها)",subNameOf(u));
-            if(v===null)return;nm=String(v).trim().slice(0,20);
-            if(nm==="إدارة الغرفة"){
-              const m=prompt("مدة «إدارة الغرفة» بالشهور (من 1 لـ 12)","1");
-              if(m===null)return;
-              days=Math.max(1,Math.min(12,Math.floor(Number(m)||1)))*30;
-            }
-          }
-          try{await grantSub(u,days,nm);notice("اتضاف اشتراك "+(nm||"بريميوم")+" لمدة "+days+" يوم")}catch(e){notice("تعذّر.")}});
+          let nm="";
+          if(tierOfUser(me)==="master"){const v=prompt("اسم الاشتراك (المدة 30 يوم دايماً)",subNameOf(u));if(v===null)return;nm=String(v).trim().slice(0,20)}
+          try{await grantSub(u,30,nm);notice("اتضاف اشتراك "+(nm||"بريميوم")+" 30 يوم")}catch(e){notice("تعذّر.")}});
       }
     }
     if(canMe("quota")&&tNow==="owner"){
@@ -2700,7 +2694,11 @@ function renderRoomSet(){
     const o0=document.createElement("option");o0.value="";o0.textContent="بدون مالك";sel.appendChild(o0);
     onlineMembers().forEach(mu=>{const o=document.createElement("option");o.value=mu;o.textContent=mu.slice(0,8)+"…";if(c.owner===mu)o.selected=true;sel.appendChild(o)});
     const sb=el("button","pvedit","حفظ");sb.type="button";
-    sb.onclick=async()=>{try{const v=sel.value;if(v){await set(ref(db,"roomCfg/"+room+"/owner"),v)}else{await remove(ref(db,"roomCfg/"+room+"/owner"))}notice("تم")}catch(e){notice("تعذّر.")}};
+    sb.onclick=async()=>{
+      const v=sel.value;
+      if(!v){try{await remove(ref(db,"roomCfg/"+room+"/owner"));await remove(ref(db,"roomCfg/"+room+"/ownerUntil"));notice("تم")}catch(e){notice("تعذّر.")}return}
+      const mo=roomAdminMonths(); if(mo===null)return;
+      try{await set(ref(db,"roomCfg/"+room+"/owner"),v);await set(ref(db,"roomCfg/"+room+"/ownerUntil"),Date.now()+monthsMs(mo));notice("تم — إدارة الغرفة "+mo+" شهر")}catch(e){notice("تعذّر.")}};
     orow.append(sel,sb);box.appendChild(orow);
   }
   if(canRoomManage(room)){
@@ -2709,7 +2707,7 @@ function renderRoomSet(){
     const mrow=el("div","pzrow");
     Object.keys(mods).forEach(mu=>{
       const chip=el("span","chip",mu.slice(0,8)+"… 🔨");chip.style.cursor="pointer";
-      chip.onclick=async()=>{if(!confirm("تشيل الإشراف؟"))return;try{await remove(ref(db,"roomCfg/"+room+"/mods/"+mu));notice("تم")}catch(e){notice("تعذّر.")}};
+      chip.onclick=async()=>{if(!confirm("تشيل الإشراف؟"))return;try{await remove(ref(db,"roomCfg/"+room+"/mods/"+mu));await remove(ref(db,"roomCfg/"+room+"/modsUntil/"+mu));notice("تم")}catch(e){notice("تعذّر.")}};
       mrow.appendChild(chip);
     });
     if(!Object.keys(mods).length)mrow.appendChild(el("span","pvmg","مفيش مشرفين."));
@@ -2718,7 +2716,8 @@ function renderRoomSet(){
     const sel2=document.createElement("select");sel2.className="pvin";
     onlineMembers().filter(x=>!mods[x]).forEach(mu=>{const o=document.createElement("option");o.value=mu;o.textContent=mu.slice(0,8)+"…";sel2.appendChild(o)});
     const ab=el("button","pvedit","تعيين مشرف");ab.type="button";
-    ab.onclick=async()=>{if(!sel2.value)return;try{await set(ref(db,"roomCfg/"+room+"/mods/"+sel2.value),true);notice("تم")}catch(e){notice("تعذّر.")}};
+    ab.onclick=async()=>{if(!sel2.value)return;const mo=roomAdminMonths();if(mo===null)return;
+      try{await set(ref(db,"roomCfg/"+room+"/mods/"+sel2.value),true);await set(ref(db,"roomCfg/"+room+"/modsUntil/"+sel2.value),Date.now()+monthsMs(mo));notice("تم — إشراف "+mo+" شهر")}catch(e){notice("تعذّر.")}};
     arow.append(sel2,ab);box.appendChild(arow);
   }
   const hint=el("div","pvhint","المشرف بيحذف رسايل ويكتم جوه الغرفة دي بس — مش بيمس الاشتراكات ولا صلاحيات الإدارة.");
