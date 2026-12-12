@@ -661,6 +661,8 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   </select>
   <div class="pzlab" style="margin-top:12px">المحظورون</div>
   <div id="blkList"><div class="pvhint" id="blkEmpty">مفيش حد محظور.</div></div>
+  <div class="pzlab" style="margin-top:12px">المتجاهَلون</div>
+  <div id="ignList"><div class="pvhint" id="ignEmpty">مفيش حد متجاهل.</div></div>
   <button class="btn" id="pmSave">حفظ</button><button class="btn alt" id="pmPz" type="button" style="margin-bottom:10px">تخصيص حسابي (ألوان، إطار، خلفية، أغنية)</button>
   <button class="btn alt" id="pmCancel">إلغاء</button>
   <button class="btn alt" id="pmUpgrade" hidden>اربط بحساب جوجل واحفظ رسائلك</button>
@@ -1146,6 +1148,7 @@ function openEdit(first){
   if($("pmClose"))$("pmClose").onclick=()=>$("pm").classList.remove("on");
   $("pmDmOff").checked=draft.dmOff;
   loadDmCfg().then(()=>renderBlocked());
+  try{renderIgnored()}catch(e){}
   {const pol=(PZ[uid]||{}).dmPolicy||((PZ[uid]||{}).dmOff?"none":"members");
    const sel=$("pmDmPolicy"); if(sel){
      if(uid===MASTER_UID){
@@ -1450,6 +1453,7 @@ async function enterRoom(id){
 let lastMsgUid=null,lastMsgTs=0,jumpCount=0;
 function addMsg(key,m){
   if(!m||typeof m.text!=="string")return;
+  if(isIgnored(m.uid))return;
   if(m.gift){
     const box0=$("msgs");
     const near0=box0.scrollHeight-box0.scrollTop-box0.clientHeight<200;
@@ -1975,7 +1979,7 @@ function clampFloat(w){
     const rl=tierOfUser(me);
     const isAdminU=(rl==="master"||rl==="super"||rl==="admin");
     const items=Object.entries(p.cm||{}).map(([k,v])=>Object.assign({},v,{key:k})).sort((a,b)=>(a.ts||0)-(b.ts||0));
-    const tops=items.filter(c=>!c.to);
+    const tops=items.filter(c=>!c.to&&!isIgnored(c.u));
     const reps={};
     items.filter(c=>c.to).forEach(c=>{(reps[c.to]=reps[c.to]||[]).push(c)});
     tops.forEach(cm=>{
@@ -2058,7 +2062,7 @@ function clampFloat(w){
     all.sort((a,b)=>(b.ts||0)-(a.ts||0));
     if(!all.length){feed.appendChild(el("div","pvhint",news?"مفيش أخبار لسه.":"مفيش منشورات لسه — اكتب أول حاجة على حائطك."));return}
     const PM={},ids=new Set();
-    all.slice(0,60).forEach(p=>{const a=news?(p.u||""):(p.owner||"");if(a)ids.add(a);Object.values(p.cm||{}).forEach(c=>{if(c&&c.u)ids.add(c.u)})});
+    all.slice(0,60).filter(p=>!isIgnored(news?(p.u||""):(p.owner||""))).forEach(p=>{const a=news?(p.u||""):(p.owner||"");if(a)ids.add(a);Object.values(p.cm||{}).forEach(c=>{if(c&&c.u)ids.add(c.u)})});
     for(const u of ids){try{PM[u]=await getP(u)}catch(e){PM[u]={name:"عضو"}}}
     all.slice(0,60).forEach(p=>feed.appendChild(card(p,PM)));
   };
@@ -2321,6 +2325,12 @@ async function openView(u){
     row("🗓","تاريخ الإنضمام",p.joined?new Date(p.joined).toLocaleDateString("ar-EG"):"N/A");
     row("🏠","الغرفة الحالية",roomNow?("غرفة ‖ "+roomNow.name):"N/A");
     row("👁","آخر تواجد",online?"الآن":(prefs.lastSeen?new Date(prefs.lastSeen).toLocaleString("ar-EG"):"N/A"));
+    if(u!==uid){
+      const ig=isIgnored(u);
+      const b=el("button","pvedit",ig?"إلغاء التجاهل":"تجاهل هذا العضو");b.type="button";
+      b.onclick=async()=>{try{await ignToggle(u,!ig);notice(ig?"اتلغى التجاهل":"اتجاهل — رسايله مش هتظهرلك")}catch(e){notice("تعذّر.")}};
+      row("🚫","تجاهل",ig?"متجاهل":"مش متجاهل",b);
+    }
     if(u===uid){
       const _hf=!!((PZ[uid]||{}).hideFriends);
       const fb=el("button","pvedit",_hf?"الأصدقاء مخفيين":"الأصدقاء ظاهرين");fb.type="button";
@@ -2644,7 +2654,7 @@ function renderNotifs(){
   const box=$("nfList");box.textContent="";
   const list=Object.entries(NF||{});
   if(!list.length){const d=el("div","dmempty");d.appendChild(el("div",null,"مفيش إشعارات لسه."));box.appendChild(d);return}
-  list.sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).slice(0,60).forEach(([k,v])=>{
+  list.sort((a,b)=>(b[1].ts||0)-(a[1].ts||0)).filter(([k,v])=>!isIgnored(v&&v.from)).slice(0,60).forEach(([k,v])=>{
     const row=el("div","nrow"+(v.read?"":" unread"));
     const t=el("div","nt",v.text||"");t.appendChild(el("small",null,tsAgo(v.ts)));
     row.append(t);box.appendChild(row);
@@ -2889,6 +2899,7 @@ function watchPoints(){
   onValue(ref(db,"subType"),s=>{SUBTYPE=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subType",e));
   onValue(ref(db,"subTypes"),s=>{SUBTYPES=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subTypes",e));
   onValue(ref(db,"bundles"),s=>{BUNDLES=s.val()||{};renderUsers();renderFriends()},e=>console.warn("bundles",e));
+  onValue(ref(db,"ignores/"+uid),s=>{IGN=s.val()||{};try{renderDMList()}catch(e){};try{renderNotifs()}catch(e){}},e=>console.warn("ignores",e));
   onValue(ref(db,"giftSubs"),s=>{GIFTSUB=s.val()||{};renderUsers();renderFriends()},e=>console.warn("giftSubs",e));
   onValue(ref(db,"quotas"),s=>{QUOTA=s.val()||{};const q=$("qt");if(q&&q.classList.contains("open"))renderQuota()},e=>console.warn("quotas",e));
   onValue(ref(db,"grants"),s=>{GRANTS=s.val()||{}},e=>console.warn("grants",e));
@@ -3318,6 +3329,9 @@ addEventListener("pagehide",()=>{if(db&&room&&uid)remove(ref(db,`presence/${room
 
 /* ---------- الرسائل الخاصة ---------- */
 let dmCur=null,dmThreads={},dmSub={},dmMsgUnsub=null,dmReadUnsub=null,dmOff=false,dmProf={},dmOtherRead=0;
+let IGN={};
+function isIgnored(x){return !!(x&&IGN[x])}
+function ignToggle(x,on){return set(ref(db,"ignores/"+uid+"/"+x),!!on)}
 function isOnlineAnywhere(u){try{return Object.keys(presenceAll||{}).some(r=>presenceAll[r]&&presenceAll[r][u])}catch(e){return false}}
 function dmPaintTicks(){
   const box=$("dmMsgs"); if(!box)return;
@@ -3348,6 +3362,7 @@ function renderDMList(){
   keys.sort((a,b)=>((dmThreads[b].last||{}).ts||0)-((dmThreads[a].last||{}).ts||0));
   keys.forEach(tid=>{
     const t=dmThreads[tid];const other=Object.keys(t.m||{}).find(k=>k!==uid)||"";
+    if(isIgnored(other))return;
     const p=(t.prof||{})[other]||{};const un=+(((t.unread||{})[uid])||0);total+=un;
     const b=el("button","dmi");b.type="button";
     if(other===dmCur)b.setAttribute("aria-current","true");
@@ -3408,6 +3423,18 @@ async function applyDmGate(){
   else if(dmOff){note.textContent="عفواً هذا العضو قامَ بإغلاق الرسائل الخاصة.";note.hidden=false;form.style.display="none"}
   else{note.hidden=true;form.style.display="flex"}
 }
+function renderIgnored(){
+  const box=$("ignList"); if(!box)return;
+  box.textContent="";
+  const ids=Object.keys(IGN||{}).filter(k=>IGN[k]);
+  if(!ids.length){box.appendChild(el("div","pvhint","مفيش حد متجاهل."));return}
+  ids.forEach(iu=>{
+    const r=el("div","pvrow");const l=el("div","pvl","");getP(iu).then(fp=>{l.textContent=flag(fp.country)+" "+fp.name}).catch(()=>{l.textContent=iu.slice(0,8)});
+    const ub=el("button","pvedit","إلغاء التجاهل");ub.type="button";
+    ub.onclick=async()=>{try{await ignToggle(iu,false);IGN[iu]=false;renderIgnored();notice("اتلغى التجاهل")}catch(e){notice("تعذّر.")}};
+    r.append(l,ub);box.appendChild(r);
+  });
+}
 function renderBlocked(){
   const box=$("blkList"); if(!box)return;
   box.textContent="";
@@ -3455,6 +3482,7 @@ async function openThread(other){
 }
 function addBubble(m){
   if(!m||(typeof m.t!=="string"&&!m.img))return;
+  if(isIgnored(m.u))return;
   const box=$("dmMsgs");const mine=m.u===uid;
   const prevBubs=box.querySelectorAll(".bub");
   const prevTs=prevBubs.length?Number(prevBubs[prevBubs.length-1].dataset.ts||0):0;
