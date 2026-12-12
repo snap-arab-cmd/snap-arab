@@ -895,12 +895,14 @@ const PRIVS={
   member: {mod:0,ban:0,warn:0,reports:0,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:0,style:0}
 };
 const TIER_LABEL={master:"ماستر أونر",owner:"أونر",super:"سوبر أدمن",admin:"أدمن",premium:"بريميوم",member:"عضو عادي"};
-let SUBEXP={},SUBTYPE={},SUBTYPES={};
+let SUBEXP={},SUBTYPE={},SUBTYPES={},BUNDLES={},GIFTSUB={};
 const SUB_DAYS=30;
 function subActive(u){
   if(!u)return false;
   if(u===MASTER_UID)return true;
-  if(typeof SUBS==="undefined"||!SUBS||!SUBS[u])return false;
+  const _g=GIFTSUB[u]||{};
+  const _gOk=Object.keys(_g).some(k=>Number(_g[k])>Date.now());
+  if(typeof SUBS==="undefined"||!SUBS||!SUBS[u])return _gOk;
   const e=SUBEXP[u];
   if(!e)return true;
   return Number(e)>Date.now();
@@ -919,8 +921,10 @@ async function grantSub(u,days,type){
   try{ await set(ref(db,"subTypes/"+u+"/"+nm),exp) }catch(e){}
 }
 function activeSubTypes(u){
-  const m=SUBTYPES[u]||{},now=Date.now();
-  return Object.keys(m).filter(k=>Number(m[k])>now).map(k=>({name:k,exp:Number(m[k])}));
+  const now=Date.now(),out=[];
+  [SUBTYPES[u],GIFTSUB[u]].forEach(m=>{Object.keys(m||{}).forEach(k=>{if(Number(m[k])>now)out.push({name:k,exp:Number(m[k])})})});
+  const seen={};
+  return out.filter(x=>(seen[x.name]?false:(seen[x.name]=1)));
 }
 function subNameOf(u){
   const list=activeSubTypes(u);
@@ -2261,6 +2265,8 @@ async function openView(u){
   hd.appendChild(nm);
   const _st=activeSubTypes(u);
   if(_st.length)hd.appendChild(el("div","pvsub","اشتراكات: "+_st.map(x=>x.name).join(" + ").slice(0,80)));
+  const _bn=Object.entries(BUNDLES[u]||{}).filter(([k,v])=>Number(v)>0);
+  if(_bn.length)hd.appendChild(el("div","pvsub","رصيد اشتراكات: "+_bn.map(([k,v])=>k+" "+v).join(" · ").slice(0,80)));
   const statusTxt=String(p.status||"").trim().slice(0,60);
   if(statusTxt)hd.appendChild(el("div","pvsub",statusTxt));
   const frame=vb.parentElement;
@@ -2388,12 +2394,38 @@ async function openView(u){
   b1.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b1.classList.add("on");drawInfo()};
   b2.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b2.classList.add("on");drawGift()};
   drawInfo();
-  if(u!==uid&&(canMe("appoint")||canMe("subs")||canMe("distribute"))){
+  if(u!==uid&&(canMe("appoint")||canMe("subs")||canMe("distribute")||Object.keys(BUNDLES[uid]||{}).length)){
     const tNow=tierOfUser(p);
     const myTier=tierOfUser(me);
     const mg=el("div","pvmgmt");
     mg.appendChild(el("div","pvmg","الاشتراك الحالي: "+TIER_LABEL[tNow]));
     const mkBtn=(label,fn)=>{const b=el("button","pvedit",label);b.type="button";b.onclick=fn;mg.appendChild(b)};
+    const _myB=subActive(uid)?Object.entries(BUNDLES[uid]||{}).filter(([k,v])=>Number(v)>0):[];
+    if(_myB.length){
+      mg.appendChild(el("div","pvmg","رصيدك: "+_myB.map(([k,v])=>k+" "+v).join(" · ")));
+      _myB.forEach(([k,v])=>{
+        mkBtn("إهداء "+k,async()=>{
+          if(!confirm("تهدي "+k+" لـ"+p.name+"؟ (هيتبقى معاك "+(v-1)+")"))return;
+          try{
+            await runTransaction(ref(db,"bundles/"+uid+"/"+k),c=>Math.max(0,(c||0)-1));
+            await set(ref(db,"giftSubs/"+u+"/"+k),Date.now()+30*864e5);
+            try{await set(ref(db,"subs/"+u),true)}catch(e){}
+            await notifyUser(u,"gift",(me.name||"عضو")+" أهداك اشتراك "+k);
+            notice("اتبعت الهدية");
+          }catch(e){console.error(e);notice("تعذّر الإهداء.")}
+        });
+      });
+    }
+    if(tierOfUser(me)==="master"){
+      mkBtn("إرسال باقة اشتراكات",async()=>{
+        const nm=prompt("نوع الاشتراك","بريميوم");if(nm===null)return;
+        const q=prompt("الكمية اللي تتبعت لـ"+p.name,"1");if(q===null)return;
+        const key=String(nm).trim().slice(0,20)||TIER_LABEL.premium;
+        const n=Math.max(1,Math.floor(Number(q)||1));
+        const cur=Number((BUNDLES[u]||{})[key]||0);
+        try{await set(ref(db,"bundles/"+u+"/"+key),cur+n);notice("اتبعت "+n+" "+key+" — رصيده بقى "+(cur+n))}catch(e){notice("تعذّر.")}
+      });
+    }
     if(canMe("appoint")&&tNow!=="master"){
       const order={owner:4,super:3,admin:2,premium:1,member:0};
       const staff=tNow==="admin"||tNow==="super"||tNow==="owner";
@@ -2836,6 +2868,8 @@ function watchPoints(){
   onValue(ref(db,"subExp"),s=>{SUBEXP=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subExp",e));
   onValue(ref(db,"subType"),s=>{SUBTYPE=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subType",e));
   onValue(ref(db,"subTypes"),s=>{SUBTYPES=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subTypes",e));
+  onValue(ref(db,"bundles"),s=>{BUNDLES=s.val()||{};renderUsers();renderFriends()},e=>console.warn("bundles",e));
+  onValue(ref(db,"giftSubs"),s=>{GIFTSUB=s.val()||{};renderUsers();renderFriends()},e=>console.warn("giftSubs",e));
   onValue(ref(db,"quotas"),s=>{QUOTA=s.val()||{};const q=$("qt");if(q&&q.classList.contains("open"))renderQuota()},e=>console.warn("quotas",e));
   onValue(ref(db,"grants"),s=>{GRANTS=s.val()||{}},e=>console.warn("grants",e));
   onValue(ref(db,"roomCfg"),s=>{RCFG=s.val()||{};applyRoomLook();renderRooms();},e=>console.warn("roomCfg",e));
