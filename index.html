@@ -2805,7 +2805,18 @@ const omLeaveEl=$("omLeave"); if(omLeaveEl)omLeaveEl.onclick=async()=>{$("optMen
 
 /* ===== تخصيص الحساب: ألوان وأغنية وخلفية وإطارات ===== */
 const NC_PLAIN=["#0b1b2b","#046b87","#0b6e4f","#7b3fe4","#c2185b","#e5484d","#f0b429","#8a6d00","#2f855a","#1d4ed8","#6b21a8","#111827"];
-const NC_ANIM_EXTRA=[]; /* ألوان متحركة مميزة (للمشتركين) — تتحط هنا لما تيجي صورها */
+const NC_ANIM_EXTRA=[
+ ["linear-gradient(90deg,#2d4a7f,#576988,#2d4a7f,#2d4a7f)"],
+ ["linear-gradient(90deg,#823a3a,#c98282,#823a3a,#823a3a)"],
+ ["linear-gradient(90deg,#914141,#d88c8c,#914141,#914141)"],
+ ["linear-gradient(90deg,#c29357,#f2cd9d,#c29357,#c29357)"],
+ ["linear-gradient(90deg,#cea14f,#f2d49d,#cea14f,#cea14f)"],
+ ["linear-gradient(90deg,#394f7f,#48546f,#7f6339,#394f7f)"],
+ ["linear-gradient(90deg,#d8b22d,#f2da88,#d8b22d,#d8b22d)"],
+ ["linear-gradient(90deg,#7f5f39,#b59875,#39397f,#7f5f39)"],
+ ["linear-gradient(90deg,#22227f,#49497b,#22227f,#22227f)"],
+ ["linear-gradient(90deg,#802d2f,#c78082,#802d2f,#802d2f)"]
+]; /* ألوان متحركة مميزة (للمشتركين) — مستخرجة من صور المجموعة */
 const NC_EXTRA=["#f88205","#b30923","#053a6b","#0c203b","#052539","#014e56","#d19603","#00b1c9","#9e6667","#62849e"]; /* ألوان الأسماء المميزة (رانك ٢٥+) — مستخرجة من صور المجموعة */
 const NC_ANIM=[["linear-gradient(90deg,#ff5f6d,#ffc371,#ff5f6d)"],["linear-gradient(90deg,#00c6ff,#0072ff,#00c6ff)"],["linear-gradient(90deg,#f857a6,#ff5858,#f857a6)"],["linear-gradient(90deg,#43e97b,#38f9d7,#43e97b)"]];
 let userTouched=false;
