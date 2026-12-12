@@ -568,7 +568,6 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
 .pvex{grid-column:1 / -1;display:flex;gap:6px;justify-content:flex-start;margin-top:6px}
 .pvbio{grid-column:1 / -1;text-align:start;font-size:13px;line-height:1.7;color:var(--navy);margin-top:6px;white-space:pre-wrap}
 .pvedit{background:var(--field);border:0;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}
-.pvrow.col .pvedit{grid-column:1 / -1;justify-self:start;margin-top:4px}
 .pvbody .pvl,.pvbody .pvv,.pvbody .pvbio,.pvbody .pvlb{color:var(--pvf,#012832)}
 .pvtabs .pvtab{color:var(--pvf,#012832)}
 #vb.pvdark .pvrow{border-bottom-color:rgba(255,255,255,.16)}
@@ -1876,7 +1875,7 @@ function clampFloat(w){
 /* ===== حائط الأصدقاء + حائط الأخبار ===== */
 (function(){
   const st=document.createElement("style");
-  st.textContent=".wallhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.wallhead h2{font-size:15px;font-weight:700;color:var(--navy);margin:0}#wall .box{max-width:520px;width:100%}.wtabs{display:flex;gap:6px;margin-bottom:8px}.wtab{border:0;background:var(--field);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}.wtab.on{background:var(--navy);color:#fff}.wallnew{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px}#wallT{width:100%;border:0;background:transparent;resize:vertical;font-family:inherit;font-size:13px;color:var(--text);min-height:44px;outline:none}.wallrow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.wallrow .btn{padding:6px 14px;font-size:12px;width:auto;margin:0}.wallfeed{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}.wpost{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;text-align:start}.whead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--navy)}.wtext{font-size:13px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.wimg{max-width:100%;max-height:220px;border-radius:10px;margin-top:6px;display:block;cursor:zoom-in}.wdel{border:0;background:#fdecea;color:#b42318;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;margin-top:6px;cursor:pointer}";
+  st.textContent=".wallhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.wallhead h2{font-size:15px;font-weight:700;color:var(--navy);margin:0}#wall .box{max-width:520px;width:100%}.wtabs{display:flex;gap:6px;margin-bottom:8px}.wtab{border:0;background:var(--field);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}.wtab.on{background:var(--navy);color:#fff}.wallnew{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px}#wallT{width:100%;border:0;background:transparent;resize:vertical;font-family:inherit;font-size:13px;color:var(--text);min-height:44px;outline:none}.wallrow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.wallrow .btn{padding:6px 14px;font-size:12px;width:auto;margin:0}.wallfeed{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}.wpost{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;text-align:start}.whead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--navy)}.wtext{font-size:13px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.wimg{max-width:100%;max-height:220px;border-radius:10px;margin-top:6px;display:block;cursor:zoom-in}.wdel{border:0;background:#fdecea;color:#b42318;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;margin-top:6px;cursor:pointer}.whead{display:flex;align-items:center;gap:7px;justify-content:flex-start;font-size:12px;color:var(--navy)}.whead .av{width:26px;height:26px;font-size:11px}.whead .wname{font-weight:800;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whead .wtime{margin-inline-start:auto;font-size:10.5px;opacity:.65;white-space:nowrap}.wrx{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.wrxb{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:2px 9px;font-size:12px;line-height:1.6;font-family:inherit;color:var(--navy);cursor:pointer}.wrxb.on{background:#e8f6ef;border-color:#9ad9bd;font-weight:700}.wcm{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:7px;border-top:1px dashed var(--line)}.wcmcount{font-size:11px;color:var(--muted)}.wcmhold{display:flex;flex-direction:column;gap:4px}.wcmrow{display:flex;align-items:flex-start;gap:6px}.wcmrow .av{width:24px;height:24px;font-size:10px}.wcrep{margin-inline-start:26px;border-inline-start:2px solid var(--line);padding-inline-start:6px}.wcmbody{flex:1;min-width:0;text-align:start}.wcmname{display:block;font-size:11px;font-weight:800;opacity:.85}.wcmtxt{font-size:12px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}.wctools{display:flex;gap:8px;align-items:center;margin-top:2px}.wclink{border:0;background:transparent;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer;padding:0}.wcmdel{border:0;background:transparent;color:#b42318;font-size:12px;cursor:pointer;padding:0 3px;line-height:1.2}.wcmin{display:flex;gap:6px;margin-top:2px}.wcmin input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-family:inherit;font-size:12px;background:var(--field);color:var(--text)}.wcmin button{border:0;background:var(--navy);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}";
   document.head.appendChild(st);
   const sec=document.createElement("section");
   sec.className="screen ov";sec.id="wall";
@@ -1886,12 +1885,109 @@ function clampFloat(w){
   window.canPostNews=function(){try{return tierOfUser(me)==="master"||subActive(uid)}catch(e){return false}};
   window.openWall=function(mode){try{closePanels()}catch(e){};window.wallMode=mode||"friends";const w=document.getElementById("wall");if(w)w.classList.add("on");window.drawWall()};
   window.closeWall=function(){const w=document.getElementById("wall");if(w)w.classList.remove("on")};
-  function card(p){
+  const RX_LIST=[["like","\u{1F44D}"],["love","\u2764\uFE0F"],["haha","\u{1F602}"],["wow","\u{1F62E}"],["sad","\u{1F622}"],["angry","\u{1F621}"]];
+  function cmBase(p){return window.wallMode==="news"?("wcm/n/"+p.key):("wcm/f/"+(p.owner||uid)+"/"+p.key)}
+  function rxBase(p){return window.wallMode==="news"?("wrx/n/"+p.key):("wrx/f/"+(p.owner||uid)+"/"+p.key)}
+  async function sendComment(p,txt,toKey){
+    const t=String(txt||"").trim();if(!t)return;
+    const body={t:t.slice(0,300),u:uid,name:me.name,ts:Date.now()};
+    if(toKey)body.to=toKey;
+    await push(ref(db,cmBase(p)),body);
+  }
+  function cmEditor(p,toKey){
+    const wrap=el("div","wcmin");
+    const inp=el("input");inp.type="text";inp.maxLength=300;inp.placeholder=toKey?"اكتب رد…":"اكتب تعليق…";
+    const send=el("button",null,toKey?"رد":"تعليق");send.type="button";
+    const go=async()=>{send.disabled=true;
+      try{await sendComment(p,inp.value,toKey);inp.value="";window.drawWall()}
+      catch(e){console.error(e);notice("تعذّر إضافة التعليق.")}
+      send.disabled=false};
+    send.onclick=go;
+    inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();go()}};
+    wrap.append(inp,send);
+    return {wrap:wrap,inp:inp};
+  }
+  function cmRow(p,cm,PM,postOwner,isAdminU,isReply){
+    const holder=el("div","wcmhold");
+    const row=el("div","wcmrow"+(isReply?" wcrep":""));
+    const cp=PM[cm.u]||{name:cm.name||"عضو"};
+    const nm=cp.name||cm.name||"عضو";
+    const body=el("div","wcmbody");
+    body.appendChild(el("span","wcmname",nm));
+    body.appendChild(el("div","wcmtxt",cm.t||""));
+    row.append(avatar({name:nm,color:cp.color,photo:cp.photo}),body);
+    const tools=el("div","wctools");
+    const rb=el("button","wclink","رد");rb.type="button";
+    tools.appendChild(rb);
+    if(cm.u===uid||postOwner===uid||isAdminU){
+      const d=el("button","wcmdel","✕");d.type="button";d.title="حذف التعليق";
+      d.onclick=async()=>{if(!confirm("تحذف التعليق؟"))return;
+        try{await remove(ref(db,cmBase(p)+"/"+cm.key));window.drawWall()}catch(e){notice("تعذّر حذف التعليق.")}};
+      tools.appendChild(d);
+    }
+    body.appendChild(tools);
+    holder.appendChild(row);
+    rb.onclick=()=>{
+      const has=holder.querySelector(".wcmin");
+      if(has){has.remove();return}
+      const ed2=cmEditor(p,cm.key);
+      holder.appendChild(ed2.wrap);
+      ed2.inp.focus();
+    };
+    return holder;
+  }
+  function cmBlock(p,PM){
+    const box=el("div","wcm");
+    const postOwner=window.wallMode==="news"?(p.u||""):(p.owner||"");
+    const rl=tierOfUser(me);
+    const isAdminU=(rl==="master"||rl==="super"||rl==="admin");
+    const items=Object.entries(p.cm||{}).map(([k,v])=>Object.assign({},v,{key:k})).sort((a,b)=>(a.ts||0)-(b.ts||0));
+    const tops=items.filter(c=>!c.to);
+    const reps={};
+    items.filter(c=>c.to).forEach(c=>{(reps[c.to]=reps[c.to]||[]).push(c)});
+    tops.forEach(cm=>{
+      box.appendChild(cmRow(p,cm,PM,postOwner,isAdminU,false));
+      (reps[cm.key]||[]).forEach(r=>box.appendChild(cmRow(p,r,PM,postOwner,isAdminU,true)));
+    });
+    if(items.length)box.appendChild(el("div","wcmcount",items.length===1?"تعليق واحد":(items.length+" تعليق")));
+    const ed3=cmEditor(p);
+    box.appendChild(ed3.wrap);
+    return box;
+  }
+  function rxBlock(p){
+    const box=el("div","wrx");
+    const mine=(p.rx&&p.rx[uid])||"";
+    const vals=Object.values(p.rx||{});
+    RX_LIST.forEach(it=>{
+      const n=vals.filter(v=>v===it[0]).length;
+      const b=el("button","wrxb"+(mine===it[0]?" on":""),it[1]+(n?" "+n:""));b.type="button";
+      b.title=it[0];
+      b.onclick=async()=>{
+        b.disabled=true;
+        try{
+          if(mine===it[0])await remove(ref(db,rxBase(p)+"/"+uid));
+          else await set(ref(db,rxBase(p)+"/"+uid),it[0]);
+          window.drawWall();
+        }catch(e){console.error(e);notice("تعذّر تسجيل التفاعل.")}
+        b.disabled=false;
+      };
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function card(p,PM){
+    PM=PM||{};
     const c=el("div","wpost");
-    const h=el("div","whead");h.append(el("b",null,p.name||"عضو"),el("span","pvhint",new Date(p.ts||Date.now()).toLocaleString("ar-EG")));
+    const authorId=window.wallMode==="news"?(p.u||""):(p.owner||"");
+    const ap=PM[authorId]||{name:p.name||"عضو"};
+    const aname=ap.name||p.name||"عضو";
+    const h=el("div","whead");
+    h.append(avatar({name:aname,color:ap.color,photo:ap.photo}),el("span","wname",aname),el("span","wtime",new Date(p.ts||Date.now()).toLocaleString("ar-EG")));
     c.appendChild(h);
     if(p.t)c.appendChild(el("div","wtext",p.t));
     if(p.img){const im=new Image();im.src=p.img;im.className="wimg";im.loading="lazy";im.alt="صورة";im.onclick=()=>openImg(p.img);c.appendChild(im)}
+    c.appendChild(rxBlock(p));
+    c.appendChild(cmBlock(p,PM));
     const mine=window.wallMode==="news"?(p.u===uid||tierOfUser(me)==="master"):(p.owner===uid);
     if(mine){const d=el("button","wdel","حذف");d.type="button";
       d.onclick=async()=>{if(!confirm("تحذف المنشور؟"))return;
@@ -1914,17 +2010,24 @@ function clampFloat(w){
     const all=[];
     if(news){
       let v={};try{v=(await get(ref(db,"news"))).val()||{}}catch(e){v={}}
-      Object.keys(v).forEach(k=>{const o=v[k]||{};all.push(Object.assign({},o,{key:k}))});
+      let cm={};try{cm=(await get(ref(db,"wcm/n"))).val()||{}}catch(e){cm={}}
+      let rx={};try{rx=(await get(ref(db,"wrx/n"))).val()||{}}catch(e){rx={}}
+      Object.keys(v).forEach(k=>{const o=v[k]||{};all.push(Object.assign({},o,{key:k,cm:cm[k]||{},rx:rx[k]||{}}))});
     }else{
       const uids=[uid].concat(Object.keys(FR||{}).filter(x=>FR[x]));
       for(const wu of uids){
         let v={};try{v=(await get(ref(db,"walls/"+wu))).val()||{}}catch(e){v={}}
-        Object.keys(v).forEach(k=>{const o=v[k]||{};all.push(Object.assign({},o,{key:k,owner:wu}))});
+        let cm={};try{cm=(await get(ref(db,"wcm/f/"+wu))).val()||{}}catch(e){cm={}}
+        let rx={};try{rx=(await get(ref(db,"wrx/f/"+wu))).val()||{}}catch(e){rx={}}
+        Object.keys(v).forEach(k=>{const o=v[k]||{};all.push(Object.assign({},o,{key:k,owner:wu,cm:cm[k]||{},rx:rx[k]||{}}))});
       }
     }
     all.sort((a,b)=>(b.ts||0)-(a.ts||0));
     if(!all.length){feed.appendChild(el("div","pvhint",news?"مفيش أخبار لسه.":"مفيش منشورات لسه — اكتب أول حاجة على حائطك."));return}
-    all.slice(0,60).forEach(p=>feed.appendChild(card(p)));
+    const PM={},ids=new Set();
+    all.slice(0,60).forEach(p=>{const a=news?(p.u||""):(p.owner||"");if(a)ids.add(a);Object.values(p.cm||{}).forEach(c=>{if(c&&c.u)ids.add(c.u)})});
+    for(const u of ids){try{PM[u]=await getP(u)}catch(e){PM[u]={name:"عضو"}}}
+    all.slice(0,60).forEach(p=>feed.appendChild(card(p,PM)));
   };
   window.publishWall=async function(){
     const t=document.getElementById("wallT");
