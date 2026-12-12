@@ -1155,6 +1155,8 @@ async function linkGuest(oldUid,newUid,displayName){
   }
 }
 
+let FROZEN=false;
+function frozenStop(){if(FROZEN){try{sysWarn("حسابك مجمّد — مش هتقدر تتفاعل لحد ما الإدارة تفك التجميد.")}catch(e){}return true}return false}
 function showBan(kind){
   $("app").classList.remove("on");["login","pm","vm","dm"].forEach(i=>$(i).classList.remove("on"));
   $("banT").textContent=kind==="ban"?"تم حظرك من الموقع":"تم طردك من الموقع";
@@ -1350,6 +1352,8 @@ function startApp(){
   onValue(ref(db,"presence"),s=>{presenceAll=s.val()||{};renderRooms();renderUsers();try{dmPaintTicks()}catch(e){}try{paintRoomTicks()}catch(e){}});
   onValue(ref(db,"admins/"+uid),s=>{isAdmin=s.exists();document.body.classList.toggle("adm",isAdmin)});
   onValue(ref(db,"bans/"+uid),s=>{const b=s.val();
+    FROZEN=!!(b&&b.type==="freeze"&&(Number(b.until||0)===0||Number(b.until)>Date.now()));
+    if(FROZEN){muted=0;$("text").placeholder="حسابك مجمّد — كلّم الإدارة.";return}
     if(b&&b.until>Date.now()){if(b.type==="ban"){showBan("ban");return}muted=b.until;$("text").placeholder="أنت مكتوم حتى "+hhmm(b.until)}
     else{muted=0;$("text").placeholder="اكتب رسالتك هنا..."}
     if(muted>Date.now())tickMute();});
@@ -1984,6 +1988,7 @@ function clampFloat(w){
   function cmBase(p){return window.wallMode==="news"?("wcm/n/"+p.key):("wcm/f/"+(p.owner||uid)+"/"+p.key)}
   function rxBase(p){return window.wallMode==="news"?("wrx/n/"+p.key):("wrx/f/"+(p.owner||uid)+"/"+p.key)}
   async function sendComment(p,txt,toKey){
+    if(frozenStop())return null;
     const t=String(txt||"").trim();if(!t)return null;
     const body={t:t.slice(0,300),u:uid,name:me.name,ts:Date.now()};
     if(toKey)body.to=toKey;
@@ -2104,6 +2109,7 @@ function clampFloat(w){
     RX_LIST.forEach(it=>{
       const b=el("button","wrxpi",it[1]);b.type="button";b.title=it[0];
       b.onclick=async()=>{
+        if(frozenStop())return;
         const mine=(p.rx&&p.rx[uid])||"";
         p.rx=p.rx||{};
         const wasMine=(mine===it[0]);
@@ -2188,6 +2194,7 @@ function clampFloat(w){
     all.slice(0,60).forEach(p=>feed.appendChild(card(p,PM)));
   };
   window.publishWall=async function(){
+    if(frozenStop())return;
     const t=document.getElementById("wallT");
     const txt=String(t&&t.value||"").trim();
     if(!txt&&!window.wallImg){notice("اكتب حاجة أو حط صورة الأول.");return}
@@ -2348,6 +2355,7 @@ $("amPicFile").onchange=e=>{
 };
 $("send").addEventListener("submit",async e=>{
   e.preventDefault();const t=$("text").value.trim();if(!t||!room)return;
+  if(FROZEN){sysWarn("حسابك مجمّد — مش هتقدر تكتب لحد ما الإدارة تفك التجميد.");return}
   if(muted>Date.now()){sysWarn("أنت مكتوم — باقي "+muteLeft()+". السبب: الفلود أو التكرار أو مخالفة قواعد الغرفة، والإدارة هي اللي كتمتك.");return}
   if(me.type!=="google"){
     sysWarn(GUEST_BLOCK_MSG,"اربط حسابك بجوجل من هنا.",()=>openEdit(false));
@@ -2516,10 +2524,11 @@ async function openView(u){
     if(cap>0&&u!==uid){
       const sel=document.createElement("select");sel.className="pvin";sel.style.marginTop="10px";
       for(let i=1;i<=Math.min(cap,100);i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
-      const rb=el("button","pvedit","رفع رتبة العضو");rb.type="button";
-      rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط نقاط "+p.name+" على "+RANK_POINTS[n-1]+" (رتبة "+n+")؟"))return;
-        try{await update(ref(db,"pz/"+u),{rk:n});await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
-      body.append(sel,rb);
+      const rb=el("button","pvedit","تغيير رانك العضو");rb.type="button";
+      rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط رانك "+p.name+" على "+n+"؟ (النقاط مش هتتغير)"))return;
+        try{await update(ref(db,"pz/"+u),{rk:n});alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
+      const rkNow=el("div","pvhint","رانكه الحالي: "+rankOfUser(u).n+" — تقدر ترفعه أو تنزّله.");
+      body.append(rkNow,sel,rb);
     }
     const acts=el("div","acts");
     if(cap>0){const del=el("button","pvedit","منح نقاط");del.type="button";
@@ -2557,7 +2566,7 @@ async function openView(u){
     const myTier=tierOfUser(me);
     const mg=el("div","pvmgmt");
     mg.appendChild(el("div","pvmg","الاشتراك الحالي: "+TIER_LABEL[tNow]));
-    const mkBtn=(label,fn)=>{const b=el("button","pvedit",label);b.type="button";b.onclick=fn;mg.appendChild(b)};
+    const mkBtn=(label,fn)=>{const b=el("button","pvedit",label);b.type="button";b.onclick=fn;mg.appendChild(b);return b};
     const _myB=subActive(uid)?Object.entries(BUNDLES[uid]||{}).filter(([k,v])=>Number(v)>0):[];
     if(_myB.length){
       mg.appendChild(el("div","pvmg","رصيدك: "+_myB.map(([k,v])=>k+" "+v).join(" · ")));
@@ -2576,6 +2585,17 @@ async function openView(u){
       });
     }
     if(tierOfUser(me)==="master"&&u!==MASTER_UID){
+      const _fz=()=>get(ref(db,"bans/"+u)).then(s=>s.val()).catch(()=>null);
+      const _fzOn=b=>!!(b&&b.type==="freeze"&&(Number(b.until||0)===0||Number(b.until)>Date.now()));
+      const fzb=mkBtn("تجميد العضو",async()=>{
+        try{
+          const cur=await _fz();
+          if(_fzOn(cur)){await remove(ref(db,"bans/"+u)).catch(()=>{});notice("اتفك التجميد")}
+          else{await set(ref(db,"bans/"+u),{type:"freeze",until:0,by:uid,name:p.name||""});notice("اتجمّد الحساب — مش هيقدر يكتب")}
+          mg.remove();
+        }catch(e){console.error(e);notice("تعذّر.")}
+      });
+      _fz().then(b=>{if(_fzOn(b))fzb.textContent="فك تجميد العضو"});
       const hasG=isGrand(u);
       mkBtn(hasG?"سحب جراند أونر":"منح جراند أونر (٣٠ يوم)",async()=>{
         if(!confirm((hasG?"تسحب":"تمنح")+" جراند أونر "+(hasG?"من ":"لـ")+p.name+"؟"))return;
@@ -3716,6 +3736,7 @@ async function dmCanSend(other){
 }
 $("dmForm").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(frozenStop())return;
   const t=$("dmText").value.trim();if(!t||!dmCur||dmOff)return;
   if(!(await dmCanSend(dmCur)))return;
   const other=dmCur,tid=tidOf(uid,other);
