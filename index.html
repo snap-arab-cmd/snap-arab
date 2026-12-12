@@ -1337,7 +1337,7 @@ function drawMe(){
       b.appendChild(t);
       const r=rankOf(me);
       if(r){const bg=el("span","bd a",r.badge);bg.style.flex="none";b.appendChild(bg)}
-      else{const ri=rankInfo(pointsOf(uid));const bg=el("span","bd m","عضو "+tierOf(ri.n)+" "+ri.n);bg.style.flex="none";bg.title=ri.title;b.appendChild(bg)}
+      else{const ri=rankOfUser(uid);const bg=el("span","bd m","عضو "+tierOf(ri.n)+" "+ri.n);bg.style.flex="none";bg.title=ri.title;b.appendChild(bg)}
     }
   });
 }
@@ -1424,7 +1424,29 @@ function hexLum(h){try{const c=h.replace("#","");const r=parseInt(c.slice(0,2),1
 function shadeHex(h,amt){try{const c=h.replace("#","");let r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);
   r=Math.max(0,Math.min(255,Math.round(r+(amt>0?255-r:r)*amt)));g=Math.max(0,Math.min(255,Math.round(g+(amt>0?255-g:g)*amt)));b=Math.max(0,Math.min(255,Math.round(b+(amt>0?255-b:b)*amt)));
   return "#"+[r,g,b].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return h}}
-function rankIconFor(u){const n=rankInfo(pointsOf(u)).n;const t=tierOf(n);
+/* ---------- الرانك المخزّن: الترقية بتخصم مطلوب كل رانك بالكامل ---------- */
+let RANKS={};
+function storedRank(u){const v=RANKS[u];const n=Number(v);if(v!==undefined&&v!==null&&isFinite(n)&&n>0)return Math.max(1,Math.min(100,Math.floor(n)));return rankInfo(pointsOf(u)).n}
+function rankOfUser(u){const n=storedRank(u);const pts=pointsOf(u);
+  const band=RANK_BANDS.find(b=>n>=b[0]&&n<=b[1])||RANK_BANDS[RANK_BANDS.length-1];
+  const next=n<100?RANK_POINTS[n]:null;
+  return {n,title:band[2],next,need:next===null?0:next-pts}}
+function rankFrozen(u){try{const t=tierOfUser({uid:u});return t==="premium"||t==="grand"}catch(e){return false}}
+async function promoteRank(who){
+  const u=who||uid;if(!u)return 0;
+  if(rankFrozen(u))return 0;
+  let n=storedRank(u);let raw=typeof pointsMap[u]==="number"?pointsMap[u]:0;
+  let moved=0;
+  while(n<100&&raw>=RANK_POINTS[n]){raw-=RANK_POINTS[n];n++;moved++}
+  if(!moved)return 0;
+  try{
+    await set(ref(db,"ranks/"+u),n);
+    await set(ref(db,"points/"+u),raw);
+    if(u===uid){lastMyRank=n;try{await notifyUser(uid,"rank","وصلت لرتبة "+n+" — "+rankOfUser(uid).title)}catch(e){}}
+    return moved;
+  }catch(e){console.warn("promote",e);return 0}
+}
+function rankIconFor(u){const n=rankOfUser(u).n;const t=tierOf(n);
   if(t==="ملكي")return "👑"; if(t==="ماسي"||t==="بلاتيني")return "⭐"; if(t==="ذهبي")return "🏅"; return ""}
 function isSubAccount(p){return !!(p&&SUBS[p.uid||p])||!!rankOf(p)}
 function memberRow(u,p,subText){
@@ -1435,7 +1457,7 @@ function memberRow(u,p,subText){
   const light=sub_?hexLum(ac)>0.55:true;
   const avWrap=el("div","mav");
   const av=avatar(p,"sm");if(sub_)applyFrame(av,u);avWrap.appendChild(av);
-  if(sub_&&!pzOf(u).frame){const t=tierOf(rankInfo(pointsOf(u)).n);
+  if(sub_&&!pzOf(u).frame){const t=tierOf(rankOfUser(u).n);
     const tag=el("span","vtag",(t==="ملكي"||rankOf(p))?"SVIP":"VIP");
     tag.style.background=(t==="ملكي"||rankOf(p))?"linear-gradient(90deg,#f5c451,#ffe9a8)":"linear-gradient(90deg,#7b3fe4,#c084fc)";
     tag.style.color=(t==="ملكي"||rankOf(p))?"#3a2a00":"#fff";
@@ -1460,7 +1482,7 @@ function memberRow(u,p,subText){
 function renderUsers(){
   const list=$("ul");list.textContent="";const us=Object.entries(presenceAll[room]||{});
   us.forEach(([u,p])=>{
-    const rk=rankInfo(pointsOf(u));
+    const rk=rankOfUser(u);
     const row=memberRow(u,p,"رتبة "+rk.n+" · "+rk.title);
     if(DM_ENABLED&&u!==uid){const dm=el("button","dmico","✉");dm.type="button";dm.setAttribute("aria-label","محادثة خاصة مع "+p.name);
       dm.onclick=ev=>{ev.stopPropagation();openDM(u)};row.appendChild(dm)}
@@ -1537,7 +1559,7 @@ function addMsg(key,m){
     const r=rankOf(p);
     if(isRoomMod(room)||isRoomOwner(room)){const hm=el("span","hm",isRoomOwner(room)?"👑":"🔨");hm.title=isRoomOwner(room)?"صاحب الغرفة":"مشرف الغرفة";bd.appendChild(hm)}
     if(r){bd.hidden=true;bd.textContent="";bd.title=r.badge;nm.style.color=r.color}
-    else{const ri=rankInfo(pointsOf(m.uid));bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+((PZ[m.uid]||{}).hidePts?"":" · "+pointsOf(m.uid)+" نقطة")}});
+    else{const ri=rankOfUser(m.uid);bd.textContent=ri.title;bd.className="bd m";bd.title="رتبة "+ri.n+((PZ[m.uid]||{}).hidePts?"":" · "+pointsOf(m.uid)+" نقطة")}});
   while(box.children.length>300)box.removeChild(box.firstChild);
   lastMsgUid=m.uid;lastMsgTs=m.ts||0;
   if(near||m.uid===uid){box.scrollTop=box.scrollHeight;jumpCount=0;$("jumpBtn").hidden=true}
@@ -2337,7 +2359,7 @@ $("send").addEventListener("submit",async e=>{
   const msgObj={uid,name:me.name,color:me.color,country:me.country||"XX",text:ytId?"":t.slice(0,500),ts:serverTimestamp()};
   if(ytId)msgObj.yt=ytId;
   const myTx=myTextColor();if(myTx)msgObj.tc=myTx;
-  await push(ref(db,`rooms/${room}/messages`),msgObj);await earnForMessage(t);await bonusOnce("msg",EARN.bonusFirstMessage)}
+  await push(ref(db,`rooms/${room}/messages`),msgObj);await earnForMessage(t);await bonusOnce("msg",EARN.bonusFirstMessage);if(room==="lobby"){try{await promoteRank()}catch(e){}}}
   catch(err){console.error(err);sysWarn("تعذّر الإرسال. جرّب تاني.")}
 });
 
@@ -2345,7 +2367,7 @@ $("send").addEventListener("submit",async e=>{
 async function openView(u){
   stopTune();closePanels();$("vm").classList.add("on");
   const p=await getP(u),vb=$("vb");vb.textContent="";
-  const rk=rankInfo(pointsOf(u));
+  const rk=rankOfUser(u);
   const tier=tierOf(rk.n);
   const roomNow=ROOMS.find(r=>presenceAll[r.id]&&presenceAll[r.id][u]);
   const online=!!roomNow;
@@ -2473,7 +2495,7 @@ async function openView(u){
   }
   function drawGift(){
     body.textContent="";
-    const myRank=rankInfo(pointsOf(uid)).n;
+    const myRank=rankOfUser(uid).n;
     if(u===uid){body.appendChild(el("div","pvhint","ده حسابك. تقدر تبعت نقاط لعضو تاني من كارته."));return}
     if(myRank<PRIV.points15){body.appendChild(el("div","pvhint","إهداء النقاط يفتح عند رتبة 15. أنت في رتبة "+myRank+"."));return}
     const wrap=el("div","pvgift");
@@ -2497,7 +2519,7 @@ async function openView(u){
       for(let i=1;i<=Math.min(cap,100);i++){const o=document.createElement("option");o.value=String(i);o.textContent="رتبة "+i+" — "+RANK_POINTS[i-1]+" نقطة";sel.appendChild(o)}
       const rb=el("button","pvedit","رفع رتبة العضو");rb.type="button";
       rb.onclick=async()=>{const n=+sel.value;if(!confirm("أحط نقاط "+p.name+" على "+RANK_POINTS[n-1]+" (رتبة "+n+")؟"))return;
-        try{await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
+        try{await set(ref(db,"ranks/"+u),n);await set(ref(db,"points/"+u),RANK_POINTS[n-1]);alert("تم — الرتبة بقت "+n)}catch(e){alert("تعذّر.")}};
       body.append(sel,rb);
     }
     const acts=el("div","acts");
@@ -2799,7 +2821,7 @@ function renderFriends(){
     d.appendChild(inner);box.appendChild(d);return}
   list.forEach(u=>{
     getP(u).then(p=>{
-      const rk=rankInfo(pointsOf(u));
+      const rk=rankOfUser(u);
       const row=memberRow(u,p,"صديق · رتبة "+rk.n);
       const dm=el("button","ok","محادثة");dm.type="button";dm.onclick=ev=>{ev.stopPropagation();closePanels();openDM(u)};
       const del=el("button","no","✕ إزالة");del.type="button";del.title="إزالة الصداقة";del.setAttribute("aria-label","إزالة الصداقة");
@@ -2915,7 +2937,7 @@ function drawPz(){
   const cols=$("pzCols");cols.textContent="";
   const mkSw=(c)=>{const b=el("button","pzsw"+(pzDraft.nc===c?" on":""));b.type="button";b.style.background=c;b.title=c;b.onclick=()=>{pzDraft.nc=c;drawPz()};cols.appendChild(b);return b};
   NC_PLAIN.forEach(mkSw);
-  {const myRk=rankInfo(pointsOf(uid)).n;
+  {const myRk=rankOfUser(uid).n;
    if(myRk>=25){NC_EXTRA.forEach(mkSw)}
    else if(NC_EXTRA.length){cols.appendChild(el("div","pvhint","الألوان المميزة تفتح من رانك ٢٥."))}}
   if(tierOfUser(me)!=="member"){
@@ -3007,7 +3029,7 @@ $("pzSave").onclick=async()=>{
 
 async function sendGift(p){
   const base=typeof pointsMap[uid]==="number"?pointsMap[uid]:0;
-  const myRank=rankInfo(pointsOf(uid)).n;
+  const myRank=rankOfUser(uid).n;
   if(myRank<PRIV.points15){alert("إهداء النقاط يفتح عند رتبة 15.");return}
   if(base<=0){alert("مفيش نقاط في رصيدك تهديها. النقاط اللي وصلتك كهدايا مش بتتحوّل تاني.");return}
   const raw=prompt("كام نقطة تحوّل لـ"+p.name+"؟ (رصيدك "+base+")");
@@ -3064,6 +3086,7 @@ function watchPoints(){
   onValue(ref(db,"inbox"),s=>{giftMap=s.val()||{};renderLead()},e=>console.warn("inbox",e));
   onValue(ref(db,"requests/"+uid),s=>{REQ=s.val()||{};renderReq();updateBadges();if($("rq").classList.contains("on"))renderReq()},e=>console.warn("req",e));
   onValue(ref(db,"friends/"+uid),s=>{FR=s.val()||{};renderFriends()},e=>console.warn("fr",e));
+  onValue(ref(db,"ranks"),s=>{RANKS=s.val()||{};renderLead();updateBadges()},e=>console.warn("ranks",e));
   onValue(ref(db,"subs"),s=>{SUBS=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subs",e));
   onValue(ref(db,"subExp"),s=>{SUBEXP=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subExp",e));
   onValue(ref(db,"subType"),s=>{SUBTYPE=s.val()||{};renderUsers();renderFriends()},e=>console.warn("subType",e));
@@ -3112,8 +3135,8 @@ function updateBadges(){
   if(nb){if(nc>0){nb.textContent=nc>99?"99+":String(nc);nb.hidden=false}else nb.hidden=true}
 }
 function checkRankUp(){
-  const r=rankInfo(pointsOf(uid)).n;
-  if(lastMyRank&&r>lastMyRank){notifyUser(uid,"rank","وصلت لرتبة "+r+" — "+rankInfo(pointsOf(uid)).title).catch(()=>{})}
+  const r=storedRank(uid);
+  if(lastMyRank&&r>lastMyRank){notifyUser(uid,"rank","وصلت لرتبة "+r+" — "+rankOfUser(uid).title).catch(()=>{})}
   lastMyRank=r;
 }
 $("subBtn").onclick=()=>{closePanels();renderLead();$("lead").classList.add("open")};
