@@ -2415,7 +2415,7 @@ async function openView(u){
       mkBtn("كتم في الغرفة (10 دقايق)",async()=>{if(!confirm("تكتم "+p.name+" في غرفة "+rname(room)+"؟"))return;
         try{await set(ref(db,"roomCfg/"+room+"/mutes/"+u),Date.now()+10*60000);notice("اتكتم في الغرفة")}catch(e){notice("تعذّر.")}});
     }
-    if(canMe("subs")&&isSuperPlus(p)){
+    if(canMe("subs")){
       const has=!!(SUBS&&SUBS[u]);
       mkBtn(has?"إلغاء بريميوم":"تفعيل بريميوم",async()=>{if(!confirm((has?"تلغي":"تفعّل")+" بريميوم لـ"+p.name+"؟"))return;
         try{if(has){await clearSub(u)}else{await grantSub(u)}notice("تم")}catch(e){notice("تعذّر.")}});
@@ -2424,7 +2424,6 @@ async function openView(u){
       const left=Number(QUOTA[uid]||0);
       const myGrant=!!(GRANTS[u]&&GRANTS[u].by===uid);
       const grantTo=async(role)=>{
-        if(!isSuperPlus(p)){notice("الاشتراكات للسوبر أدمن وما فوق بس.");return}
         if(left<=0){notice("رصيدك خلص — اطلب من الماستر أونر.");return}
         if(!confirm("تمنح "+p.name+" — "+TIER_LABEL[role]+" — من رصيدك؟"))return;
         try{
@@ -2468,7 +2467,7 @@ async function openView(u){
           try{await remove(ref(db,"admins/"+u)).catch(()=>{});await remove(ref(db,"subs/"+u)).catch(()=>{});await remove(ref(db,"grants/"+u)).catch(()=>{});
             p.role=null;notice("اتشال الاشتراك")}catch(e){notice("تعذّر.")}});
       }
-      if(isSuperPlus(p)){
+      if(SUBS[u]||isStaffTier(p)){
         mkBtn("منح اشتراك 30 يوم",async()=>{
           let nm="",days=30;
           if(tierOfUser(me)==="master"){
@@ -2997,8 +2996,6 @@ function renderQuota(){
   ids.slice(0,40).forEach(mu=>{
     const b=el("button",null,"منح");b.type="button";b.style.marginInlineStart="8px";
     b.onclick=async()=>{
-      let _pp=null;try{_pp=await getP(mu)}catch(e){}
-      if(!_pp||!isSuperPlus(_pp)){notice("الاشتراكات للسوبر أدمن وما فوق بس.");return}
       if(myTier==="owner"&&mine<=0){notice("رصيدك خلص — اطلب من الماستر أونر.");return}
       if(!confirm("تمنح بريميوم؟"))return;
       try{
