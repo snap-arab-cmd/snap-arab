@@ -2805,6 +2805,7 @@ const omLeaveEl=$("omLeave"); if(omLeaveEl)omLeaveEl.onclick=async()=>{$("optMen
 
 /* ===== تخصيص الحساب: ألوان وأغنية وخلفية وإطارات ===== */
 const NC_PLAIN=["#0b1b2b","#046b87","#0b6e4f","#7b3fe4","#c2185b","#e5484d","#f0b429","#8a6d00","#2f855a","#1d4ed8","#6b21a8","#111827"];
+const NC_ANIM_EXTRA=[]; /* ألوان متحركة مميزة (للمشتركين) — تتحط هنا لما تيجي صورها */
 const NC_EXTRA=["#f88205","#b30923","#053a6b","#0c203b","#052539","#014e56","#d19603","#00b1c9","#9e6667","#62849e"]; /* ألوان الأسماء المميزة (رانك ٢٥+) — مستخرجة من صور المجموعة */
 const NC_ANIM=[["linear-gradient(90deg,#ff5f6d,#ffc371,#ff5f6d)"],["linear-gradient(90deg,#00c6ff,#0072ff,#00c6ff)"],["linear-gradient(90deg,#f857a6,#ff5858,#f857a6)"],["linear-gradient(90deg,#43e97b,#38f9d7,#43e97b)"]];
 let userTouched=false;
@@ -2816,10 +2817,11 @@ onValue(ref(db,"prefs"),sn=>{PZ=sn.val()||{};if(typeof drawMe==="function")drawM
 let PAGEMAP={};
 onValue(ref(db,"pz"),sn=>{PAGEMAP=sn.val()||{}});
 function pzOf(u){const p=PZ[u]||{};return {nc:p.nc||"",frame:p.frame|0,ac:p.ac||"",pc:p.pc||"",tx:p.tx||"",page:p.page||"",hd:p.hd||"",hidePts:!!p.hidePts}}
-function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);return NC_ANIM[i]?NC_ANIM[i][0]:null}return v}
+function allAnim(){return NC_ANIM.concat(NC_ANIM_EXTRA)}
+function ncColor(u,fallback){const v=pzOf(u).nc;if(!v)return null;if(v.startsWith("grad:")){const i=+v.slice(5);const A=allAnim();return A[i]?A[i][0]:null}return v}
 function applyName(el2,u,fallback){
   const v=pzOf(u).nc;
-  if(v&&v.startsWith("grad:")){const i=+v.slice(5);el2.style.color="";el2.style.backgroundImage=NC_ANIM[i]||"";el2.classList.add("ncA");return}
+  if(v&&v.startsWith("grad:")){const i=+v.slice(5);const A=allAnim();if(tierOfUser(me)==="member"){el2.classList.remove("ncA");el2.style.backgroundImage="";el2.style.color=fallback||"";return}el2.style.color="";el2.style.backgroundImage=A[i]?A[i][0]:"";el2.classList.add("ncA");return}
   el2.classList.remove("ncA");el2.style.backgroundImage="";el2.style.color=v||fallback;
 }
 const FRAMES=[
@@ -2859,7 +2861,9 @@ function drawPz(){
   {const myRk=rankInfo(pointsOf(uid)).n;
    if(myRk>=25){NC_EXTRA.forEach(mkSw)}
    else if(NC_EXTRA.length){cols.appendChild(el("div","pvhint","الألوان المميزة تفتح من رانك ٢٥."))}}
-  NC_ANIM.forEach((g,i)=>{const key="grad:"+i;const b=el("button","pzsw"+(pzDraft.nc===key?" on":""));b.type="button";b.style.background=g[0];b.title="لون متحرك";b.onclick=()=>{pzDraft.nc=key;drawPz()};cols.appendChild(b)});
+  if(tierOfUser(me)!=="member"){
+    allAnim().forEach((g,i)=>{const key="grad:"+i;const b=el("button","pzsw"+(pzDraft.nc===key?" on":""));b.type="button";b.style.background=g[0];b.title="لون متحرك";b.onclick=()=>{pzDraft.nc=key;drawPz()};cols.appendChild(b)});
+  }else{cols.appendChild(el("div","pvhint","الألوان المتحركة للاشتراكات بس."))}
   const off=el("button","pzsw"+(pzDraft.nc?"":" on"));off.type="button";off.style.background="#fff";off.title="بدون";off.onclick=()=>{pzDraft.nc="";drawPz()};cols.appendChild(off);
   const fr=$("pzFrames");fr.textContent="";
   fr.className="frg";
@@ -2936,7 +2940,7 @@ $("pzSave").onclick=async()=>{
   $("pzMsg").textContent="جاري الحفظ...";
   try{
     const frToSave=canPickFrame()?pzDraft.frame:0;
-    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:((tierOfUser(me)!=="member")?pzDraft.ac:""),pc:((tierOfUser(me)!=="member")?pzDraft.pc:""),hd:((tierOfUser(me)!=="member")?pzDraft.hd:"color")});
+    await update(ref(db,"prefs/"+uid),{frame:frToSave,nc:((tierOfUser(me)!=="member"||!String(pzDraft.nc||"").startsWith("grad:"))?pzDraft.nc:""),ac:((tierOfUser(me)!=="member")?pzDraft.ac:""),pc:((tierOfUser(me)!=="member")?pzDraft.pc:""),hd:((tierOfUser(me)!=="member")?pzDraft.hd:"color")});
     await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,page:pzDraft.page,song:pzDraft.song});
     $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
