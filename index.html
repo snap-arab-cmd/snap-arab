@@ -686,10 +686,13 @@ select.fld{appearance:none;-webkit-appearance:none;background-image:url("data:im
   <div class="pzrow" id="pzFrames"></div>
   <div class="pzlab">لون المعلومات</div>
   <div class="pzrow" id="pzPanel"></div>
+  <div id="pzHdWrap" hidden>
   <div class="pzlab">خلفية الهيدر: لون ولا صورة؟</div>
   <div class="pzrow" id="pzHdMode"><button class="btn alt" id="pzHdColor" type="button">لون</button><button class="btn alt" id="pzHdImage" type="button">صورة</button></div>
   <div class="pzlab">صورة خلفية للحساب</div>
   <div class="pzrow"><button class="btn alt" id="pzBgPick" type="button">ارفع صورة</button><button class="btn alt" id="pzBgDel" type="button">مسح</button><input type="file" id="pzBgFile" accept="image/*" hidden></div>
+  </div>
+  <div class="pzlab" id="pzHdHint">خلفية الهيدر باللون أو الصورة متاحة للاشتراكات بس.</div>
   <div id="pzBgPrev"></div>
   <div class="pzlab">خلفية الصفحة كاملة (ورا بيانات الحساب)</div>
   <div class="pzrow"><button class="btn alt" id="pzPgPick" type="button">ارفع صورة</button><button class="btn alt" id="pzPgDel" type="button">مسح</button><input type="file" id="pzPgFile" accept="image/*" hidden></div>
@@ -2833,7 +2836,10 @@ function drawPz(){
   }
   const bp=$("pzBgPrev");bp.textContent="";
   if(pzDraft.bg){const im=new Image();im.src=pzDraft.bg;im.className="pzbg";bp.appendChild(im)}
-  try{paintHdMode()}catch(e){}
+  try{const subbed=(tierOfUser(me)!=="member");const w=$("pzHdWrap"),hintEl=$("pzHdHint");
+    if(w)w.hidden=!subbed;if(hintEl)hintEl.hidden=subbed;
+    if(!subbed)pzDraft.hd="color";
+    paintHdMode()}catch(e){}
   const pp=$("pzPgPrev");
   if(pp){pp.textContent="";
     if(pzDraft.page){const im2=new Image();im2.src=pzDraft.page;im2.className="pzbg";im2.style.maxHeight="120px";im2.style.objectFit="cover";pp.appendChild(im2)}}
@@ -2876,7 +2882,7 @@ $("pzSave").onclick=async()=>{
   $("pzMsg").textContent="جاري الحفظ...";
   try{
     const frToSave=canPickFrame()?pzDraft.frame:0;
-    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:pzDraft.ac,pc:pzDraft.pc,hd:pzDraft.hd});
+    await update(ref(db,"prefs/"+uid),{nc:pzDraft.nc,frame:frToSave,ac:pzDraft.ac,pc:pzDraft.pc,hd:((tierOfUser(me)!=="member")?pzDraft.hd:"color")});
     await update(ref(db,"pz/"+uid),{bg:pzDraft.bg,page:pzDraft.page,song:pzDraft.song});
     $("pzMsg").textContent="اتحفظ.";setTimeout(()=>$("pz").classList.remove("on"),700);
   }catch(e){console.error(e);$("pzMsg").textContent="تعذّر الحفظ. حاول تاني."}
