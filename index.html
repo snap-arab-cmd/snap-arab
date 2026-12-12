@@ -1823,9 +1823,9 @@ $("stkAudFile").onchange=async e=>{
 loadMyStickers();
 const LIB_FREE='(licenseurl:* OR collection:opensource_audio OR collection:opensource_movies)';
 const LIB_CATS=[
-  {id:"arquran",label:"تلاوات قرآنية",media:"audio",q:'language:Arabic AND (subject:quran OR subject:"قرآن" OR subject:"تلاوة") AND '+LIB_FREE},
+  {id:"arquran",label:"تلاوات قرآنية",media:"audio",q:'language:Arabic AND (title:مصحف OR subject:"تلاوة" OR subject:"مصحف مرتل") AND '+LIB_FREE},
   {id:"artarab",label:"طرب وأغاني عربية",media:"audio",q:'language:Arabic AND (subject:"طرب" OR subject:"أغاني" OR subject:"موسيقى عربية" OR subject:"arabic music") AND '+LIB_FREE},
-  {id:"arfilms",label:"أفلام عربية قديمة",media:"movies",q:'language:Arabic AND (subject:"فيلم" OR subject:"سينما" OR collection:feature_films) AND '+LIB_FREE},
+  {id:"arfilms",label:"أفلام عربية قديمة",media:"movies",q:'(language:Arabic OR subject:"arabic film") AND (collection:feature_films OR collection:classic_tv OR licenseurl:*)'},
   {id:"arlect",label:"محاضرات ودروس",media:"audio",q:'language:Arabic AND (subject:محاضرة OR subject:دروس OR subject:lecture OR subject:خطبة) AND '+LIB_FREE},
   {id:"araudio",label:"كتب صوتية عربية",media:"audio",q:'language:Arabic AND (subject:audiobook OR subject:"كتاب مسموع" OR subject:"رواية صوتية") AND '+LIB_FREE},
   {id:"arpoetry",label:"شعر وأدب عربي",media:"audio",q:'language:Arabic AND (subject:"شعر" OR subject:"أدب" OR subject:"poetry") AND '+LIB_FREE},
