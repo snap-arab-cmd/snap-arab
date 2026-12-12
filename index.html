@@ -2325,6 +2325,8 @@ async function openView(u){
   {const pc=pzOf(u).pc;vb.classList.remove("pvdark");
    if(pc){const dark=hexLum(pc)<0.55;vb.style.background=pc;vb.style.setProperty("--pvf",dark?"#eef6fa":"#012832");if(dark)vb.classList.add("pvdark")}
    else vb.style.removeProperty("--pvf")}
+  {const pg2=(PAGEMAP[u]||{}).page||"";
+   if(pg2){const pc2=pzOf(u).pc;vb.style.background=pc2?((/^#[0-9a-fA-F]{6}$/.test(pc2)?pc2+"e8":"rgba(255,255,255,.92)")):"rgba(255,255,255,.92)"}}
   vb.appendChild(hd);
 
   /* التابات */
