@@ -1944,25 +1944,46 @@ function clampFloat(w){
   function cmBase(p){return window.wallMode==="news"?("wcm/n/"+p.key):("wcm/f/"+(p.owner||uid)+"/"+p.key)}
   function rxBase(p){return window.wallMode==="news"?("wrx/n/"+p.key):("wrx/f/"+(p.owner||uid)+"/"+p.key)}
   async function sendComment(p,txt,toKey){
-    const t=String(txt||"").trim();if(!t)return;
+    const t=String(txt||"").trim();if(!t)return null;
     const body={t:t.slice(0,300),u:uid,name:me.name,ts:Date.now()};
     if(toKey)body.to=toKey;
-    await push(ref(db,cmBase(p)),body);
+    const r=await push(ref(db,cmBase(p)),body);
+    p.cm=p.cm||{};p.cm[r.key]=body;
+    return r.key;
   }
-  function cmEditor(p,toKey){
+  function cmCountText(n){return n===1?"تعليق واحد":(n+" تعليق")}
+  function refreshCmCount(box,p){
+    const n=Object.keys(p.cm||{}).length;
+    let cEl=box.querySelector(".wcmcount");
+    if(!n){if(cEl)cEl.remove()}
+    else{
+      if(!cEl){cEl=el("div","wcmcount");const ed=box.querySelector(".wcmin");if(ed)box.insertBefore(cEl,ed);else box.appendChild(cEl)}
+      cEl.textContent=cmCountText(n);
+    }
+    const post=box.closest(".wpost");
+    const cb=post&&post.querySelector('.wact[data-cm]');
+    if(cb)cb.textContent="\u{1F4AC} تعليق"+(n?" "+n:"");
+  }
+  function cmEditor(p,toKey,onSent){
     const wrap=el("div","wcmin");
     const inp=el("input");inp.type="text";inp.maxLength=300;inp.placeholder=toKey?"اكتب رد…":"اكتب تعليق…";
     const send=el("button",null,toKey?"رد":"تعليق");send.type="button";
-    const go=async()=>{send.disabled=true;
-      try{await sendComment(p,inp.value,toKey);inp.value="";window.drawWall()}
-      catch(e){console.error(e);notice("تعذّر إضافة التعليق.")}
-      send.disabled=false};
+    const go=async()=>{
+      const val=String(inp.value||"").trim();if(!val)return;
+      send.disabled=true;
+      try{
+        const key=await sendComment(p,val,toKey);
+        inp.value="";
+        if(key&&onSent)onSent(key,p.cm[key]);
+      }catch(e){console.error(e);notice("تعذّر إضافة التعليق.")}
+      send.disabled=false;
+    };
     send.onclick=go;
     inp.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();go()}};
     wrap.append(inp,send);
     return {wrap:wrap,inp:inp};
   }
-  function cmRow(p,cm,PM,postOwner,isAdminU,isReply){
+  function cmRow(p,cm,PM,postOwner,isAdminU,isReply,onChange){
     const holder=el("div","wcmhold");
     const row=el("div","wcmrow"+(isReply?" wcrep":""));
     const cp=PM[cm.u]||{name:cm.name||"عضو"};
@@ -1976,8 +1997,14 @@ function clampFloat(w){
     tools.appendChild(rb);
     if(cm.u===uid||postOwner===uid||isAdminU){
       const d=el("button","wcmdel","✕");d.type="button";d.title="حذف التعليق";
-      d.onclick=async()=>{if(!confirm("تحذف التعليق؟"))return;
-        try{await remove(ref(db,cmBase(p)+"/"+cm.key));window.drawWall()}catch(e){notice("تعذّر حذف التعليق.")}};
+      d.onclick=async()=>{
+        try{
+          await remove(ref(db,cmBase(p)+"/"+cm.key));
+          if(p.cm)delete p.cm[cm.key];
+          holder.remove();
+          if(onChange)onChange();
+        }catch(e){notice("تعذّر حذف التعليق.")}
+      };
       tools.appendChild(d);
     }
     body.appendChild(tools);
@@ -1985,7 +2012,11 @@ function clampFloat(w){
     rb.onclick=()=>{
       const has=holder.querySelector(".wcmin");
       if(has){has.remove();return}
-      const ed2=cmEditor(p,cm.key);
+      const ed2=cmEditor(p,cm.key,(key,data)=>{
+        const rowNew=cmRow(p,Object.assign({},data,{key:key}),PM,postOwner,isAdminU,true,onChange);
+        holder.after(rowNew);
+        if(onChange)onChange();
+      });
       holder.appendChild(ed2.wrap);
       ed2.inp.focus();
     };
@@ -2000,38 +2031,47 @@ function clampFloat(w){
     const tops=items.filter(c=>!c.to&&!isIgnored(c.u));
     const reps={};
     items.filter(c=>c.to).forEach(c=>{(reps[c.to]=reps[c.to]||[]).push(c)});
+    const onChange=()=>refreshCmCount(box,p);
     tops.forEach(cm=>{
-      box.appendChild(cmRow(p,cm,PM,postOwner,isAdminU,false));
-      (reps[cm.key]||[]).forEach(r=>box.appendChild(cmRow(p,r,PM,postOwner,isAdminU,true)));
+      box.appendChild(cmRow(p,cm,PM,postOwner,isAdminU,false,onChange));
+      (reps[cm.key]||[]).forEach(r=>box.appendChild(cmRow(p,r,PM,postOwner,isAdminU,true,onChange)));
     });
-    if(items.length)box.appendChild(el("div","wcmcount",items.length===1?"تعليق واحد":(items.length+" تعليق")));
-    const ed3=cmEditor(p);
+    if(items.length)box.appendChild(el("div","wcmcount",cmCountText(items.length)));
+    const ed3=cmEditor(p,null,(key,data)=>{
+      const rowNew=cmRow(p,Object.assign({},data,{key:key}),PM,postOwner,isAdminU,false,onChange);
+      box.insertBefore(rowNew,box.querySelector(".wcmcount")||box.querySelector(".wcmin"));
+      onChange();
+    });
     box.appendChild(ed3.wrap);
     return box;
   }
   function rxBlock(p){
     const box=el("div","wrx");
-    const mine=(p.rx&&p.rx[uid])||"";
-    const vals=Object.values(p.rx||{});
-    const counts={};vals.forEach(v=>{counts[v]=(counts[v]||0)+1});
-    const total=vals.length;
-    const topK=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]||"";
-    const emoOf=k=>{const f=RX_LIST.find(x=>x[0]===k);return f?f[1]:"👍"};
-    const rb=el("button","wact"+(mine?" on":""));rb.type="button";
-    rb.textContent=(mine?emoOf(mine):"👍")+" تفاعل"+(total?" "+total:"");
-    rb.title="تفاعل";
+    const emoOf=k=>{const f=RX_LIST.find(x=>x[0]===k);return f?f[1]:"\u{1F44D}"};
+    const rb=el("button","wact");rb.type="button";rb.title="تفاعل";
     const picker=el("div","wrxpick");
+    const paint=()=>{
+      const mine=(p.rx&&p.rx[uid])||"";
+      const vals=Object.values(p.rx||{});
+      const counts={};vals.forEach(v=>{counts[v]=(counts[v]||0)+1});
+      rb.textContent=(mine?emoOf(mine):"\u{1F44D}")+" تفاعل"+(vals.length?" "+vals.length:"");
+      rb.classList.toggle("on",!!mine);
+      [...picker.children].forEach((b,i)=>{
+        const k=RX_LIST[i][0];const n=counts[k]||0;
+        b.textContent=RX_LIST[i][1]+(n?" "+n:"");
+      });
+    };
     RX_LIST.forEach(it=>{
-      const n=counts[it[0]]||0;
-      const b=el("button","wrxpi",it[1]+(n?" "+n:""));b.type="button";b.title=it[0];
+      const b=el("button","wrxpi",it[1]);b.type="button";b.title=it[0];
       b.onclick=async()=>{
-        b.disabled=true;
+        const mine=(p.rx&&p.rx[uid])||"";
+        p.rx=p.rx||{};
+        const wasMine=(mine===it[0]);
         try{
-          if(mine===it[0])await remove(ref(db,rxBase(p)+"/"+uid));
-          else await set(ref(db,rxBase(p)+"/"+uid),it[0]);
-          window.drawWall();
+          if(wasMine){await remove(ref(db,rxBase(p)+"/"+uid));delete p.rx[uid]}
+          else{await set(ref(db,rxBase(p)+"/"+uid),it[0]);p.rx[uid]=it[0]}
+          paint();picker.classList.remove("on");
         }catch(e){console.error(e);notice("تعذّر تسجيل التفاعل.")}
-        b.disabled=false;
       };
       picker.appendChild(b);
     });
@@ -2041,14 +2081,16 @@ function clampFloat(w){
       if(!open)picker.classList.add("on");
     };
     box.append(rb,picker);
-    const cN=Object.keys(p.cm||{}).length;
-    const cb=el("button","wact","💬 تعليق"+(cN?" "+cN:""));cb.type="button";cb.title="تعليق";
+    const cb=el("button","wact");cb.type="button";cb.title="تعليق";cb.dataset.cm="1";
     cb.onclick=()=>{
       const post=box.closest(".wpost");
       const inp=post&&post.querySelector(".wcmin input");
       if(inp){inp.focus();inp.scrollIntoView({block:"center",behavior:"smooth"})}
     };
     box.appendChild(cb);
+    paint();
+    const nCm=Object.keys(p.cm||{}).length;
+    cb.textContent="\u{1F4AC} تعليق"+(nCm?" "+nCm:"");
     return box;
   }
   function card(p,PM){
