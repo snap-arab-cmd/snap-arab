@@ -888,8 +888,8 @@ function roleMarkClass(t){ if(t==="admin")return "bsilver"; if(t==="premium")ret
 /* ---------- الاشتراكات الأربعة وصلاحيات كل واحدة ---------- */
 const PRIVS={
   master: {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:1,radio:1,subs:1,quota:1,rankCap:100,style:1},
-  owner:  {mod:1,ban:1,warn:1,reports:1,appoint:0,settings:0,radio:0,subs:0,quota:0,distribute:1,rankCap:15,style:1},
-  super:  {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:0,radio:0,subs:0,quota:0,rankCap:10,style:1},
+  owner:  {mod:1,ban:1,warn:1,reports:1,appoint:0,settings:0,radio:0,subs:1,quota:0,distribute:1,rankCap:15,style:1},
+  super:  {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:0,radio:0,subs:1,quota:0,rankCap:10,style:1},
   admin:  {mod:1,ban:1,warn:1,reports:1,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:7,style:1},
   premium:{mod:0,ban:0,warn:0,reports:0,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:0,style:1,delOwn:1},
   member: {mod:0,ban:0,warn:0,reports:0,appoint:0,settings:0,radio:0,subs:0,quota:0,rankCap:0,style:0}
@@ -938,6 +938,7 @@ function tierOfUser(p){if(!p)return "member";const r=p.role;
   if(subActive(p.uid||p))return "premium";
   return "member"}
 function can(p,priv){const t=PRIVS[tierOfUser(p)]||PRIVS.member;return !!t[priv]}
+function isSuperPlus(p){const t=tierOfUser(p);return t==="super"||t==="owner"||t==="master"}
 const canMe=priv=>can(me,priv);
 const rcfg=id=>(RCFG[id]||{});
 const roomOwnerOf=id=>{const o=rcfg(id).owner||null;if(!o)return null;const un=Number(rcfg(id).ownerUntil||0);return (!un||un>Date.now())?o:null};
@@ -2414,7 +2415,7 @@ async function openView(u){
       mkBtn("كتم في الغرفة (10 دقايق)",async()=>{if(!confirm("تكتم "+p.name+" في غرفة "+rname(room)+"؟"))return;
         try{await set(ref(db,"roomCfg/"+room+"/mutes/"+u),Date.now()+10*60000);notice("اتكتم في الغرفة")}catch(e){notice("تعذّر.")}});
     }
-    if(canMe("subs")){
+    if(canMe("subs")&&isSuperPlus(p)){
       const has=!!(SUBS&&SUBS[u]);
       mkBtn(has?"إلغاء بريميوم":"تفعيل بريميوم",async()=>{if(!confirm((has?"تلغي":"تفعّل")+" بريميوم لـ"+p.name+"؟"))return;
         try{if(has){await clearSub(u)}else{await grantSub(u)}notice("تم")}catch(e){notice("تعذّر.")}});
@@ -2423,6 +2424,7 @@ async function openView(u){
       const left=Number(QUOTA[uid]||0);
       const myGrant=!!(GRANTS[u]&&GRANTS[u].by===uid);
       const grantTo=async(role)=>{
+        if(!isSuperPlus(p)){notice("الاشتراكات للسوبر أدمن وما فوق بس.");return}
         if(left<=0){notice("رصيدك خلص — اطلب من الماستر أونر.");return}
         if(!confirm("تمنح "+p.name+" — "+TIER_LABEL[role]+" — من رصيدك؟"))return;
         try{
@@ -2466,7 +2468,7 @@ async function openView(u){
           try{await remove(ref(db,"admins/"+u)).catch(()=>{});await remove(ref(db,"subs/"+u)).catch(()=>{});await remove(ref(db,"grants/"+u)).catch(()=>{});
             p.role=null;notice("اتشال الاشتراك")}catch(e){notice("تعذّر.")}});
       }
-      if(SUBS[u]||isStaffTier(p)){
+      if(isSuperPlus(p)){
         mkBtn("منح اشتراك 30 يوم",async()=>{
           let nm="",days=30;
           if(tierOfUser(me)==="master"){
@@ -2995,6 +2997,8 @@ function renderQuota(){
   ids.slice(0,40).forEach(mu=>{
     const b=el("button",null,"منح");b.type="button";b.style.marginInlineStart="8px";
     b.onclick=async()=>{
+      let _pp=null;try{_pp=await getP(mu)}catch(e){}
+      if(!_pp||!isSuperPlus(_pp)){notice("الاشتراكات للسوبر أدمن وما فوق بس.");return}
       if(myTier==="owner"&&mine<=0){notice("رصيدك خلص — اطلب من الماستر أونر.");return}
       if(!confirm("تمنح بريميوم؟"))return;
       try{
