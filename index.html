@@ -268,6 +268,13 @@ body.ismaster .del{display:inline-flex;align-items:center}
 .av{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none;font-weight:700;font-size:14px;background:#e9eef1;color:var(--navy)}
 .av img{width:100%;height:100%;object-fit:cover}
 .av.sm{width:28px;height:28px;font-size:12px}.av.xl{width:84px;height:84px;font-size:28px}
+.av.gm{outline:2.5px solid #2b6ef2;outline-offset:1px}
+.av.gf{outline:2.5px solid #e0559b;outline-offset:1px}
+.av.go{outline:2.5px solid #2b2b2b;outline-offset:1px}
+.gsel{display:flex;gap:6px;flex-wrap:wrap}
+.gbtn{font:inherit;font-size:12px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--navy);cursor:pointer}
+.gbtn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bioyt{width:100%;max-width:420px;aspect-ratio:16/9;border:0;border-radius:10px;margin-top:8px;display:block;background:#000}
 .prow{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 #tabbar{display:none}
 #lead{display:flex;position:fixed;inset:0 0 0 auto;width:min(320px,88vw);z-index:17;background:var(--surface);transform:translateX(102%);transition:transform .2s;box-shadow:-4px 0 16px rgba(1,40,50,.12)}
@@ -891,7 +898,7 @@ const firebaseConfig = {
   appId: "1:139760408468:web:8ce92ca16443ad3aaee181"
 };
 const ROOMS=[{id:"lobby",name:"الصالة العامة",label:"العامة",flag:"🌍"},{id:"egypt",name:"مصر",label:"مصر",flag:"🇪🇬"},{id:"gulf",name:"الخليج",label:"الخليج",flag:"🇸🇦"},{id:"levant",name:"الشام",label:"الشام",flag:"🇸🇾"},{id:"maghreb",name:"المغرب العربي",label:"المغرب",flag:"🇲🇦"},{id:"northafrica",name:"شمال أفريقيا",label:"شمال أفريقيا",flag:"🧭"},{id:"meet",name:"تعارف",label:"تعارف",flag:"💬"},{id:"games",name:"ألعاب",label:"ألعاب",flag:"🎮"},{id:"admin",name:"غرفة الادارة",label:"الإدارة",flag:"🔒",priv:true}];
-const COUNTRIES=[["EG","مصر"],["SA","السعودية"],["KW","الكويت"],["AE","الإمارات"],["QA","قطر"],["BH","البحرين"],["OM","عمان"],["IQ","العراق"],["SY","سوريا"],["LB","لبنان"],["JO","الأردن"],["PS","فلسطين"],["YE","اليمن"],["SD","السودان"],["LY","ليبيا"],["TN","تونس"],["DZ","الجزائر"],["MA","المغرب"],["MR","موريتانيا"],["SO","الصومال"],["DJ","جيبوتي"],["KM","جزر القمر"],["XX","أخرى"]];
+const COUNTRIES=[["EG", "مصر"], ["SA", "السعودية"], ["KW", "الكويت"], ["AE", "الإمارات"], ["QA", "قطر"], ["BH", "البحرين"], ["OM", "عمان"], ["IQ", "العراق"], ["SY", "سوريا"], ["LB", "لبنان"], ["JO", "الأردن"], ["PS", "فلسطين"], ["YE", "اليمن"], ["SD", "السودان"], ["LY", "ليبيا"], ["TN", "تونس"], ["DZ", "الجزائر"], ["MA", "المغرب"], ["MR", "موريتانيا"], ["SO", "الصومال"], ["DJ", "جيبوتي"], ["KM", "جزر القمر"], ["AF", "أفغانستان"], ["AL", "ألبانيا"], ["DE", "ألمانيا"], ["AD", "أندورا"], ["AO", "أنغولا"], ["AG", "أنتيغوا وبربودا"], ["AR", "الأرجنتين"], ["AM", "أرمينيا"], ["AU", "أستراليا"], ["AT", "النمسا"], ["AZ", "أذربيجان"], ["BS", "الباهاما"], ["BD", "بنغلاديش"], ["BB", "بربادوس"], ["BY", "بيلاروسيا"], ["BE", "بلجيكا"], ["BZ", "بليز"], ["BJ", "بنين"], ["BT", "بوتان"], ["BO", "بوليفيا"], ["BA", "البوسنة والهرسك"], ["BW", "بوتسوانا"], ["BR", "البرازيل"], ["BN", "بروناي"], ["BG", "بلغاريا"], ["BF", "بوركينا فاسو"], ["BI", "بوروندي"], ["CV", "الرأس الأخضر"], ["KH", "كمبوديا"], ["CM", "الكاميرون"], ["CA", "كندا"], ["CF", "أفريقيا الوسطى"], ["TD", "تشاد"], ["CL", "تشيلي"], ["CN", "الصين"], ["CO", "كولومبيا"], ["CG", "الكونغو"], ["CD", "الكونغو الديمقراطية"], ["CR", "كوستاريكا"], ["CI", "ساحل العاج"], ["HR", "كرواتيا"], ["CU", "كوبا"], ["CY", "قبرص"], ["CZ", "التشيك"], ["DK", "الدنمارك"], ["DM", "دومينيكا"], ["DO", "الدومينيكان"], ["EC", "الإكوادور"], ["SV", "السلفادور"], ["GQ", "غينيا الاستوائية"], ["ER", "إريتريا"], ["EE", "إستونيا"], ["SZ", "إسواتيني"], ["ET", "إثيوبيا"], ["FJ", "فيجي"], ["FI", "فنلندا"], ["FR", "فرنسا"], ["GA", "الغابون"], ["GM", "غامبيا"], ["GE", "جورجيا"], ["GH", "غانا"], ["GR", "اليونان"], ["GD", "غرينادا"], ["GT", "غواتيمالا"], ["GN", "غينيا"], ["GW", "غينيا بيساو"], ["GY", "غيانا"], ["HT", "هايتي"], ["HN", "هندوراس"], ["HU", "هنغاريا"], ["IS", "آيسلندا"], ["IN", "الهند"], ["ID", "إندونيسيا"], ["IR", "إيران"], ["IE", "أيرلندا"], ["IT", "إيطاليا"], ["JM", "جامايكا"], ["JP", "اليابان"], ["KZ", "كازاخستان"], ["KE", "كينيا"], ["KI", "كيريباتي"], ["KP", "كوريا الشمالية"], ["KR", "كوريا الجنوبية"], ["KG", "قيرغيزستان"], ["LA", "لاوس"], ["LV", "لاتفيا"], ["LS", "ليسوتو"], ["LR", "ليبيريا"], ["LI", "ليختنشتاين"], ["LT", "ليتوانيا"], ["LU", "لوكسمبورغ"], ["MG", "مدغشقر"], ["MW", "مالاوي"], ["MY", "ماليزيا"], ["MV", "المالديف"], ["ML", "مالي"], ["MT", "مالطا"], ["MH", "جزر مارشال"], ["MX", "المكسيك"], ["FM", "ميكرونيزيا"], ["MD", "مولدوفا"], ["MC", "موناكو"], ["MN", "منغوليا"], ["ME", "الجبل الأسود"], ["MZ", "موزمبيق"], ["MM", "ميانمار"], ["NA", "ناميبيا"], ["NR", "ناورو"], ["NP", "نيبال"], ["NL", "هولندا"], ["NZ", "نيوزيلندا"], ["NI", "نيكاراغوا"], ["NE", "النيجر"], ["NG", "نيجيريا"], ["MK", "مقدونيا الشمالية"], ["NO", "النرويج"], ["PK", "باكستان"], ["PW", "بالاو"], ["PA", "بنما"], ["PG", "بابوا غينيا الجديدة"], ["PY", "باراغواي"], ["PE", "بيرو"], ["PH", "الفلبين"], ["PL", "بولندا"], ["PT", "البرتغال"], ["PR", "بورتوريكو"], ["RO", "رومانيا"], ["RU", "روسيا"], ["RW", "رواندا"], ["KN", "سانت كيتس ونيفيس"], ["LC", "سانت لوسيا"], ["VC", "سانت فينسنت والغرينادين"], ["WS", "ساموا"], ["SM", "سان مارينو"], ["ST", "ساو تومي وبرينسيبي"], ["SN", "السنغال"], ["RS", "صربيا"], ["SC", "سيشل"], ["SL", "سيراليون"], ["SG", "سنغافورة"], ["SK", "سلوفاكيا"], ["SI", "سلوفينيا"], ["SB", "جزر سليمان"], ["ZA", "جنوب أفريقيا"], ["SS", "جنوب السودان"], ["ES", "إسبانيا"], ["LK", "سريلانكا"], ["SR", "سورينام"], ["SE", "السويد"], ["CH", "سويسرا"], ["TW", "تايوان"], ["TJ", "طاجيكستان"], ["TZ", "تنزانيا"], ["TH", "تايلاند"], ["TL", "تيمور الشرقية"], ["TG", "توغو"], ["TO", "تونغا"], ["TT", "ترينيداد وتوباغو"], ["TR", "تركيا"], ["TM", "تركمانستان"], ["TV", "توفالو"], ["UG", "أوغندا"], ["UA", "أوكرانيا"], ["GB", "المملكة المتحدة"], ["US", "الولايات المتحدة"], ["UY", "أوروغواي"], ["UZ", "أوزبكستان"], ["VU", "فانواتو"], ["VA", "الفاتيكان"], ["VE", "فنزويلا"], ["VN", "فيتنام"], ["ZM", "زامبيا"], ["ZW", "زيمبابوي"], ["XX", "أخرى"]];
 /* ألوان أغمق من الأول عشان تبان على خلفية بيضاء */
 const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b1f","#8a6d00"];
 const GKEY="snap-arab-guest-uid";
@@ -1074,6 +1081,20 @@ let gColor=COLORS[Math.floor(Math.random()*COLORS.length)];swatches($("gSw"),()=
 
 function fillAv(d,p){d.textContent="";if(okPhoto(p.photo)){const i=new Image();i.src=p.photo;i.alt="";d.appendChild(i)}else{d.textContent=((p.name||"?").trim()[0])||"?";d.style.background="#e9eef1";d.style.color=readable(p.color||"#046b87")}}
 const avatar=(p,c="")=>{const d=el("span","av "+c);fillAv(d,p);return d};
+function genderOf(u){const g=String(((PZ[u]||{}).gender)||"").trim().toLowerCase();
+  if(g==="male"||g==="ذكر")return "male";
+  if(g==="female"||g==="أنثى"||g==="انثى")return "female";
+  if(g==="other"||g==="آخر"||g==="اخر")return "other";
+  return ""}
+function genderLabel(u){const g=genderOf(u);return g==="male"?"ذكر":g==="female"?"أنثى":g==="other"?"آخر":"مش محدد"}
+function ytIdFrom(t){const m=String(t||"").match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);return m?m[1]:""}
+function bioBlock(txt){
+  const d=el("div","pvbio",txt||"مفيش وصف لسه.");
+  const id=ytIdFrom(txt);
+  if(id){const f=document.createElement("iframe");f.className="bioyt";f.src="https://www.youtube.com/embed/"+id;
+    f.setAttribute("allowfullscreen","");f.loading="lazy";f.referrerPolicy="strict-origin-when-cross-origin";
+    f.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture";d.appendChild(f)}
+  return d};
 const getP=async u=>{
   if(cache[u])return cache[u];
   const p=(async()=>{
@@ -2456,9 +2477,10 @@ async function openView(u){
 
   function drawInfo(){
     body.textContent="";
-    row("⚥","تحديد الجنس",prefs.gender||"مش محدد",(()=>{if(u!==uid)return null;
-      const b=el("button","pvedit","تعديل");b.type="button";b.onclick=async()=>{const v=prompt("الجنس (ذكر/أنثى/مش محدد)",prefs.gender||"");if(v===null)return;
-        try{await update(ref(db,"prefs/"+uid),{gender:String(v).slice(0,10)});prefs.gender=String(v).slice(0,10);drawInfo()}catch(e){alert("تعذّر الحفظ.")}};return b})());
+    {const gbox=el("div","gsel");
+     if(u===uid)[["male","ذكر"],["female","أنثى"],["other","آخر"]].forEach(([k,t])=>{const b=el("button","gbtn"+((genderOf(u)===k)?" on":""),t);b.type="button";
+       b.onclick=async()=>{try{await update(ref(db,"prefs/"+uid),{gender:k});if(!PZ[uid])PZ[uid]={};PZ[uid].gender=k;drawInfo();renderUsers()}catch(e){alert("تعذّر الحفظ.")}};gbox.appendChild(b)});
+     row("⚥","الجنس",genderLabel(u),(u===uid?gbox:null));}
     row("🎂","العمر",prefs.age?(String(prefs.age)+" سنة"):"مش محدد");
     row("🗓","تاريخ الإنضمام",p.joined?new Date(p.joined).toLocaleDateString("ar-EG"):"N/A");
     row("🏠","الغرفة الحالية",roomNow?("غرفة ‖ "+roomNow.name):"N/A");
@@ -2492,10 +2514,10 @@ async function openView(u){
     row("🔗","رابط الملف الشخصي",link,cp);
     const bio=el("div","pvrow col");
     const bl=el("div","pvl");bl.append(el("span","pvlb","معلوماتي"));
-    const bv=el("div","pvbio",prefs.bio||"مفيش وصف لسه.");
+    const bv=bioBlock(prefs.bio);
     bio.append(bl,bv,el("span","pvic","📝"));
     if(u===uid){const eb=el("button","pvedit","تعديل الوصف");eb.type="button";
-      eb.onclick=async()=>{const v=prompt("اكتب وصف قصير عنك (حتى 200 حرف)",prefs.bio||"");if(v===null)return;
+      eb.onclick=async()=>{const v=prompt("اكتب وصف قصير عنك — كلام عادي أو لينك يوتيوب (حتى 200 حرف)",prefs.bio||"");if(v===null)return;
         try{await update(ref(db,"prefs/"+uid),{bio:String(v).slice(0,200)});prefs.bio=String(v).slice(0,200);drawInfo()}catch(e){alert("تعذّر الحفظ.")}};
       bio.appendChild(eb)}
     body.appendChild(bio);
@@ -2555,7 +2577,7 @@ async function openView(u){
     add("النوع","حساب "+rankOf(p).label);
     add("الصلاحيات","إدارة الغرف والأعضاء"+(rankOf(p).label==="ماستر أونر"?" — كل الصلاحيات":""));
     add("الغرفة الحالية",roomNow?roomNow.name:"N/A");
-    if(prefs.bio)body.appendChild(el("div","pvbio",prefs.bio));
+    if(prefs.bio)body.appendChild(bioBlock(prefs.bio));
   }
   if(b3)b3.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b3.classList.add("on");drawFriendsTab()};
   if(b4)b4.onclick=()=>{[b1,b2,b3,b4].forEach(x=>x&&x.classList.remove("on"));b4.classList.add("on");drawAbout()};
@@ -2948,6 +2970,10 @@ function applyFrame(el2,u){
     if(F.img){el2.classList.add("fxi");if(F.an)el2.classList.add("an-"+F.an);el2.style.setProperty("--fri","url("+F.img+")");
       el2.style.setProperty("--fz",F.z||2);el2.style.setProperty("--fdx",F.fdx||0);el2.style.setProperty("--fdy",F.fdy||0)}
     else{el2.classList.add("fx");el2.style.setProperty("--fr",F.s);if(F.g){el2.classList.add("glow");el2.style.setProperty("--fg",F.g)}}}
+  el2.classList.remove("gm","gf","go");
+  const shownFrame=(f>=1&&f<=FRAMES.length)&&!(FRAMES[f-1]&&FRAMES[f-1].big&&!isBig(u));
+  if(!shownFrame){const g=genderOf(u);
+    if(g==="male")el2.classList.add("gm");else if(g==="female")el2.classList.add("gf");else if(g==="other")el2.classList.add("go")}
 }
 async function openPz(){
   const snap=await get(ref(db,"pz/"+uid)).catch(()=>null);const v=(snap&&snap.val())||{};
