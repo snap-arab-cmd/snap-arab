@@ -840,7 +840,7 @@ const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b
 const GKEY="snap-arab-guest-uid";
 /* الرسائل الخاصة مقفولة لحد ما قواعد Firebase تتحدّث؛ شيل العلم ده بعد نشر القواعد والتحقق منها */
 const DM_ENABLED=true;
-const RANK_POINTS=[0, 100, 130, 170, 220, 280, 370, 480, 620, 800, 850, 910, 970, 1050, 1100, 1150, 1250, 1350, 1400, 1500, 1600, 1700, 1850, 1950, 2100, 2200, 2350, 2500, 2700, 2850, 3050, 3250, 3450, 3700, 3950, 4200, 4500, 4800, 5100, 5450, 5800, 6150, 6550, 7000, 7450, 7950, 8500, 9050, 9650, 10500, 11000, 11500, 12500, 13500, 14000, 15000, 16000, 17000, 18500, 19500, 20500, 22000, 23500, 25000, 27000, 28500, 30500, 32500, 34500, 37000, 39500, 42000, 44500, 47500, 50500, 54000, 57500, 61500, 65500, 69500, 74500, 79000, 84500, 90000, 96000, 102000, 109000, 116000, 124000, 132000, 141000, 150000, 160000, 170000, 182000, 194000, 206000, 220000, 235000, 250000];
+const RANK_POINTS=[0, 5051, 10101, 15152, 20202, 25253, 30303, 35354, 40404, 45455, 50505, 55556, 60606, 65657, 70707, 75758, 80808, 85859, 90909, 95960, 101010, 106061, 111111, 116162, 121212, 126263, 131313, 136364, 141414, 146465, 151515, 156566, 161616, 166667, 171717, 176768, 181818, 186869, 191919, 196970, 202020, 207071, 212121, 217172, 222222, 227273, 232323, 237374, 242424, 247475, 252525, 257576, 262626, 267677, 272727, 277778, 282828, 287879, 292929, 297980, 303030, 308081, 313131, 318182, 323232, 328283, 333333, 338384, 343434, 348485, 353535, 358586, 363636, 368687, 373737, 378788, 383838, 388889, 393939, 398990, 404040, 409091, 414141, 419192, 424242, 429293, 434343, 439394, 444444, 449495, 454545, 459596, 464646, 469697, 474747, 479798, 484848, 489899, 494949, 500000];
 const RANK_BANDS=[[1, 1, "زائر"], [2, 4, "عضو"], [5, 9, "عضو نشط"], [10, 14, "عضو متميز"], [15, 19, "عضو ذهبي"], [20, 29, "عضو ماسي"], [30, 39, "عضو بلاتيني"], [40, 49, "عضو أسطوري"], [50, 99, "عضو محترف"], [100, 100, "عضو ملكي"]];
 function rankInfo(pts){
   const p=Math.max(0,pts|0);let n=1;
@@ -1843,95 +1843,6 @@ function clampFloat(w){
   w.style.left=x+"px";w.style.top=y+"px";
   try{localStorage.setItem("snap-medpos",JSON.stringify({x,y}))}catch(e){}
 }
-/* ===== حائط الأصدقاء + حائط الأخبار ===== */
-(function(){
-  const st=document.createElement("style");
-  st.textContent=".wallhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.wallhead h2{font-size:15px;font-weight:700;color:var(--navy);margin:0}#wall .box{max-width:520px;width:100%}.wtabs{display:flex;gap:6px;margin-bottom:8px}.wtab{border:0;background:var(--field);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}.wtab.on{background:var(--navy);color:#fff}.wallnew{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:10px}#wallT{width:100%;border:0;background:transparent;resize:vertical;font-family:inherit;font-size:13px;color:var(--text);min-height:44px;outline:none}.wallrow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.wallrow .btn{padding:6px 14px;font-size:12px;width:auto;margin:0}.wallfeed{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}.wpost{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;text-align:start}.whead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--navy)}.wtext{font-size:13px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}.wimg{max-width:100%;max-height:220px;border-radius:10px;margin-top:6px;display:block;cursor:zoom-in}.wdel{border:0;background:#fdecea;color:#b42318;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:700;margin-top:6px;cursor:pointer}";
-  document.head.appendChild(st);
-  const sec=document.createElement("section");
-  sec.className="screen ov";sec.id="wall";
-  sec.innerHTML='<div class="box"><div class="wallhead"><h2>الحوائط</h2><button class="chip" id="wallClose" type="button">إغلاق</button></div><div class="wtabs"><button class="wtab on" id="wallTabFriends" type="button">حائط الأصدقاء</button><button class="wtab" id="wallTabNews" type="button">حائط الأخبار</button></div><div class="wallnew" id="wallNew"><textarea id="wallT" maxlength="300" placeholder="اكتب حاجة…"></textarea><div class="wallrow"><button class="chip" id="wallPicBtn" type="button">🖼 صورة</button><input type="file" id="wallPic" accept="image/*" hidden><span class="pvhint" id="wallPicName"></span><button class="btn" id="wallPost" type="button">نشر</button></div></div><div class="pvhint" id="wallNote" style="margin-bottom:8px"></div><div class="wallfeed" id="wallFeed"></div></div>';
-  document.body.appendChild(sec);
-  window.wallImg="";window.wallMode="friends";
-  window.canPostNews=function(){try{return tierOfUser(me)==="master"||subActive(uid)}catch(e){return false}};
-  window.openWall=function(mode){try{closePanels()}catch(e){};window.wallMode=mode||"friends";const w=document.getElementById("wall");if(w)w.classList.add("on");window.drawWall()};
-  window.closeWall=function(){const w=document.getElementById("wall");if(w)w.classList.remove("on")};
-  function card(p){
-    const c=el("div","wpost");
-    const h=el("div","whead");h.append(el("b",null,p.name||"عضو"),el("span","pvhint",new Date(p.ts||Date.now()).toLocaleString("ar-EG")));
-    c.appendChild(h);
-    if(p.t)c.appendChild(el("div","wtext",p.t));
-    if(p.img){const im=new Image();im.src=p.img;im.className="wimg";im.loading="lazy";im.alt="صورة";im.onclick=()=>openImg(p.img);c.appendChild(im)}
-    const mine=window.wallMode==="news"?(p.u===uid||tierOfUser(me)==="master"):(p.owner===uid);
-    if(mine){const d=el("button","wdel","حذف");d.type="button";
-      d.onclick=async()=>{if(!confirm("تحذف المنشور؟"))return;
-        const path=window.wallMode==="news"?("news/"+p.key):("walls/"+uid+"/"+p.key);
-        try{await remove(ref(db,path));window.drawWall()}catch(e){notice("تعذّر.")}};
-      c.appendChild(d)}
-    return c;
-  }
-  window.drawWall=async function(){
-    const feed=document.getElementById("wallFeed");if(!feed)return;
-    const news=window.wallMode==="news";
-    document.getElementById("wallTabFriends").classList.toggle("on",!news);
-    document.getElementById("wallTabNews").classList.toggle("on",news);
-    const nb=document.getElementById("wallNew"),note=document.getElementById("wallNote");
-    const allowed=news?window.canPostNews():true;
-    nb.hidden=!allowed;
-    document.getElementById("wallT").placeholder=news?"اكتب خبر للشات كله…":"اكتب حاجة على حائطك… (بتظهر لأصدقائك بس)";
-    note.textContent=news?(allowed?"حائط الأخبار بيشوفه كل الشات — النشر للمشتركين الساريين والماستر.":"حائط الأخبار بيشوفه كل الشات، والنشر فيه للمشتركين الساريين بس."):"منشوراتك هنا بتظهر لأصدقائك بس.";
-    feed.textContent="";
-    const all=[];
-    if(news){
-      let v={};try{v=(await get(ref(db,"news"))).val()||{}}catch(e){v={}}
-      Object.keys(v).forEach(k=>{const o=v[k]||{};all.push(Object.assign({},o,{key:k}))});
-    }else{
-      const uids=[uid].concat(Object.keys(FR||{}).filter(x=>FR[x]));
-      for(const wu of uids){
-        let v={};try{v=(await get(ref(db,"walls/"+wu))).val()||{}}catch(e){v={}}
-        Object.keys(v).forEach(k=>{const o=v[k]||{};all.push(Object.assign({},o,{key:k,owner:wu}))});
-      }
-    }
-    all.sort((a,b)=>(b.ts||0)-(a.ts||0));
-    if(!all.length){feed.appendChild(el("div","pvhint",news?"مفيش أخبار لسه.":"مفيش منشورات لسه — اكتب أول حاجة على حائطك."));return}
-    all.slice(0,60).forEach(p=>feed.appendChild(card(p)));
-  };
-  window.publishWall=async function(){
-    const t=document.getElementById("wallT");
-    const txt=String(t&&t.value||"").trim();
-    if(!txt&&!window.wallImg){notice("اكتب حاجة أو حط صورة الأول.");return}
-    const news=window.wallMode==="news";
-    if(news&&!window.canPostNews()){notice("النشر على حائط الأخبار للمشتركين الساريين بس.");return}
-    try{
-      const body={t:txt.slice(0,300),img:window.wallImg||"",ts:Date.now(),name:me.name};
-      if(news){body.u=uid;await push(ref(db,"news"),body)}
-      else await push(ref(db,"walls/"+uid),body);
-      if(t)t.value="";window.wallImg="";const nm=document.getElementById("wallPicName");if(nm)nm.textContent="";
-      window.drawWall();
-    }catch(e){console.error(e);notice("تعذّر النشر — جرّب تاني.")}
-  };
-  const cbtn=document.getElementById("wallClose");if(cbtn)cbtn.onclick=()=>window.closeWall();
-  const pbtn=document.getElementById("wallPost");if(pbtn)pbtn.onclick=()=>window.publishWall();
-  const tf=document.getElementById("wallTabFriends");if(tf)tf.onclick=()=>{window.wallMode="friends";window.drawWall()};
-  const tn=document.getElementById("wallTabNews");if(tn)tn.onclick=()=>{window.wallMode="news";window.drawWall()};
-  const pick=document.getElementById("wallPicBtn");if(pick)pick.onclick=()=>document.getElementById("wallPic").click();
-  const fin=document.getElementById("wallPic");
-  if(fin)fin.onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-    const i=new Image();
-    i.onload=()=>{let w=Math.min(900,i.width),h=Math.round(i.height*w/i.width);const c=document.createElement("canvas");c.width=w;c.height=h;
-      c.getContext("2d").drawImage(i,0,0,w,h);let q=.72,src=c.toDataURL("image/jpeg",q);
-      while(src.length>360000&&q>.4){q-=.12;src=c.toDataURL("image/jpeg",q)}
-      if(src.length>380000){notice("الصورة كبيرة أوي.");return}
-      window.wallImg=src;const nm=document.getElementById("wallPicName");if(nm)nm.textContent="صورة جاهزة ✓"};
-    i.onerror=()=>notice("مش عارف أقرا الصورة دي.");i.src=URL.createObjectURL(f)};
-  const m=document.getElementById("optMenu");
-  if(m&&!document.getElementById("omWall")){
-    const b=document.createElement("button");b.id="omWall";b.type="button";b.textContent="الحوائط (أصدقاء / أخبار)";
-    b.onclick=()=>{m.classList.remove("on");window.openWall("friends")};
-    const anchor=document.getElementById("omLeave");
-    if(anchor&&anchor.nextSibling)m.insertBefore(b,anchor.nextSibling);else m.appendChild(b);
-  }
-})();
 function openFloatPlayer(src,o){
   o=o||{};
   let w=document.getElementById("medFloat");
