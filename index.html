@@ -175,9 +175,6 @@ body.ismaster .del{display:inline-flex;align-items:center}
 #libBar{position:fixed;inset-inline:10px;bottom:120px;z-index:43;background:#fff;border-radius:14px;box-shadow:0 8px 28px rgba(1,40,50,.22);padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:12px}
 #libBar .lbn{flex:1;color:var(--navy);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #libBar .lbb{width:30px;height:30px;border-radius:50%;border:0;background:var(--field);color:var(--navy);cursor:pointer;flex:none}
-.bgold{color:#d9a400;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.bsilver{color:#b9c2c9;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.bplain{color:#8b949e}
 .mfile{position:relative;display:inline-block;width:40px;height:40px;margin:4px 0;border-radius:9px;overflow:hidden;cursor:zoom-in;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3)}
 .mfile .mimg{width:40px;height:40px;object-fit:cover;display:block;margin:0;opacity:.6;max-width:40px;max-height:40px}
 .mfile .mfilei{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
@@ -843,7 +840,7 @@ const COLORS=["#b8860b","#0f9b6c","#0b74c4","#c2185b","#7b4fc9","#c46a12","#4b8b
 const GKEY="snap-arab-guest-uid";
 /* الرسائل الخاصة مقفولة لحد ما قواعد Firebase تتحدّث؛ شيل العلم ده بعد نشر القواعد والتحقق منها */
 const DM_ENABLED=true;
-const RANK_POINTS=[0, 5051, 10101, 15152, 20202, 25253, 30303, 35354, 40404, 45455, 50505, 55556, 60606, 65657, 70707, 75758, 80808, 85859, 90909, 95960, 101010, 106061, 111111, 116162, 121212, 126263, 131313, 136364, 141414, 146465, 151515, 156566, 161616, 166667, 171717, 176768, 181818, 186869, 191919, 196970, 202020, 207071, 212121, 217172, 222222, 227273, 232323, 237374, 242424, 247475, 252525, 257576, 262626, 267677, 272727, 277778, 282828, 287879, 292929, 297980, 303030, 308081, 313131, 318182, 323232, 328283, 333333, 338384, 343434, 348485, 353535, 358586, 363636, 368687, 373737, 378788, 383838, 388889, 393939, 398990, 404040, 409091, 414141, 419192, 424242, 429293, 434343, 439394, 444444, 449495, 454545, 459596, 464646, 469697, 474747, 479798, 484848, 489899, 494949, 500000];
+const RANK_POINTS=[0, 100, 130, 170, 220, 280, 370, 480, 620, 800, 850, 910, 970, 1050, 1100, 1150, 1250, 1350, 1400, 1500, 1600, 1700, 1850, 1950, 2100, 2200, 2350, 2500, 2700, 2850, 3050, 3250, 3450, 3700, 3950, 4200, 4500, 4800, 5100, 5450, 5800, 6150, 6550, 7000, 7450, 7950, 8500, 9050, 9650, 10500, 11500, 12500, 13000, 14500, 15500, 16500, 18000, 19500, 21000, 22500, 24500, 26500, 28500, 31000, 33500, 36000, 39000, 42000, 45500, 49000, 53000, 57500, 62000, 67000, 72500, 78500, 84500, 91500, 98500, 107000, 115000, 124000, 134000, 145000, 157000, 170000, 183000, 198000, 214000, 231000, 249000, 269000, 291000, 315000, 340000, 367000, 397000, 428000, 463000, 500000];
 const RANK_BANDS=[[1, 1, "زائر"], [2, 4, "عضو"], [5, 9, "عضو نشط"], [10, 14, "عضو متميز"], [15, 19, "عضو ذهبي"], [20, 29, "عضو ماسي"], [30, 39, "عضو بلاتيني"], [40, 49, "عضو أسطوري"], [50, 99, "عضو محترف"], [100, 100, "عضو ملكي"]];
 function rankInfo(pts){
   const p=Math.max(0,pts|0);let n=1;
@@ -858,8 +855,6 @@ function tierOf(n){const t=TIERS.find(t=>n>=t[0]&&n<=t[1])||TIERS[TIERS.length-1
 const MASTER_UID="Uzs1c357pqPyh9r5VgH9cgYxYHn1";
 const RANK={master:{label:"ماستر أونر",badge:"👑 ماستر أونر",color:"#8a6d00"},owner:{label:"أونر",badge:"💠 أونر",color:"#0b6e4f"},super:{label:"سوبر أدمن",badge:"⭐ سوبر أدمن",color:"#b8860b"},admin:{label:"أدمن",badge:"🛡️ أدمن",color:"#046b87"}};
 const rankOf=p=>p&&p.role?RANK[p.role]||RANK.admin:null;
-function roleMark(t){ if(t==="master"||t==="owner")return "👑"; if(t==="super")return "⭐"; if(t==="admin")return "⭐"; if(t==="premium")return "✓"; return "" }
-function roleMarkClass(t){ if(t==="admin")return "bsilver"; if(t==="premium")return "bplain"; return "bgold" }
 /* ---------- الاشتراكات الأربعة وصلاحيات كل واحدة ---------- */
 const PRIVS={
   master: {mod:1,ban:1,warn:1,reports:1,appoint:1,settings:1,radio:1,subs:1,quota:1,rankCap:100,style:1},
@@ -1441,7 +1436,7 @@ function addMsg(key,m){
       const pill=el("span","mpill");pill.style.background="linear-gradient(95deg,"+ac+" 0%,"+shadeHex(ac,.45)+" 100%)";
       const light=hexLum(ac)>0.55;
       nm.style.color=pzOf(m.uid).nc?nm.style.color:(light?"#0b1b2b":"#fff");
-      const _rt=tierOfUser(p);const cr=el("span","mcr"+(roleMarkClass(_rt)?(" "+roleMarkClass(_rt)):""),roleMark(_rt)||"👑");cr.title=TIER_LABEL[_rt]||"";
+      const cr=el("span","mcr","👑");
       const host=nm.parentElement;if(host){host.insertBefore(pill,host.firstChild);pill.append(cr,nm)}}
     const r=rankOf(p);
     if(isRoomMod(room)||isRoomOwner(room)){const hm=el("span","hm",isRoomOwner(room)?"👑":"🔨");hm.title=isRoomOwner(room)?"صاحب الغرفة":"مشرف الغرفة";bd.appendChild(hm)}
@@ -2022,8 +2017,7 @@ async function openView(u){
   const tick=el("div","pvtick","✔");
   const rl=el("div","pvrank");
   const roleT=tierOfUser(p);
-  const bd2=el("span","pvbadge",(roleT!=="member")?((roleMark(roleT)||"")+" "+((roleT==="premium")?subNameOf(u):TIER_LABEL[roleT])):(rk.title+" • رتبة "+rk.n));
-  if(roleT!=="member"){const _c=roleMarkClass(roleT);if(_c==="bsilver"){bd2.style.color="#5c6b76"}else if(_c==="bplain"){bd2.style.color="#4a5a66"}}
+  const bd2=el("span","pvbadge",(roleT!=="member")?(((roleT==="premium")?subNameOf(u):TIER_LABEL[roleT])+" ⭐"):(rk.title+" • رتبة "+rk.n));
   bd2.style.boxShadow="0 0 0 2px "+accCol;
   if(roleT==="premium"&&subEndText(u))bd2.title=subEndText(u);
   rl.append(tick,bd2);
