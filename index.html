@@ -2479,7 +2479,7 @@ async function openView(u){
     body.textContent="";
     {const gbox=el("div","gsel");
      if(u===uid)[["male","ذكر"],["female","أنثى"],["other","آخر"]].forEach(([k,t])=>{const b=el("button","gbtn"+((genderOf(u)===k)?" on":""),t);b.type="button";
-       b.onclick=async()=>{try{await update(ref(db,"prefs/"+uid),{gender:k});if(!PZ[uid])PZ[uid]={};PZ[uid].gender=k;drawInfo();renderUsers()}catch(e){alert("تعذّر الحفظ.")}};gbox.appendChild(b)});
+       b.onclick=async()=>{try{await update(ref(db,"prefs/"+uid),{gender:k});if(!PZ[uid])PZ[uid]={};PZ[uid].gender=k;drawInfo();try{renderUsers()}catch(e){};try{const _a=document.querySelector(".pvav .av");if(_a)applyFrame(_a,u)}catch(e){};try{const _p=document.querySelector(".pvav");const _t=_p&&_p.querySelector(".av");if(_t)applyFrame(_t,u)}catch(e){}}catch(e){alert("تعذّر الحفظ.")}};gbox.appendChild(b)});
      row("⚥","الجنس",genderLabel(u),(u===uid?gbox:null));}
     row("🎂","العمر",prefs.age?(String(prefs.age)+" سنة"):"مش محدد");
     row("🗓","تاريخ الإنضمام",p.joined?new Date(p.joined).toLocaleDateString("ar-EG"):"N/A");
