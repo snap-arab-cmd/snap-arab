@@ -2596,6 +2596,15 @@ async function openView(u){
         }catch(e){console.error(e);notice("تعذّر.")}
       });
       _fz().then(b=>{if(_fzOn(b))fzb.textContent="فك تجميد العضو"});
+      {const rsel=document.createElement("select");rsel.className="pvin";rsel.style.maxWidth="130px";
+        for(let i=1;i<=100;i++){const o=document.createElement("option");o.value=String(i);o.textContent="رانك "+i;rsel.appendChild(o)}
+        rsel.value=String(rankOfUser(u).n);
+        const rbtn=el("button","pvedit","تغيير الرانك");rbtn.type="button";
+        rbtn.onclick=async()=>{const n=+rsel.value;
+          if(!confirm("أحط رانك "+p.name+" على "+n+"؟ (نقاطه مش هتتغير)"))return;
+          try{await update(ref(db,"pz/"+u),{rk:n});notice("الرانك بقى "+n)}catch(e){notice("تعذّر.")}};
+        mg.append(el("span","pvmg","رانكه: "+rankOfUser(u).n+" —"),rsel,rbtn);
+      }
       const hasG=isGrand(u);
       mkBtn(hasG?"سحب جراند أونر":"منح جراند أونر (٣٠ يوم)",async()=>{
         if(!confirm((hasG?"تسحب":"تمنح")+" جراند أونر "+(hasG?"من ":"لـ")+p.name+"؟"))return;
