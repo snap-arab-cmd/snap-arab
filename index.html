@@ -2336,7 +2336,13 @@ async function openView(u){
    if(pc){const dark=hexLum(pc)<0.55;vb.style.background=pc;vb.style.setProperty("--pvf",dark?"#eef6fa":"#012832");if(dark)vb.classList.add("pvdark")}
    else vb.style.removeProperty("--pvf")}
   {const pg2=(PAGEMAP[u]||{}).page||"";
-   if(pg2){const pc2=pzOf(u).pc;vb.style.background=pc2?((/^#[0-9a-fA-F]{6}$/.test(pc2)?pc2+"e8":"rgba(255,255,255,.92)")):"rgba(255,255,255,.92)"}}
+   if(pg2){
+     const pc2=pzOf(u).pc;
+     const toRgba=(h,a)=>{if(!/^#[0-9a-fA-F]{6}$/.test(String(h||"")))return "rgba(255,255,255,"+a+")";const n=parseInt(String(h).slice(1),16);return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")"};
+     vb.style.background=pc2?toRgba(pc2,.62):"rgba(255,255,255,.62)";
+     vb.style.backdropFilter="blur(1.5px)";
+     vb.style.webkitBackdropFilter="blur(1.5px)";
+   }}
   vb.appendChild(hd);
 
   /* التابات */
