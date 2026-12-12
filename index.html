@@ -2232,9 +2232,17 @@ async function openView(u){
       }
       if(SUBS[u]||isStaffTier(p)){
         mkBtn("منح اشتراك 30 يوم",async()=>{
-          let nm="";
-          if(tierOfUser(me)==="master"){const v=prompt("اسم الاشتراك (المدة 30 يوم دايماً)",subNameOf(u));if(v===null)return;nm=String(v).trim().slice(0,20)}
-          try{await grantSub(u,30,nm);notice("اتضاف اشتراك "+(nm||"بريميوم")+" 30 يوم")}catch(e){notice("تعذّر.")}});
+          let nm="",days=30;
+          if(tierOfUser(me)==="master"){
+            const v=prompt("اسم الاشتراك (30 يوم — «إدارة الغرفة» مدتها تختارها)",subNameOf(u));
+            if(v===null)return;nm=String(v).trim().slice(0,20);
+            if(nm==="إدارة الغرفة"){
+              const m=prompt("مدة «إدارة الغرفة» بالشهور (من 1 لـ 12)","1");
+              if(m===null)return;
+              days=Math.max(1,Math.min(12,Math.floor(Number(m)||1)))*30;
+            }
+          }
+          try{await grantSub(u,days,nm);notice("اتضاف اشتراك "+(nm||"بريميوم")+" لمدة "+days+" يوم")}catch(e){notice("تعذّر.")}});
       }
     }
     if(canMe("quota")&&tNow==="owner"){
